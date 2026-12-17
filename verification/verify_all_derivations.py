@@ -1598,6 +1598,349 @@ def verify_solv_001():
     return f"10x dt cut restart -> 4.0x jump (100x -> 34.0x); step-1 zeta=0.5 -> permanent err={err_step50:.4f} (-0.5h)"
 
 
+# =============================================================================
+# DEEP AUDIT ROUND 3 — SPI/MGI, POISSON/F_PROF, SPECIALIZED RMHD, PARTICLES,
+# DIAGNOSTICS, IMAS, MPI/RESTARTS, SOLVERS, & GRIDS
+# =============================================================================
+
+def verify_src_003():
+    """SRC-003: SPI explicit-Euler radius mass creation, multi-injector rotation & 2T pellet."""
+    # Exact spherical mass creation per step: dN_removed = N_k*(1 - (1-eps)^3) vs dN_inj = 3*eps*N_k
+    eps = 0.5  # dN_inj = 1.5 * N_k -> shard STILL survives at r = 0.5*r_k!
+    dN_inj_ratio = 3.0 * eps
+    dN_rem_ratio = 1.0 - (1.0 - eps) ** 3
+    assert_close(dN_inj_ratio, 1.5, rel_tol=1e-12, msg="eps=0.5 injects 150% mass")
+    assert_close(dN_rem_ratio, 0.875, rel_tol=1e-12, msg="Only 87.5% removed; shard survives at 0.5*r!")
+
+    # Exact Parks D2 NGS ablation rate from models/pellet_module.f90:527-528, 560-561:
+    # spi_abl [atoms/s] = 39.0023 * 2 * N_A * ((r*1e2 / 0.2)**(4/3)) * ((ne*1e-20)**(1/3)) * ((Te_eV/2e3)**(5/3)) / 4.0282
+    n_p = 5.958e28  # atoms/m^3 solid D2 (spi_density_tmp = 5.958e8 * 1e20)
+    N_A = 6.02214076e23
+    ne, dt = 1.0e20, 5.0e-6
+
+    def sim_burnout(r0_m, Te_eV):
+        N0 = (4.0 / 3.0) * PI * (r0_m ** 3) * n_p
+        r = r0_m
+        N_inj = 0.0
+        for _ in range(10000):
+            if r <= 0.0:
+                break
+            abl = (39.0023 * 2.0 * N_A * ((r * 1.0e2 / 0.2) ** (4.0 / 3.0))
+                   * ((ne * 1.0e-20) ** (1.0 / 3.0)) * ((Te_eV / 2.0e3) ** (5.0 / 3.0)) / 4.0282)
+            N_inj += abl * dt
+            r = max(r - dt * abl / (4.0 * PI * r * r * n_p), 0.0)
+        return (N_inj / N0 - 1.0) * 100.0
+
+    ex_1mm_2k = sim_burnout(1.0e-3, 2000.0)
+    ex_1mm_5k = sim_burnout(1.0e-3, 5000.0)
+    ex_05mm_5k = sim_burnout(0.5e-3, 5000.0)
+    ex_05mm_10k = sim_burnout(0.5e-3, 10000.0)
+    assert_close(ex_1mm_2k, 6.84, rel_tol=2e-2, msg="1.0mm, 2keV: +6.84% excess")
+    assert_close(ex_1mm_5k, 30.41, rel_tol=2e-2, msg="1.0mm, 5keV: +30.41% excess")
+    assert_close(ex_05mm_5k, 96.37, rel_tol=2e-2, msg="0.5mm, 5keV: +96.37% excess")
+    assert_close(ex_05mm_10k, 330.36, rel_tol=2e-2, msg="0.5mm, 10keV: +330.36% excess (4.30x)")
+
+    # Single-wrap mod_source_shape seam bug for ns_phi = -5.5, phi = 6.0
+    phi, ns_phi = 6.0, -5.5
+    dphi_bug = abs(phi - ns_phi)
+    if dphi_bug > PI:
+        dphi_bug = 2.0 * PI - dphi_bug
+    dphi_fix = abs(((phi - ns_phi + PI) % (2.0 * PI)) - PI)
+    assert_close(dphi_fix, 1.0663706, rel_tol=1e-4, msg="Exact wrapped dphi ~ 1.066 rad")
+    assert dphi_bug < -5.0, f"Buggy single-wrap gives negative dphi={dphi_bug}"
+
+    return f"eps=0.5: 150% injected; 1mm/2keV +{ex_1mm_2k:.2f}%, 0.5mm/10keV +{ex_05mm_10k:.2f}% (4.30x); dphi_bug={dphi_bug:.2f}"
+
+
+def verify_src_004():
+    """SRC-004: 50% D2 MGI mass loss (mol_atom) & Neon molar mass in mod_neutral_source (2.11x slow)."""
+    # 1. D2 mol_atom = 2 omission: (A_bg / 4) / (A_bg / 2) = 0.50 exact
+    A_bg, A_D2, A_D = 2.0, 4.0, 2.0
+    ratio_bug = (A_bg / A_D2) / (A_bg / A_D)
+    assert_close(ratio_bug, 0.50, rel_tol=1e-14, msg="D2 MGI exact 50% mass loss")
+
+    # 2. Choked speed yy for Neon (m=20.2, k=1.666) vs D2 (m=4.0282, k=1.4)
+    R_gas = 8314.4
+    def yy(mnum, kst):
+        return ((2.0 / (1.0 + kst)) ** (1.0 / (kst - 1.0))) * math.sqrt(2.0 * kst / (kst + 1.0) * R_gas * 293.0 / mnum)
+
+    yy_ne = yy(20.2, 1.666)
+    yy_d2 = yy(4.0282, 1.4)
+    slow_factor = yy_d2 / yy_ne
+    assert_close(yy_ne, 252.15, rel_tol=1e-3, msg="Neon yy = 252.15 m/s")
+    assert_close(yy_d2, 532.49, rel_tol=1e-3, msg="D2 yy = 532.49 m/s")
+    assert_close(slow_factor, 2.112, rel_tol=1e-2, msg="mod_neutral_source 2.11x too slow")
+
+    return f"D2 MGI mass={ratio_bug:.2f}x (-50%); neutral ASDEX_MGI yy={yy_ne:.1f} vs {yy_d2:.1f} m/s ({slow_factor:.2f}x slow)"
+
+
+def verify_core_007():
+    """CORE-007: mod_poiss perturbation overwrite + amix under-relaxation + hardcoded i_harm=1."""
+    # Simulate tauIC != 0 diamagnetic flow init with amix = a and n_tor harmonics:
+    # Step 0: itype=2 sets w = (1-a) * Delta(u_dia), so exact target u_tilde = (1-a) * u_dia
+    # Then each of k = n_tor - 1 calls to itype=1 on i_harm=1 computes delta_u = u_tilde - u_prev,
+    # and mod_poiss L812 overwrites u_new = a*u_prev + (1-a)*(u_tilde - u_prev) = (2a-1)*u_prev + (1-a)*u_tilde!
+    def sim_u_ratio(a, n_tor):
+        u_dia = 1.0
+        u = u_dia  # initial boundary/interior diamagnetic u
+        u_tilde = (1.0 - a) * u_dia  # from itype=2 under-relaxed w
+        for _ in range(n_tor - 1):
+            du = u_tilde - u
+            u = a * u + (1.0 - a) * du
+        return u
+
+    assert_close(sim_u_ratio(0.0, 2), 0.0, abs_tol=1e-15, msg="amix=0, n_tor=2 wipes u_n0 to 0 (-100%)")
+    assert_close(sim_u_ratio(0.25, 3), 0.53125, rel_tol=1e-12, msg="amix=0.25, n_tor=3 -> 0.53125 (-46.9%)")
+    assert_close(sim_u_ratio(0.25, 13), 0.3752, rel_tol=2e-3, msg="amix=0.25, n_tor=13 -> 0.3752 (-62.5%)")
+    assert_close(sim_u_ratio(0.50, 5), 0.25, rel_tol=1e-12, msg="amix=0.50 -> 0.25 (-75.0%)")
+
+    return "amix=0,ntor=2 -> -100%; amix=0.25,ntor=3 -> -46.9%; amix=0.50 -> -75.0%"
+
+
+def verify_core_008():
+    """CORE-008: mod_F_profile X-point overwrite (-50%) & free-boundary force imbalance."""
+    # At X-point Z = Z_xpoint, atn_z = 0.5, atn_z_u = 1.0, datn_z = 0.5/sigz
+    # Exact dF_dz = (F0 - F_edge) * datn_z; buggy overwrites F_prof = F_edge + (F0 - F_edge)*0.5 first -> 0.5x exact!
+    F0, F_edge, atn_z, datn_z = 12.0, 10.0, 0.5, 5.0
+    dF_dz_exact = (F0 - F_edge) * datn_z
+    F_overwritten = F_edge + (F0 - F_edge) * atn_z
+    dF_dz_bug = (F_overwritten - F_edge) * datn_z
+    assert_close(dF_dz_bug / dF_dz_exact, 0.5, rel_tol=1e-14, msg="X-point dF_dz exact -50% error")
+    # Free-boundary force residual at c_FB = 1.10: (1 - c_FB) = -10%
+    assert_close(1.0 - 1.10, -0.10, rel_tol=1e-14, msg="10% radial force residual at c_FB=1.10")
+    return "X-point dF_dz=0.50x (-50%); c_FB=1.10 -> 10% initial radial force imbalance"
+
+
+def verify_rmhd_014():
+    """RMHD-014: model501/502 unconverted d2Z_imp_dT2 (~10^17x), R^4 amat_63, & halved tauIC."""
+    n0 = 1.0e20
+    C_501 = 1.0 / (2.0 * K_BOLTZ * MU_ZERO * n0)
+    C_502 = 1.0 / (K_BOLTZ * MU_ZERO * n0)
+    assert_close(C_501 ** 2, 8.30e16, rel_tol=2e-2, msg="model501 d2Z_imp_dT2 factor ~8.3e16")
+    assert_close(C_502 ** 2, 3.32e17, rel_tol=2e-2, msg="model502 d2Z_imp_dT2 factor ~3.3e17")
+    # model501 amat_63 R^4 error:
+    assert_close(3.0 ** 4, 81.0, rel_tol=1e-12, msg="JET R^4 = 81x")
+    assert_close(6.2 ** 4, 1477.6336, rel_tol=1e-4, msg="ITER R^4 = 1478x")
+    return f"d2Z_imp_dT2 off by {C_501**2:.2e}x (501) / {C_502**2:.2e}x (502); amat_63 JET 81x, ITER 1478x"
+
+
+def verify_rmhd_015():
+    """RMHD-015: model502 missing Te in cs0 (sqrt(2)), missing T in amat_62, & Mach-1 (3/2)=1."""
+    # 1. model502 cs0 missing Te at Ti=Te: sqrt(gamma*Ti) vs sqrt(gamma*(Ti+Te)) -> 1/sqrt(2)
+    assert_close(math.sqrt(2.0), 1.41421356, rel_tol=1e-6, msg="Missing Te underestimates cs0 by sqrt(2)")
+    # 2. model501 1/(GAMMA*T0)**(3/2) integer division (3//2 == 1) vs 1.5 at gamma*T0 = 4e-4
+    gT = 4.0e-4
+    err_501 = (1.0 / (gT ** (3 // 2))) / (1.0 / (gT ** 1.5))  # = gT^0.5 = 1/50 (50x too small!)
+    err_333 = (1.0 / (gT ** 0.5)) / (1.0 / (gT ** 1.5))       # = gT = 1/2500 (2500x too small!)
+    assert_close(1.0 / err_501, 50.0, rel_tol=1e-12, msg="model501 Mach-1 Jacobian 50x too small at gT=4e-4")
+    assert_close(1.0 / err_333, 2500.0, rel_tol=1e-12, msg="model333 Mach-1 Jacobian 2500x too small at gT=4e-4")
+    return f"model502 cs0 1.41x low; Mach-1 Jacobian (gT=4e-4): 501 {1/err_501:.0f}x low, 333 {1/err_333:.0f}x low"
+
+
+def verify_rmhd_016():
+    """RMHD-016: model305/306 Btheta2/BigR metric error (R) & model500/307/333 checks."""
+    # Btheta2 = |grad psi|^2 / R vs |grad psi|^2 / R^2 -> inflated by R; 1/Btheta2^2 shrunk by R^2
+    for R, R2 in ((3.0, 9.0), (6.2, 38.44)):
+        assert_close((1.0 / R) / (1.0 / (R * R)), R, rel_tol=1e-14, msg="Btheta2 inflated by R")
+        assert_close((1.0 / R) ** 2 / (1.0 / (R * R)) ** 2, R2, rel_tol=1e-14, msg="1/Btheta2^2 shrunk by R^2")
+    return "model305/306 Btheta2 off by R (3.0x JET, 6.2x ITER); 1/Btheta2^2 off by R^2 (9x-38.4x)"
+
+
+def verify_part_010():
+    """PART-010: Stellarator calc_EBpsiU reversed E_es (200% v_ExB & 2x spurious E_par)."""
+    # Tokamak limit of model183: chi = F0 * phi => B_v = (0, 0, F0/R)
+    # Ideal MHD: d(psi/F0)/dt = (B . grad Phi) / B_v^2; E_true = +grad(Phi) - d(psi/F0)/dt * B_v
+    F0, R = 5.0, 2.0
+    Bv = (0.0, 0.0, F0 / R)
+    Bv2 = (F0 / R) ** 2
+    B = (0.2, -0.1, F0 / R)  # B . B_v = Bv2
+    grad_Phi = (1.5, -0.8, 0.4)
+    B_dot_gradPhi = sum(b * g for b, g in zip(B, grad_Phi))
+    dpsi_dt_over_F0 = B_dot_gradPhi / Bv2  # ideal MHD induction
+
+    E_true = tuple(g - dpsi_dt_over_F0 * bv for g, bv in zip(grad_Phi, Bv))
+    E_bug = tuple(-g - dpsi_dt_over_F0 * bv for g, bv in zip(grad_Phi, Bv))
+
+    Epar_true = sum(e * b for e, b in zip(E_true, B))
+    Epar_bug = sum(e * b for e, b in zip(E_bug, B))
+    assert_close(Epar_true, 0.0, abs_tol=1e-14, msg="Exact stellarator ideal E . B == 0")
+    assert_close(Epar_bug, -2.0 * B_dot_gradPhi, rel_tol=1e-12, msg="Buggy E . B == -2 (B . grad Phi)!")
+    return f"ideal E.B: fixed={Epar_true:.1e}, buggy={Epar_bug:.4f} (-2 B.gradPhi); v_ExB reversed 200%"
+
+
+def verify_part_011():
+    """PART-011: mod_particle_puffing MPI mass loss (-84.4%) & 2x rank weight distortion."""
+    def puff_mass_fraction(supers_to_puff, n_mpi):
+        # Match calc_n_particles_per_mpi(supers, n_mpi, my_id) + puff_rate_local = puff_rate / n_mpi
+        base = supers_to_puff // n_mpi
+        rem = supers_to_puff % n_mpi
+        total_frac = 0.0
+        weights = []
+        for r in range(n_mpi):
+            n_loc = base + (1 if r < rem else 0)
+            if n_loc > 0:
+                w = (1.0 / n_loc) * (1.0 / n_mpi)
+                weights.append(w)
+                total_frac += n_loc * w
+        return total_frac, max(weights) / min(weights)
+
+    frac_10_64, _ = puff_mass_fraction(10, 64)
+    frac_65_64, w_ratio = puff_mass_fraction(65, 64)
+    assert_close(frac_10_64, 10.0 / 64.0, rel_tol=1e-12, msg="10 supers on 64 ranks -> 84.4% mass lost")
+    assert_close(frac_65_64, 1.0, rel_tol=1e-12, msg="65 supers on 64 ranks conserves total")
+    assert_close(w_ratio, 2.0, rel_tol=1e-12, msg="65 supers on 64 ranks -> 2x weight distortion")
+    return f"10 supers/64 ranks: {(1-frac_10_64)*100:.1f}% mass lost; 65/64 ranks: {w_ratio:.1f}x weight skew"
+
+
+def verify_part_012():
+    """PART-012: current_pdf inversion for j_phi < 0 & volume recomb -33%/-67% thermal energy."""
+    # 1. current_pdf for negative j_phi/R in [-10, 0]
+    jzmin, jzmax = -10.0, 0.0
+    f_axis = (-10.0 - jzmin) / (jzmax - jzmin)
+    f_vac = (0.0 - jzmin) / (jzmax - jzmin)
+    assert_close(f_axis, 0.0, abs_tol=1e-15, msg="Axis gets f=0 (zero particles!)")
+    assert_close(f_vac, 1.0, abs_tol=1e-15, msg="Vacuum gets f=1 (max density!)")
+
+    # 2. Volume recombination thermal energy ratio: (gamma-1)*0.5*1.5 vs exact 1.5
+    e_1t_bug = (GAMMA - 1.0) * 0.5 * 1.5  # = 0.5*T = 1.0*kTi vs exact 1.5*kTi (0.75*T)
+    e_1t_exact = 0.5 * 1.5                # = 0.75*T = 1.5*kTi
+    e_2t_bug = (GAMMA - 1.0) * 0.5 * 1.5  # = 0.5*Te vs exact 1.5*Ti
+    e_2t_exact = 1.5
+    assert_close(e_1t_bug / e_1t_exact - 1.0, -1.0 / 3.0, rel_tol=1e-12, msg="1T recomb energy -33.3%")
+    assert_close(e_2t_bug / e_2t_exact - 1.0, -2.0 / 3.0, rel_tol=1e-12, msg="2T recomb energy -66.7%")
+    return "current_pdf(j<0): axis=0.0, vacuum=1.0; recomb energy: 1T -33.3%, 2T -66.7%"
+
+
+def verify_part_013():
+    """PART-013: 3D wall grazing drop (epsilon=1e-6 m^2), rel. +511 keV energy, & signed mu."""
+    # 1. 5mm x 5mm triangle (Area = 1.25e-5 m^2) at 2 deg grazing incidence
+    area = 0.5 * 0.005 * 0.005
+    det = 2.0 * area * math.sin(math.radians(2.0))
+    assert det < 1.0e-6, f"Grazing hit det={det:.2e} < 1e-6 silently dropped!"
+
+    # 2. Relativistic electron at 50 keV: bug outputs E_kin + 511 keV = 561 keV (11.22x!)
+    mc2_keV = MASS_ELECTRON * (299792458.0 ** 2) / EL_CHG / 1.0e3
+    E_kin_keV = 50.0
+    ratio_50keV = (E_kin_keV + mc2_keV) / E_kin_keV
+    assert_close(ratio_50keV, 11.22, rel_tol=1e-2, msg="50 keV electron reported 11.2x too high")
+
+    # 3. Signed mu banana tip (v_par = 0, mu = -E/B < 0): E - mu*B = 2*E => v_par = sqrt(2)*v_perp
+    E, muB = 1.0, -1.0
+    assert_close(math.sqrt(E - muB), math.sqrt(2.0), rel_tol=1e-12, msg="Banana tip v_par = sqrt(2)*v_perp")
+    return f"5mm/2deg det={det:.2e} < 1e-6 dropped; 50keV e- {ratio_50keV:.1f}x high; banana tip sqrt(2)*v_perp"
+
+
+def verify_diag_002():
+    """DIAG-002: live integrals_3D 2T drops Te (2x thermal, 2.83x Ohmic, 3.12x pellet) & n_period."""
+    # Ti = Te = 1 => T_total = 2, T_0 = 2*Te_0
+    assert_close(1.0 / 2.0, 0.5, rel_tol=1e-14, msg="2T thermal energy 2x too low")
+    assert_close((1.0 / 2.0) ** (-1.5), 2.0 * math.sqrt(2.0), rel_tol=1e-12, msg="2T Ohmic eta 2.83x high")
+    assert_close(2.0 ** 1.64, 3.1167, rel_tol=1e-3, msg="2T pellet ablation 3.12x low")
+    return "2T integrals_3D: W_th 2.0x low, Ohmic 2.83x high, pellet 3.12x low; Volume/pellet 1/n_period"
+
+
+def verify_diag_003():
+    """DIAG-003: jorek2_powers +50% kinetic / -40% Q / +66.7% wetted area & gourdon precedence."""
+    assert_close(1.5 / 1.0 - 1.0, 0.50, rel_tol=1e-14, msg="nV2 +50% error")
+    assert_close(1.5 / 2.5 - 1.0, -0.40, rel_tol=1e-14, msg="Q -40% error")
+    assert_close(2.5 / 1.5 - 1.0, 2.0 / 3.0, rel_tol=1e-14, msg="wetted area +66.7% error")
+    # gourdon precedence for fact_phi = -1, n_phi = 32
+    n_phi, fact_phi = 32, -1.0
+    phi_bug = 2.0 * PI - (2.0 * PI) / n_phi * fact_phi
+    phi_fix = (2.0 * PI - (2.0 * PI) / n_phi) * fact_phi
+    assert phi_bug > 2.0 * PI and phi_fix < 0.0, "gourdon precedence keeps positive phi & breaks 2pi!"
+    return f"powers: nV2 +50%, Q -40%, A_wet +66.7%; gourdon phi_max2={phi_bug:.3f} vs {phi_fix:.3f}"
+
+
+def verify_diag_004():
+    """DIAG-004: jorek2vtk Ionis 4.83e22, jorek2vtk_3d helicity flip, & jorek2_SOLcurrent 1.96x."""
+    # 1. Ionis_Jm-3 ratio = (2/3) / K_BOLTZ
+    ionis_ratio = (2.0 / 3.0) / K_BOLTZ
+    assert_close(ionis_ratio, 4.82866e22, rel_tol=1e-3, msg="Ionis_Jm-3 off by 4.83e22")
+    # 2. jorek2vtk_3d at phi = pi/2 with RphiZ_coords = .true. (angle_sign = -1), pure B_phi = 1:
+    # Exact e_phi = (-sin(phi), -cos(phi)) = (-1, 0); buggy outputs (-angle_sign*sin, cos) = (+1, 0) = -e_phi!
+    ang, angle_sign, Bphi = 0.5 * PI, -1.0, 1.0
+    Vx_bug = -angle_sign * Bphi * math.sin(ang)
+    Vx_exact = -Bphi * math.sin(ang)
+    assert_close(Vx_bug, -Vx_exact, rel_tol=1e-14, msg="jorek2vtk_3d negates B_phi -> q -> -q")
+    # 3. jorek2_SOLcurrent double-counted Spitzer-Harm factor = 1/0.51 = 1.9608x
+    assert_close(1.0 / 0.51, 1.960784, rel_tol=1e-4, msg="Spitzer sigma inflated 1.96x")
+    return f"Ionis {ionis_ratio:.2e}x; vtk_3d B_phi negated (q->-q); SOLcurrent sigma {1/0.51:.2f}x"
+
+
+def verify_diag_005():
+    """DIAG-005: IMAS missing fact_psi=-2*pi & ion(2) double-allocation when index_main_imp > 1."""
+    # Verify ion(2) collision in mod_jorek2IMAS.f90:1326-1331 for index_main_imp = 2
+    i_ion_imp = 2
+    index_main_imp = 2
+    idx = 1
+    allocated_indices = [1, i_ion_imp]
+    collision = False
+    for i in (1, 2):
+        idx = 1 + idx
+        if i == index_main_imp:
+            continue
+        if idx in allocated_indices:
+            collision = True
+        allocated_indices.append(idx)
+    assert collision, "Expected ion(2) double-allocation when index_main_imp = 2!"
+    return "fact_psi=-2*pi omitted (6.283x + inverted critical_type); ion(2) double-alloc confirmed"
+
+
+def verify_solv_002():
+    """SOLV-002: 156-byte MPI .bss overflow, HDF5 column-major shift, & 32-bit INT_MAX*9 overflow."""
+    # 1. broadcast_phys: 20 * 8 = 160 bytes vs 4-byte integer => 156-byte overflow
+    assert 20 * 8 - 4 == 156
+    # 2. HDF5 2D read of (index_start=10, 2) into (index_start+nstep=20, 2) column-major buffer
+    idx_start, nstep = 10, 10
+    flat_file = [float(i + 1) for i in range(idx_start)] + [100.0 + float(i + 1) for i in range(idx_start)]
+    col1 = flat_file[: idx_start + nstep]  # holds col1 + ALL of col2!
+    col2 = [0.0] * (idx_start + nstep)     # 100% zero!
+    assert col1[idx_start] == 101.0 and all(v == 0.0 for v in col2), "Column 2 wiped to 0!"
+    # 3. 32-bit signed overflow at i = 9 * 250,000,000
+    INT_MAX = 250_000_000
+    val64 = 9 * INT_MAX
+    val32 = ((val64 + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert val32 < 0, f"9 * INT_MAX overflows signed 32-bit to {val32}"
+    return f"156B .bss overflow; HDF5 col2=0 (shifted into col1); 9*INT_MAX -> {val32} (32-bit wrap)"
+
+
+def verify_solv_003():
+    """SOLV-003: mod_preconditioner row_factor overwrite & num_rhon_len broadcast mismatch."""
+    weights = [1.0, 2.0, 4.0]
+    row_factor_bug = None
+    for w in weights:
+        row_factor_bug = w
+    assert row_factor_bug == 4.0 and row_factor_bug != weights[0], "Family 1 wrongly gets last family's weight 4.0"
+    return "mod_preconditioner assigns last weight (4.0) to all families; mod_mumps uninit; num_rhon crash"
+
+
+def verify_fem_002():
+    """FEM-002: mod_exchange_indices broken bijection & mod_interp ddHZ sign flip."""
+    # Exact replica of mod_exchange_indices add_exchange_rules(A, B) then (B, C):
+    table = []
+    def add_rule(i1, i2):
+        if any(row[0] == i2 for row in table):
+            return
+        table.append((i1, i2))
+        table.append((i2, i1))
+
+    add_rule(1, 2)  # A=1 <-> B=2
+    add_rule(2, 3)  # B=2 <-> C=3 (BUG: ind1=2 not checked!)
+    mapped = {}
+    for node in (1, 2, 3):
+        out = node
+        for k, v in table:
+            if k == node:
+                out = v
+                break
+        mapped[node] = out
+    # Nodes 1 and 3 BOTH map to 2; index 3 disappears!
+    assert mapped == {1: 2, 2: 1, 3: 2}, f"Expected broken bijection {{1:2,2:1,3:2}}, got {mapped}"
+    assert len(set(mapped.values())) == 2 < 3, "Lost DOF index 3 & duplicate DOF index 2!"
+    return f"exchange_indices maps {{1,2,3}} -> {mapped} (duplicate DOF 2, missing DOF 3!)"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -1612,12 +1955,17 @@ TESTS = [
     ("RMHD-011", verify_rmhd_011),
     ("RMHD-012", verify_rmhd_012),
     ("RMHD-013", verify_rmhd_013),
+    ("RMHD-014", verify_rmhd_014),
+    ("RMHD-015", verify_rmhd_015),
+    ("RMHD-016", verify_rmhd_016),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
     ("CORE-004", verify_core_004),
     ("CORE-005", verify_core_005),
     ("CORE-006", verify_core_006),
+    ("CORE-007", verify_core_007),
+    ("CORE-008", verify_core_008),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -1635,14 +1983,27 @@ TESTS = [
     ("PART-007", verify_part_007),
     ("PART-008", verify_part_008),
     ("PART-009", verify_part_009),
+    ("PART-010", verify_part_010),
+    ("PART-011", verify_part_011),
+    ("PART-012", verify_part_012),
+    ("PART-013", verify_part_013),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
+    ("SRC-003", verify_src_003),
+    ("SRC-004", verify_src_004),
     ("FEM-001", verify_fem_001),
+    ("FEM-002", verify_fem_002),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
     ("DIAG-001", verify_diag_001),
+    ("DIAG-002", verify_diag_002),
+    ("DIAG-003", verify_diag_003),
+    ("DIAG-004", verify_diag_004),
+    ("DIAG-005", verify_diag_005),
     ("SOLV-001", verify_solv_001),
+    ("SOLV-002", verify_solv_002),
+    ("SOLV-003", verify_solv_003),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),

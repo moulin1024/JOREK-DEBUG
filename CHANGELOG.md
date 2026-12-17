@@ -2,6 +2,33 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.7.0] - 2026-12-17 — Deep Audit Round 3 (18 New Verified Bug Records Across Unaudited Subsystems; 69 Total)
+
+- **MPI, Restarts, Solvers, & Grids (`SOLV-002`, `SOLV-003`, `FEM-002`):**
+  - `SOLV-002`: `LIVE DEFAULT` 156-byte `.bss` MPI unpack overflow on scalar `proj_collection_period` + 20/180-byte `kin_bg_coll_type` truncation in `broadcast_phys.f90`; `LIVE DEFAULT` HDF5 restart corruption wiping 2nd X-point histories (`R/Z/psi_xpoint_t`); `mod_export_restart` `t_energies2/3/4` self-assignment; 4 binary/HDF5 restart bugs; 32-bit `INTSIZE64` negative-offset overflow in `matrix_split_reduce`/`matrix_split_bcast`.
+  - `SOLV-003`: Uninitialized `mmss%mumps_ordering`/`use_BLR_compression`/`epsilon_BLR` in `mod_mumps.f90`, `pc%row_factor` overwrite in `mod_preconditioner.f90`, and guaranteed crash on `rhon_file /= 'none'` (`derive_num_profiles` + `broadcast_num_profiles`).
+  - `FEM-002`: `mod_exchange_indices` breaks free-boundary MPI DOF bijection (duplicate/missing matrix rows), `mod_find_rz_nearby` axis-crossing clobber/deletion, `mod_interp` inverted `ddHZ`/`R_tphi`, `mod_eqdsk_tools` row-tail overflow, `finish_grid`/`find_theta_psi` bugs, and latent AMR `refinement/` defects.
+- **Pellet, SPI, MGI, Poisson & Shared Physics (`SRC-003`, `SRC-004`, `CORE-007`, `CORE-008`):**
+  - `SRC-003`: SPI explicit-Euler radius mass creation ($+6.8\text{–}330\%$ excess mass) & uncapped burnout, multi-injector `spi_tor_rot` spiral reversal, 2T pellet uninitialized `T0_corr` infinite mass, and `mod_source_shape` seam truncation.
+  - `SRC-004`: Exact $-50\%$ $\text{D}_2$ MGI mass loss (unused `mol_atom`), Neon `mnum=20.2` in `mod_neutral_source` `ASDEX_MGI` ($2.11\times$ too slow), wrong `L_tube/(3*c0)` shift, and uninitialized `spi_vol_tmp_drift`.
+  - `CORE-007`: `mod_poiss.f90` overwrites perturbation solves (`itype=1,2,3,-2`) & applies GS `amix` to linear projections ($-25\text{–}100\%$), compounded by hardcoded `i_harm=1` across 13 RMHD `initial_conditions.f90`.
+  - `CORE-008`: Full-MHD `F_profile` free-boundary force-balance violation & X-point $-50\%$ overwrite, `neutral_density` spurious `prof1+` in $Z$-derivatives, `equil_info` double-null/X-point bugs, and `diffusivities` SOL anti-diffusion.
+- **Specialized Reduced-MHD Models (`RMHD-014`, `RMHD-015`, `RMHD-016`):**
+  - `RMHD-014`: `model502` `LIVE DEFAULT` `0/0=NaN` in `dnu_e_imp_dTe`, `model501/502` unconverted `d2Z_imp_dT2` ($\sim 10^{17}\times$), `model501` $R^4$ Ohmic `amat_63`, dropped `amat_58_k/n`, and `model502` 2T Ohm's law using `pi0` + halved `tauIC`.
+  - `RMHD-015`: `model501` open-BC wrong DOF `j/l` & `eq_t=0`, `model502` missing `Te` in `cs0` ($\sqrt{2}\times$) & missing $T$ in `amat_62/92` ($10^3\text{–}10^4\times$), `model500` double `tstep`, and `model501`/`333` integer `(3/2)=1` / `sqrt` Mach-1 Jacobians.
+  - `RMHD-016`: `model307`/`333` FFT toroidal-derivative bugs, `model500` double `xjac*theta*tstep` & inverted `amat(8,2)`, `model305/306` `Btheta2/BigR` ($R\times$) & axis `1/Btheta2**2`, and `model333` uninitialized 3D pellet `phi`.
+- **Kinetic Particles Part 2 (`PART-010`, `PART-011`, `PART-012`, `PART-013`):**
+  - `PART-010`: Stellarator `calc_EBpsiU` reverses $\mathbf{E}_{\text{es}}$ ($200\%$ $\mathbf{v}_{E\times B}$ reversal & $2\times$ spurious $E_\parallel$), `calc_vvector` hardcoded `[1,2,7]`, uninit Full-MHD `psi`/`U`, and `mod_fields_linear` $N\times$ $E_\phi$ blow-up.
+  - `PART-011`: 4-file `part_group_configs(i)` mis-indexing, restart resize wiping 100% of particles, MPI puffing $-84.4\%$ mass loss, and manual-seed MPI RNG clones + missing interim checkpoint write.
+  - `PART-012`: `current_pdf` core/vacuum inversion for $j_\phi < 0$, `maxwell_phiplanes` uninit tail/hang, broken `include_vpar` ($\sim 10^6 B$), `re_gaussian` `NaN`/race, and volume recombination $-33\text{–}67\%$ energy / factorial crash.
+  - `PART-013`: 3D wall collision grazing-hit drops (`epsilon=1e-6` [$\text{m}^2$]) & pointer UB, relativistic $+511\,\text{keV}$ energy error, GC $P_\phi$ use-before-assignment + signed `mu`, uncoupled projection corner/zonal bugs, and multi-group double-counting.
+- **Live & Postprocessor Diagnostics + IMAS (`DIAG-002`, `DIAG-003`, `DIAG-004`, `DIAG-005`):**
+  - `DIAG-002`: Live `integrals_3D` 2T drops $T_e$ ($2\times$ thermal, $2.83\times$ Ohmic, $3.12\times$ pellet) & omits `n_period` on Volume/live pellet/neutrals; live `energy.f90` hardcoded `eq_g(5)` OOB; live Full-MHD `determine_q_profile` omits perturbed $B_\phi$.
+  - `DIAG-003`: `jorek2_diagno[_spi]` missing `MPI_COMM_RANK` ($N_{\text{MPI}}\times$ core replication), `jorek2_powers` $+50\%$ kinetic / missing `* normal` / $+66.7\%$ wetted area, `jorek2_postproc` (5 bugs), and `integrals.f90` stale SOL sources.
+  - `DIAG-004`: `jorek2vtk` ($4.83\times 10^{22}$ `Ionis_Jm-3`, stale `BigR` Joule, `Vsound/Btot`, OOB `i_tor`, `mod_poloidal_currents` $7\times$), `jorek2vtk_3d` flipped helicity ($q\to -q$), `jorek2_SOLcurrent` $1.96\times$ Spitzer, `q_fmhd`/`q_stel`/`jorek2_poincare`/`jorek2_fast_camera`/`CARIDDI_wall_curr`.
+  - `DIAG-005`: IMAS `jorek2_IDS` `projections00001.h5.h5` abort & constant `time_SI`, missing `fact_psi=-2*pi` & inverted `critical_type`, flipped vacuum sine handedness, and `ion(2)` double-allocation.
+- **Verification & Portal:** Extended `verification/verify_all_derivations.py` to **67/67** passing proofs and auto-rebuilt the interactive GitHub Pages portal with all **69** bug records.
+
 ## [0.6.0] - 2026-12-17 — Interactive GitHub Pages Bug Portal
 
 - **Static Site Builder (`scripts/build_site.py` + `site_src/`):**

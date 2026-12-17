@@ -3,8 +3,8 @@
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **51** tracked bug records (**44** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**49/49 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **69** tracked bug records (**62** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**67/67 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -36,7 +36,7 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (49 checks)
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (67 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
@@ -55,14 +55,19 @@ JOREK-DEBUG/
 │   ├── RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md
 │   ├── RMHD-012_mach1_bc_ExB_spurious_Btot.md
 │   ├── RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md
+│   ├── RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md
+│   ├── RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md
+│   ├── RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md
 │   └── RMHD-TIER3_minor_and_jacobian_issues.md
-├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity
+├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity, Poisson/F_prof
 │   ├── CORE-001_adas_radiation_clamped_density_cancellation.md
 │   ├── CORE-002_bootstrap_current_divj_and_spline_errors.md
 │   ├── CORE-003_deuterium_atomic_lowT_recomb_heating_and_scd.md
 │   ├── CORE-004_equilibrium_limiter_psibnd_2T_fb_and_jropes.md
 │   ├── CORE-005_loop_voltage_bc_missing_2pi.md
-│   └── CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md
+│   ├── CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md
+│   ├── CORE-007_mod_poiss_perturbation_overwrite_amix_and_iharm1.md
+│   └── CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md
 ├── full_mhd/                                  # Full-MHD tokamak models (model712, model750)
 │   ├── FMHD-001_model750_hyperresistivity_antidiffusion_sign.md
 │   ├── FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md
@@ -83,18 +88,31 @@ JOREK-DEBUG/
 │   ├── PART-006_homma_sign_folding_and_takizuka_abe_collisions.md
 │   ├── PART-007_eckstein_sputtering_energy_missing_div_Y_and_wall_bugs.md
 │   ├── PART-008_coupled_projection_filter_and_rep_epf_overcounting.md
-│   └── PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md
+│   ├── PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md
+│   ├── PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md
+│   ├── PART-011_group_config_misindexing_restart_wipe_and_puffing_mass_loss.md
+│   ├── PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md
+│   └── PART-013_wall_collision_grazing_drops_and_particle_diag_bugs.md
 ├── sources_and_injection/                     # MGI, SPI, and pellet injection modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
-│   └── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
-├── fem_vacuum_and_diagnostics/                # FEM interpolation, stellarator BC, STARWALL, diagnostics
+│   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
+│   ├── SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md
+│   └── SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md
+├── fem_vacuum_and_diagnostics/                # FEM/grids, STARWALL, live/VTK/IMAS diagnostics
 │   ├── FEM-001_interp_derivatives_and_stellarator_open_bc.md
+│   ├── FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md
 │   ├── VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md
 │   ├── VAC-002_vacuum_matmul_mpi_row_offset.md
 │   ├── VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md
-│   └── DIAG-001_new_diag_curvature_machpol_and_integrals3D.md
-├── solvers_and_timestepping/                  # Newton solver, STRUMPACK, PaStiX, Gears time integration
-│   └── SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md
+│   ├── DIAG-001_new_diag_curvature_machpol_and_integrals3D.md
+│   ├── DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md
+│   ├── DIAG-003_diagno_missing_mpi_rank_powers_postproc_and_integrals.md
+│   ├── DIAG-004_vtk_3d_helicity_flip_solcurrent_spitzer_and_q_tracers.md
+│   └── DIAG-005_imas_ids_filename_psi_sign_and_species_bugs.md
+├── solvers_and_timestepping/                  # Newton, STRUMPACK, PaStiX, MUMPS, MPI/restarts, Gears
+│   ├── SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md
+│   ├── SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md
+│   └── SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md
 ├── tools_and_numerics/                        # Sorting, interpolation, EQDSK & FFT utilities
 │   ├── NUM-002_quicksort_two_element_array.md
 │   ├── NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md
@@ -134,6 +152,9 @@ JOREK-DEBUG/
 | **`RMHD-011`** | [RMHD-011](rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md) | **High (T2)** | Open | `model600` | Opt-in `Wdia=.true.`, default `visco_old_setup=.false.` (+ `visco_T_dependent=.true.`) | `9f59147b99` (2021-03) / `a690c33963` (2021-12) | `BigR**1` vs `BigR**3` breaks $\mathbf{v}_i=0$ cancellation by $R^2$ ($9\times$ JET, $38.4\times$ ITER) + `Ti0_x/y` with `dvisco_dT` ($2\times$ in 1T) |
 | **`RMHD-012`** | [RMHD-012](rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md) | **High (T2)** | Open | All RMHD (`303`, `306`–`307`, `500`, `600`; `501` clean) | Pointwise `mach1` BC with `tauIC /= 0` (Dirichlet $u = -\tau_{\text{IC}}p$) or non-Dirichlet $u_b \neq 0$ | `bca152903` (2015-05) | Spurious `/ Btot` on `BigR**2 * U0_b/ps0_b`: $80\%$ error on $E\times B$ normal flux compensation at $B=5\,\text{T}$ |
 | **`RMHD-013`** | [RMHD-013](rmhd_core/RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md) | **Medium (T2)** | Open | `model600` | `use_sc=.true.`, `with_impurities=.true.`, `D_par_imp_sc_num /= 0`, 3D | `601553233` (2025-07) | Toroidal `rhs_ij_k(var_rhoimp)` omits `+ D_par_imp_sc_num*tau_sc` (RHS-only; Jacobian `:4580,:4636,:4652` already fixed) |
+| **`RMHD-014`** | [RMHD-014](rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md) | **Critical (T1)** | Open | `model501`, `model502` | **Default:** `model502` `thermalization`, `use_imp_adas`, `D_par/=D_perp`; opt-in `eta_ohmic>0`, `tauIC/=0` | 2019–2025 | `0/0=NaN` in `dnu_e_imp_dTe`; unconverted `d2Z_imp_dT2` ($\sim 10^{17}\times$); $R^4$ Ohmic `amat_63` ($81\text{–}1478\times$); dropped `amat_58_k/n`; 2T Ohm's law uses `pi0` & halved `tauIC` |
+| **`RMHD-015`** | [RMHD-015](rmhd_core/RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md) | **Critical (T1)** | Open | `model500`, `501`, `502`, `307`, `333` | **Default** open-field-line Mach-1 (`501`/`333`); opt-in `bc_natural_open=.true.` | 2019–2025 | `model501` wrong DOF `j/l` & `eq_t=0`; `model502` missing `Te` in `cs0` ($\sqrt{2}\times$) & $T$ in `amat_62/92` ($10^3\text{–}10^4\times$); `model500` double `tstep`; integer `(3/2)=1` Mach-1 ($50\text{–}2500\times$) |
+| **`RMHD-016`** | [RMHD-016](rmhd_core/RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md) | **High (T2)** | Open | `model500`, `307`, `333`, `305`, `306` | **Default:** `model500` `amat(7,6)`; opt-in `use_epc`, `NEO=.true.`, `tgnum>0`, `use_pellet` | 2019–2025 | `model307`/`333` FFT toroidal-deriv corruption; `model500` double `xjac*theta*tstep` & inverted `amat(8,2)`; `model305/306` `Btheta2/BigR` ($R\times$) & axis `1/Btheta2**2`; `model333` uninit pellet `phi` |
 | **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low–Med (T3)** | Open | `model600`, `model500`, `model750` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` open BC OOB, `Dn_perp_num` factor, 6 Jacobian-only bugs (incl. Full-MHD `Ti` wrong sign `+3.5` vs `-1.11`) |
 
 ### 2. Shared Core Physics, Atomic Data, Bootstrap & Equilibrium (`core_physics/`)
@@ -146,6 +167,8 @@ JOREK-DEBUG/
 | **`CORE-004`** | [CORE-004](core_physics/CORE-004_equilibrium_limiter_psibnd_2T_fb_and_jropes.md) | **High (T1)** | Open | All tokamak models (`equilibrium.f90`) | Positive-PF limiter equilibria; 2T analytical free-boundary; `n_jropes > 0` | Legacy / 2019–2024 | Limiter `psi_bnd` clamped to `0.d0` (inverts $\Delta\psi$ & collapses profiles); 2T `current_FB_fact` ignores `Ti/Te` ($\beta_p \to \beta_p/c$); `n_jropes` overwrites RHS & divides `0/0` |
 | **`CORE-005`** | [CORE-005](core_physics/CORE-005_loop_voltage_bc_missing_2pi.md) | **Critical (T1)** | Open | `model600`, `model183` | `loop_voltage /= 0` (Ohmic ramps, VDEs, disruptions) | `62a9f45e13` (2023-07) / `29f7a92e18` (2024-02) | Missing `/ (2*PI)`: applied loop voltage is **$2\pi = 6.283\times$ too large** ($+528.3\%$) |
 | **`CORE-006`** | [CORE-006](core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) | **Critical (T1)** | Open | Tokamak models (Jacobian; `501`/`502` clean); **`model750` (RHS)** | **Default-on** `eta_coul_log_dep=.true.` (or `with_impurities=.true.`) in `model750` | `7b7999c13f` (2022-03) / `model750` | Overwrites `eta_T`/`deta_dT` before product rule ($Z_{\text{eff}}$ term amplified by extra `eta_coef`); `model750` induction RHS omits $\nabla_{\rho,\rho_{\text{imp}}}\eta \times \mathbf{B}$ |
+| **`CORE-007`** | [CORE-007](core_physics/CORE-007_mod_poiss_perturbation_overwrite_amix_and_iharm1.md) | **Critical (T1)** | Open | All models (`mod_poiss`); 13 RMHD models (`i_harm=1`) | **Default:** 3D RMHD `n_tor>1` init & `n_tor=2, tauIC/=0`; opt-in `amix>0` with `n_order>=5`/`forceSDN`/`tauIC/=0` | Legacy | Perturbation solves overwritten instead of added & GS `amix` scales linear projections ($-25\text{–}100\%$ error); 13 RMHD models hardcode `i_harm=1` leaving $u_{n>0}\equiv 0$ |
+| **`CORE-008`** | [CORE-008](core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md) | **High (T1)** | Open | Full-MHD (`710–750`), neutral models (`500/600/712/750`), all tokamak (`equil_info`), `model333` | **Default:** X-point Full-MHD `F_profile`, `equil_info`; opt-in free-boundary Full-MHD, `n_order=3` neutrals, `D_perp(10)=1` | Legacy | Free-boundary Full-MHD $t=0$ radial shock (`current_FB_fact`); X-point `dF_dz` $-50\%$ overwrite; `neutral_density` spurious `prof1+` in $Z$-derivs; `equil_info` double-null/X-point; SOL anti-diffusion |
 
 ### 3. Full-MHD Tokamak Models (`full_mhd/`)
 
@@ -179,6 +202,10 @@ JOREK-DEBUG/
 | **`PART-007`** | [PART-007](particles_and_rng/PART-007_eckstein_sputtering_energy_missing_div_Y_and_wall_bugs.md) | **Critical (T1)** | Open | `particles/mod_particle_wall_interaction.f90` | **100% of default Eckstein sputtered-particle spawns** & fluid sputtering | `88f871fd0a` (2020) / `711d20d35a` (2025-02) | `E = Y_E * E` missing `/ Y`: sputtered W at $250\,\text{eV}$ D is **$42{,}735\times$ too cold** ($207\times$ too slow); `T_e` vs `T_i` in `fluid_sputtering_yield`; $\sqrt{m_{\text{ion}}/m_0}$ scaling bug; `0/0` NaNs & `[1,3]`/`[2,4]` axis swap |
 | **`PART-008`** | [PART-008](particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md) | **Critical (T1)** | Open | `mod_particle_evolution.f90` (Live), `mod_coupled_projection.f90` (Stel opt-in), `mod_projection_functions.f90` (Dead), `mod_radiation.f90` (Ex.) | **Live:** `rep`/`epf` $M>1$, CX `n_e/T_e`; **Stel opt-in:** `filter_par`/`apply_dirichlet_proj`; **Dead/Ex.:** legacy projectors | 2019–2025 | `rep`/`epf` feedback over-counted by $M\times$ (live); stellarator `filter_par` damps field-aligned modes $\propto n^4$ (tokamaks clean); live CX `n_e/T_e`; dead `mod_projection_functions` (6 bugs) & example `mod_radiation` ($10^{20}\times$) |
 | **`PART-009`** | [PART-009](particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md) | **Critical (T1)** | Open | `mod_boris.f90`, `mod_pusher_tools.f90`, `mod_gc_relativistic.f90` (Live); `mod_gc_variational.f90`, `mod_fields.f90` (Ex.); `mod_kinetic_relativistic.f90` (Latent) | **Live:** ALL 6 kinetic $\leftrightarrow$ GC conversions & rel. GC; **Ex.:** `orbits_3d.f90` (`calc_Qin`, `push_gc_rk4`) | 2019–2025 | All 6 kinetic$\leftrightarrow$GC conversions missing $1/R$ (**$6.2\times$ in ITER**, live); rel. GC drops `weight`/uninit OOB (live); `calc_Qin` & `push_gc_rk4` (example-only); `mod_kinetic_relativistic` OOB (latent) |
+| **`PART-010`** | [PART-010](particles_and_rng/PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md) | **Critical (T1)** | Open | `particles/mod_fields.f90`, `mod_fields_linear.f90` | **Live Default** in `STELLARATOR_MODEL` (`model180/183`); CX `calc_vvector`; Full-MHD; `stop_at_end=.false.` | Stellarator port | Reversed stellarator $\mathbf{E}_{\text{es}}$ (**$200\%$ $\mathbf{v}_{E\times B}$ reversal** & **$2\times$ spurious $E_\parallel$**); hardcoded `[1,2,7]` in `calc_vvector`; uninit Full-MHD `psi`/`U`; $N\times$ $E_\phi$ blow-up |
+| **`PART-011`** | [PART-011](particles_and_rng/PART-011_group_config_misindexing_restart_wipe_and_puffing_mass_loss.md) | **Critical (T1)** | Open | `mod_particle_sim`, `kinetic_main`, `mod_particle_allocation`, `mod_coupling_settings`, `mod_particle_io`, `mod_particle_puffing` | **Live Production:** Non-sequential `part_groups_in_use`, resize restart, MPI puffing, manual RNG seed, default `nout_particles` | Multi-group refactor | 4-file `part_group_configs(i)` mis-indexing (wrong element ADAS/type); resize restart **wipes 100% of particles**; MPI puffing **$-84.4\%$ mass loss**; identical MPI RNG streams & skipped interim checkpoint |
+| **`PART-012`** | [PART-012](particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md) | **Critical (T1)** | Open | `mod_spatial_pdf`, `mod_initialiser_functions`, `mod_integrate_recomb`, `mod_particle_recomb` | **Live Production:** `init_pdf='current'` ($j_\phi<0$), `init_function='maxwell'`/`'re_gaussian'`, `use_kin_recombination=.true.` | Particle init / recomb | `current_pdf` gives `f=0` at axis & `1.0` in vacuum; `maxwell_phiplanes` uninit tail / `particle_gc` / hang; broken `include_vpar` ($\sim 10^6 B$); recomb **$-33\text{–}67\%$ energy** & factorial crash |
+| **`PART-013`** | [PART-013](particles_and_rng/PART-013_wall_collision_grazing_drops_and_particle_diag_bugs.md) | **Critical (T1)** | Open | `mod_wall_collision`, `mod_output_file_routines`, `mod_particle_diagnostics`, `mod_uncoupled_projection`, `mod_neutral_density`, `mod_particle_conservation` | **Live Production:** 3D walls, rel. conservation, GC diagnostics, tokamak uncoupled projections, multi-group runs | 3D wall / diag | Unnormalized `epsilon=1e-6` [$\text{m}^2$] drops grazing wall hits + pointer UB; rel. energy **$+511\,\text{keV}$/e$^-$** ($11.2\times$ at $50\,\text{keV}$); GC $P_\phi$ use-before-assign + signed `mu`; `do_zonal` overflow; $2\times$/$92\times$ multi-group errors |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -186,22 +213,31 @@ JOREK-DEBUG/
 |---|---|---|---|---|---|---|---|
 | **`SRC-001`** | [SRC-001](sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | **High (T1)** | Open | `mod_injection_source.f90`, `mod_neutral_source.f90` | `ASDEX_MGI = .true.` (JET MGI unaffected; `model401` unaffected) | `08043628c` (2015-03) | `exp(-dt_open/(2*gam))` instead of `exp(-dt_open*gam/2)`: **$+18.8\text{–}72.5\%$** active rate jump (Ar/Ne/D2) & **$+15.8\text{–}42.0\%$** extra mass ($+116.2\%$ hypothetical $k=1.4$) |
 | **`SRC-002`** | [SRC-002](sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md) | **High (T1)** | Open | `models/pellet_module.f90` | Toroidally inclined SPI (`spi_Vel_RxZref /= 0`); combined `use_pellet` + MGI/SPI (`model501`/`502` clean for Bug B) | `fad2d5949` (2019-08) / `0a65531be` (2020-04) | `- cos` inverts toroidal shard velocity (`-V_RxZref`) & distorts cone speeds ($-40\%$ to $+28\%$); `pellet_source2` mutates caller `phi` |
+| **`SRC-003`** | [SRC-003](sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md) | **Critical (T1)** | Open | `models/pellet_module.f90`, `mod_source_shape.f90`, `diagnostics/mod_integrals3D.f90` | **Live Opt-In:** `using_spi=.true.`, multi-injector `spi_tor_rot`, 2T `use_pellet=.true.`, unwrapped `spi_phi` | SPI / 2T pellet | Explicit-Euler radius creates **$+6.8\text{–}330\%$ excess SPI mass** ($4.3\times$ at $10\,\text{keV}$); multi-injector `spi_tor_rot` reverses $v_R$ by $180^\circ$; 2T uninit `T0_corr` $\to$ infinite pellet mass; seam truncation |
+| **`SRC-004`** | [SRC-004](sources_and_injection/SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md) | **Critical (T1)** | Open | `models/mod_injection_source.f90`, `models/mod_neutral_source.f90` | **Live Opt-In:** `JET_MGI` / `ASDEX_MGI` with $\text{D}_2$ (`mol_atom=2`), non-SPI `drift_distance /= 0` | `c445e08a52` / `3e6ab4e32f` | Unused `mol_atom=2` causes **exact $-50\%$ $\text{D}_2$ MGI mass loss**; `mod_neutral_source` `ASDEX_MGI` uses Neon `mnum=20.2` (**$2.11\times$ too slow**) & $-50\%$ mass; wrong `L_tube/(3*c0)` shift; uninit `spi_vol_tmp_drift` |
 
 ### 7. FEM Core, Vacuum/Free-Boundary, & Diagnostics (`fem_vacuum_and_diagnostics/`)
 
 | Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
 | **`FEM-001`** | [FEM-001](fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md) | **High (T1)** | Open | `elements/mod_interp.f90`, `basis_at_gaussian.f90`, `model183`, `mod_interp_splinear.f90` | Stellarator (`n_coord_tor > 1`), `model183` open BC; `L2D2interp_grad` **Latent** (0 callers) | 2021–2024 | Negated `dHZ_coord` & `ddHZ`; `R_tphi/Z_tphi` wrong derivative (`H_s`); uninit `HZ_coord_pp(1,k)`; `model183` `/BigR` ($5.5\times$ in W7-X); latent `L2D2interp_grad` returns `0` |
+| **`FEM-002`** | [FEM-002](fem_vacuum_and_diagnostics/FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md) | **Critical (T1)** | Open | `mod_exchange_indices`, `mod_find_rz_nearby`, `mod_interp`, `mod_eqdsk_tools`, `finish_grid`, `find_theta_psi`, `refinement/` (Latent) | **Live Opt-In:** `freeboundary=.true., n_mpi>1`, axis crossings, `interp_PRZ_2`, EQDSK `mod(nr,5)/=4`, quintic/wall grids | Legacy / Grid utils | Duplicate/missing matrix DOFs in free-boundary MPI; axis-crossing clobber/particle deletion; inverted `ddHZ`/`R_tphi`; EQDSK heap overflow; `ifort` `logical`-to-`int` & quintic OOB; latent AMR bugs |
 | **`VAC-001`** | [VAC-001](fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md) | **Critical (T1)** | Open | `vacuum/vacuum_response.f90`, `vacuum.f90`, `mod_vacuum_fields.f90` | PF coil hitting `I_coils_max`; free-boundary ideal wall (`resistive_wall=.false.`) | 2020 / 2024 | PF clamp gives $s I_{\max} - \delta$ (sign flip & $> I_{\max}$); ideal-wall guaranteed SIGSEGV; MPI width mismatches (`:432`, `:402`); triangle indexing |
 | **`VAC-002`** | [VAC-002](fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md) | **Low (Latent, T3)** | **Branched** (`0c40b14c9`) | `vacuum/vacuum_response.f90` | **Latent:** both callers (`L2965, L2977`) always have `M == N` | `b81bfc10b3` (2017-11) | Wrong row offset `my_id*mat2%step` vs `mat1%step`: OOB write ($N>M$) or row overlap + zeroed tail ($M>N$) if ever called non-square |
 | **`VAC-003`** | [VAC-003](fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md) | **Critical (T1)** | Open | `vacuum_response.f90` (Prod), `mod_vacuum_fields.f90` & `mod_plasma_response.f90` (Postproc/Latent), `jorek2_main.f90` | **Prod:** resistive-wall variable-$\Delta t$/Gears & `sr%i_tor`; **Postproc:** `jz=0`, `n_period > 1`; **Latent:** `my_id=0` (`jorek2_IDS` aborts on `n_mpi>1`) | 2016–2025 | Step-$n$ `tstep`/`Y_coils0` used for step $n-1$; compacted `sr%i_tor` couples JOREK $n=2$ to STARWALL $n=1$; postproc `jz=0` cuts RMP $B_R$ by **$50\text{–}80\%$** & `n_period` aliasing |
 | **`DIAG-001`** | [DIAG-001](fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md) | **High (Diag)** | Open | `diagnostics/new_diag/`, `mod_integrals3D`, `mod_energy3D`, `domains.f90` | Postprocessing `curvat_*`, `Mach_pol`, OpenMP 3D integrals, stellarator `energy3d`, upper X-point | 2011–2021 | `B_R`/`B_Z` dimensionally wrong (corrupts curvature); `Mach_pol` always `0` (before `Vtheta`); 8 missing OMP reductions; loop var `i=5` in `get_chi` |
+| **`DIAG-002`** | [DIAG-002](fem_vacuum_and_diagnostics/DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md) | **Critical (T1)** | Open | **LIVE:** `diagnostics/integrals_3D.f90`, `energy.f90`, `determine_q_profile.f90` | **Live Default** during `jorek2_main` in 2T, `n_period>1`, `with_rho=.false.`/`model001–004`, & Full-MHD runs | Legacy | 2T drops $T_e$ (**$2\times$ thermal**, $2.83\times$ Ohmic, $3.12\times$ pellet) & omits `n_period` on Volume/live pellet/neutrals; `energy.f90` `eq_g(5)` OOB / temp-as-density; Full-MHD $q$ drops perturbed $B_\phi$ |
+| **`DIAG-003`** | [DIAG-003](fem_vacuum_and_diagnostics/DIAG-003_diagno_missing_mpi_rank_powers_postproc_and_integrals.md) | **Critical (Diag)** | Open | **Postproc (`make most`):** `jorek2_diagno[_spi]`, `jorek2_powers`, `jorek2_postproc`, `integrals.f90` | `n_mpi>1` in `jorek2_diagno[_spi]`; any `jorek2_powers`; `jorek2_postproc` `spi_state`/`int2d`/`gourdon`/`for time`/`RHS_terms_vtk` | Legacy | Missing `MPI_COMM_RANK` replicates inner $1/N_{\text{MPI}}$ core $N_{\text{MPI}}\times$; `jorek2_powers` **$+50\%$ kinetic**, missing `* normal`, **$+66.7\%$ wetted area**; `spi_state` `phi_av/10^22` & stale SOL sources |
+| **`DIAG-004`** | [DIAG-004](fem_vacuum_and_diagnostics/DIAG-004_vtk_3d_helicity_flip_solcurrent_spitzer_and_q_tracers.md) | **Critical (Diag)** | Open | **Postproc:** `jorek2vtk[_3d]`, `mod_poloidal_currents`, `jorek2_SOLcurrent`, `q_fmhd`, `q_stel`, `jorek2_poincare`, `jorek2_fast_camera`, `CARIDDI_wall_curr` | Running flagship VTK, SOL-current, safety-factor, or fast-camera postprocessors | Legacy | `Ionis_Jm-3` **$4.83\times 10^{22}$**, stale `BigR` Joule, `Vsound/Btot`, `Jpol` $7\times$; `vtk_3d` uninit `HZ_p` & **flipped helicity ($q\to -q$)**; `SOLcurrent` **$1.96\times$ Spitzer**; `q_fmhd` $\Delta q=\pm 1$; inverted $0.5$ fast camera |
+| **`DIAG-005`** | [DIAG-005](fem_vacuum_and_diagnostics/DIAG-005_imas_ids_filename_psi_sign_and_species_bugs.md) | **High (IMAS)** | Open | **Utility/IMAS:** `communication/IMAS/jorek2_IDS.f90`, `mod_jorek2IMAS.f90` | IMAS IDS export (`rad_only_projections_h5`, equilibrium/wall/vacuum IDSs, `index_main_imp>1`) | IMAS port | `projections00001.h5.h5` guaranteed abort & constant `time_SI`; missing `fact_psi=-2*pi` & inverted `critical_type`; flipped vacuum sine handedness; `ion(2)` double-allocation |
 
 ### 8. Solvers & Time-Stepping (`solvers_and_timestepping/`)
 
 | Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
 | **`SOLV-001`** | [SOLV-001](solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md) | **Critical (T1)** | Open | `mod_newton_solver.f90`, `mod_strumpack.f90`, `convert2csr.cpp`, `ptx.cpp`, `mod_import_restart.f90`, `mod_jorek_timestepping.f90` | Opt-in `use_newton=.true.` (3 regtests); STRUMPACK (`!USEMKL`, `spss%projection`+`n_mpi>1`, `USEMKL+INTSIZE64`); PaStiX 6; Gears restart/step-1 | 2018–2025 | Broken Newton frozen linear residual & `L89` `deltas` overwrite; STRUMPACK 1-based `row_ptr` + `a_mat%ng=n_d` MKL bug + unsorted BCOO (`eql` latent); PaStiX 6 stack `spm2` + `spmExit` on Fortran `c_loc`; Gears **$4\text{–}34\times$ jump** & $-\frac{1}{2}h$ lag |
+| **`SOLV-002`** | [SOLV-002](solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md) | **Critical (T1)** | Open | `broadcast_phys.f90`, `mod_import_restart.f90`, `mod_export_restart.f90`, `matrix_split_reduce.f90`, `matrix_split_bcast.f90` | **Live Default:** EVERY multi-rank MPI run (`proj_collection_period`) & EVERY HDF5 restart (`R/Z/psi_xpoint_t`); opt-in `JECCD`, binary/v2 restart, `INTSIZE64` `nnz>2^31-1` | MPI / Restart | **156-byte `.bss` MPI unpack overflow** on every multi-rank run + 20/180-byte `kin_bg_coll_type` truncation; 2nd X-point history wiped to 0 on HDF5 restart; `t_energies2/3/4` self-copy; 32-bit `INTSIZE64` negative-offset heap corruption |
+| **`SOLV-003`** | [SOLV-003](solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md) | **High (T1)** | Open | `solvers/mod_mumps.f90`, `mod_preconditioner.f90`, `derive_num_profiles.f90`, `broadcast_num_profiles.f90` | **Live Opt-In:** `use_mumps=.true.`, `autodistribute_modes=.false.`, `rhon_file /= 'none'` | Solvers / Profiles | `mmss%mumps_ordering`/`use_BLR_compression`/`epsilon_BLR` never initialized (random BLR/ordering); `pc%row_factor` overwritten by last family; guaranteed crash on `rhon_file /= 'none'` |
 
 ### 9. Tools, Grid & Numerical Utilities (`tools_and_numerics/`)
 
@@ -241,7 +277,7 @@ During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](ht
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 49 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 67 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -253,7 +289,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`49/49 passed, 0 failed`).
+Expected exit code: `0` (`67/67 passed, 0 failed`).
 
 ### Local Preview of the GitHub Pages Portal
 

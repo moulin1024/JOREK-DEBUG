@@ -32,7 +32,15 @@
     "vacuum/vacuum_response.f90",
     "solvers/mod_newton_solver.f90",
     "models/mod_injection_source.f90",
-    "models/pellet_module.f90"
+    "models/pellet_module.f90",
+    "models/mod_poiss.f90",
+    "models/mod_F_profile.f90",
+    "particles/mod_fields.f90",
+    "communication/broadcast_phys.f90",
+    "communication/mod_import_restart.f90",
+    "diagnostics/integrals_3D.f90",
+    "diagnostics/jorek2vtk.f90",
+    "grids/grid_utils/mod_exchange_indices.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -152,6 +160,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-014": {
+      "doc": "rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-015": {
+      "doc": "rmhd_core/RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-016": {
+      "doc": "rmhd_core/RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -210,6 +245,24 @@
       "doc": "core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md",
       "status": "open",
       "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-007": {
+      "doc": "core_physics/CORE-007_mod_poiss_perturbation_overwrite_amix_and_iharm1.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-008": {
+      "doc": "core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md",
+      "status": "open",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -378,6 +431,42 @@
       "pr": null,
       "fix_sha": null
     },
+    "PART-010": {
+      "doc": "particles_and_rng/PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-011": {
+      "doc": "particles_and_rng/PART-011_group_config_misindexing_restart_wipe_and_puffing_mass_loss.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-012": {
+      "doc": "particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-013": {
+      "doc": "particles_and_rng/PART-013_wall_collision_grazing_drops_and_particle_diag_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -396,10 +485,37 @@
       "pr": null,
       "fix_sha": null
     },
+    "SRC-003": {
+      "doc": "sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SRC-004": {
+      "doc": "sources_and_injection/SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "FEM-001": {
       "doc": "fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md",
       "status": "open",
       "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-002": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md",
+      "status": "open",
+      "severity": "critical",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -442,10 +558,64 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-002": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-003": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-003_diagno_missing_mpi_rank_powers_postproc_and_integrals.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-004": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-004_vtk_3d_helicity_flip_solcurrent_spitzer_and_q_tracers.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-005": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-005_imas_ids_filename_psi_sign_and_species_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
       "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-002": {
+      "doc": "solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-003": {
+      "doc": "solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md",
+      "status": "open",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
