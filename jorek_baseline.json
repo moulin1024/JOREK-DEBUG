@@ -248,6 +248,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-020": {
+      "doc": "rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md",
+      "status": "open",
+      "severity": "medium",
+      "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",

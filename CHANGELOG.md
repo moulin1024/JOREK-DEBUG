@@ -2,6 +2,12 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.11.1] - 2026-12-17 — Crank–Nicolson Diffusive Impurity Ionization-Energy Flux Jacobian Audit (`RMHD-020`; 102 Total)
+
+- **Reduced-MHD Impurity Time Integration (`RMHD-020`):**
+  - `RMHD-020`: Missing `* theta` on all 16 `dE_ion_dT` diffusive impurity ionization-energy flux Jacobian lines across 5 files (`model501/mod_elt_matrix[_fft].f90`, `model502/mod_elt_matrix[_fft].f90`, and both 1T `var_T` & 2T `var_Te` blocks of `model600/mod_elt_matrix_fft.f90`): **$2\times$ Jacobian error** under default Crank–Nicolson (`theta = 0.5`), collapsing default single-step linearized CN (`use_newton = .false.`) from $\mathcal{O}(\Delta t^2)$ to 1st-order $\mathcal{O}(\Delta t)$ (up to $-50\%$ single-step under-stepping) and degrading `use_newton = .true.` from quadratic to linear convergence ($\rho \to 0.5$); Gears/Implicit Euler (`theta = 1.0`) unaffected.
+- **Verification:** Extended `verification/verify_all_derivations.py` to **100/100** passing proofs (`verify_rmhd_020`) and registered `RMHD-020` in `jorek_baseline.json` and `README.md`.
+
 ## [0.11.0] - 2026-12-17 — Deep Audit Round 7: Preconditioner Distribution, MPI Broadcasts, GVEC/EQDSK Importers, & HDF5 I/O (6 New Verified Bug Records; 101 Total)
 
 - **Preconditioner Distribution, Matrix Partitioning, & MPI Utilities (`SOLV-008`):**

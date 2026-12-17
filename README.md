@@ -3,8 +3,8 @@
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **101** tracked bug records (**94** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**99/99 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **102** tracked bug records (**95** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**100/100 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -36,7 +36,7 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (99 checks)
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (100 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
@@ -61,6 +61,7 @@ JOREK-DEBUG/
 │   ├── RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md
 │   ├── RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md
 │   ├── RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md
+│   ├── RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md
 │   └── RMHD-TIER3_minor_and_jacobian_issues.md
 ├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity, Poisson/F_prof
 │   ├── CORE-001_adas_radiation_clamped_density_cancellation.md
@@ -190,6 +191,7 @@ JOREK-DEBUG/
 | **`RMHD-017`** | [RMHD-017](rmhd_core/RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md) | **Critical (T1)** | Open | `model401` | **Live Default** (2T edge temp floor); opt-in `tauIC/=0`, `RMP_on=.true.`, `wall_file` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Floors `Ti0`/`Te0` against total `T_1=2*Te_1` (**$+36.8\%$ $T$ $\to$ $+119\%$ $\chi_\parallel$, $-37.5\%$ $\eta/\mu/\nu_{ei}$, $+17\%$ $c_s$**); wrong `u=-tauIC*(pi+pe)` init; silent RMP misrouting to `(2,3)` & dropped `wall_file` |
 | **`RMHD-018`** | [RMHD-018](rmhd_core/RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md) | **Critical (T1)** | Open | `model303`, `model401` | Opt-in `bc_natural_open`, `NEO=.true.`, `eta_ohmic>0`, `vpar_smoothing`, `tgnum(6/8)/=0` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Unfiltered open BC writes random-sign `Zbig=1e12` Mach-1 on closed walls (`bnd=2`) + `1e-6` floor ($10\times$ $c_s$); `401` unreset `NEO` `amat(7,2)`; `303` `1/Btheta2**2` NaN & $1000\times$ `amat_27`; uncapped `eta_T_ohm` (**$3.16\times 10^4\times$**); `bn_b` flip; `TG_num6/8` $R\times$ |
 | **`RMHD-019`** | [RMHD-019](rmhd_core/RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md) | **Critical (T1)** | Open | `model305`, `model306` | **Live Default** (compile + open-field-line init); opt-in `normalized_velocity_profile=.false.`, `tgnum(6)/=0` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Writes Mach-1 `Vpar` into `var_jec/jec2` + guaranteed **`Inf*0=NaN`** for `n_tor>=2` + `0/0=NaN` open BC; hard compile failures (undeclared `Omega`, `model306` `aux_nodes` ABI); `Vt0` missing $2\pi R^2/F_0$; `TG_num6` $R\times$ |
+| **`RMHD-020`** | [RMHD-020](rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md) | **Medium (T2)** | Open | `model600` (1T & 2T), `model501`, `model502` | **Live Default (Impurity CN):** `time_evol_scheme='Crank-Nicholson'` (`theta=0.5`), `use_newton=.false.`, `with_impurities=.true.`, `D_*_imp/=0` | [`993a79afa6`](https://github.com/iterorganization/JOREK/commit/993a79afa689662111f21800d37ca406ce7b105a) (2020-05) / [`2c08f3287a`](https://github.com/iterorganization/JOREK/commit/2c08f3287a0723eb3ee01e87938c316b82854a7e) (2022-02) | Missing `* theta` on all 16 `dE_ion_dT` diffusive ionization-energy flux Jacobian lines across 5 files: **$2\times$ Jacobian error** at $\theta=0.5$, collapsing default linearized CN from $\mathcal{O}(\Delta t^2)$ to 1st-order $\mathcal{O}(\Delta t)$ (up to $-50\%$ single-step under-stepping; Gears/BE $\theta=1$ unaffected) |
 | **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low–Med (T3)** | Open | `model600`, `model500`, `model750` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` open BC OOB, `Dn_perp_num` factor, 6 Jacobian-only bugs (incl. Full-MHD `Ti` wrong sign `+3.5` vs `-1.11`) |
 
 ### 2. Shared Core Physics, Atomic Data, Bootstrap & Equilibrium (`core_physics/`)
@@ -341,7 +343,7 @@ During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](ht
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 99 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 100 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -353,7 +355,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`99/99 passed, 0 failed`).
+Expected exit code: `0` (`100/100 passed, 0 failed`).
 
 ### Local Preview of the GitHub Pages Portal
 

@@ -1998,6 +1998,72 @@ def verify_rmhd_019():
     return f"in>=2 sqrt(GAMMA/0)*0={nan_val}; Vt0 missing 2*pi*R^2/F0={scale:.2f}x (JET); TG_num6 R={R:.1f}x"
 
 
+def verify_rmhd_020():
+    """RMHD-020: Missing * theta in diffusive impurity ionization-energy flux Jacobian (model501/502/600)."""
+    # 1. Exact vs finite-difference Jacobian check on F_ion(T) = -(GAMMA-1)*E_ion(T)*Phi_diff
+    E0, T_star = 5.0, 1.2
+    Phi_diff = 0.8
+    dt = 0.1
+
+    def E_ion(T):
+        return E0 * T / (T + T_star)
+
+    def dE_ion_dT(T):
+        return E0 * T_star / ((T + T_star) ** 2)
+
+    def F_ion(T):
+        return -(GAMMA - 1.0) * E_ion(T) * Phi_diff
+
+    T0 = 1.5
+    eps = 1.0e-7
+    dF_fd = (F_ion(T0 + eps) - F_ion(T0 - eps)) / (2.0 * eps)
+
+    theta_cn = 0.5
+    A_exact_cn = (GAMMA - 1.0) * dE_ion_dT(T0) * Phi_diff * theta_cn * dt
+    A_fd_cn = -theta_cn * dt * dF_fd
+    A_buggy_cn = (GAMMA - 1.0) * dE_ion_dT(T0) * Phi_diff * dt
+    assert_close(A_exact_cn, A_fd_cn, rel_tol=1e-9, msg="Exact CN Jacobian matches FD")
+    assert_close(A_buggy_cn / A_exact_cn, 2.0, rel_tol=1e-12, msg="Buggy CN Jacobian is 2x too large")
+
+    # Under Gears / Implicit Euler (theta = 1.0), missing * theta cancels identically
+    theta_be = 1.0
+    A_exact_be = (GAMMA - 1.0) * dE_ion_dT(T0) * Phi_diff * theta_be * dt
+    assert_close(A_buggy_cn / A_exact_be, 1.0, rel_tol=1e-12, msg="theta=1.0 unaffected")
+
+    # 2. Linearized single-step CN (use_newton=.false.) temporal order check on dT/dt = F_ion(T)
+    def integrate_cn(n_steps, buggy):
+        h = 1.0 / n_steps
+        T = 2.0
+        for _ in range(n_steps):
+            J = (GAMMA - 1.0) * dE_ion_dT(T) * Phi_diff * (1.0 if buggy else 0.5) * h
+            T += (h * F_ion(T)) / (1.0 + J)
+        return T
+
+    T_ref = integrate_cn(40000, buggy=False)
+    err_fix_1 = abs(integrate_cn(100, buggy=False) - T_ref)
+    err_fix_2 = abs(integrate_cn(200, buggy=False) - T_ref)
+    order_fix = math.log(err_fix_1 / err_fix_2, 2.0)
+
+    err_bug_1 = abs(integrate_cn(100, buggy=True) - T_ref)
+    err_bug_2 = abs(integrate_cn(200, buggy=True) - T_ref)
+    order_bug = math.log(err_bug_1 / err_bug_2, 2.0)
+
+    assert_close(order_fix, 2.0, rel_tol=2e-2, msg="Fixed linearized CN is 2nd-order")
+    assert_close(order_bug, 1.0, rel_tol=2e-2, msg="Buggy linearized CN drops to 1st-order")
+
+    # 3. Single-step increment ratio at a*dt = 2.0 and Newton contraction rate
+    adt = 2.0
+    step_ratio = (1.0 + 0.5 * adt) / (1.0 + adt)
+    assert_close(step_ratio, 2.0 / 3.0, rel_tol=1e-12, msg="a*dt=2 single-step under-stepping is 2/3 (-33.3%)")
+    rho_newton = (0.5 * adt) / (1.0 + adt)
+    assert_close(rho_newton, 1.0 / 3.0, rel_tol=1e-12, msg="Newton linear contraction factor at a*dt=2")
+
+    return (
+        f"CN A_bug/A_exact=2.0x; linear CN order {order_fix:.2f}->{order_bug:.2f}; "
+        f"a*dt=2 dT ratio={step_ratio:.3f} (-33.3%), Newton rho={rho_newton:.3f}"
+    )
+
+
 def verify_fmhd_007():
     """FMHD-007: model710 eq_aux aliasing (12>8), ELM_pnn unbounded sum, & model711/712 3.16e10x Ohmic."""
     n_var, n_aux_var = 8, 12
@@ -2822,6 +2888,7 @@ TESTS = [
     ("RMHD-017", verify_rmhd_017),
     ("RMHD-018", verify_rmhd_018),
     ("RMHD-019", verify_rmhd_019),
+    ("RMHD-020", verify_rmhd_020),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
