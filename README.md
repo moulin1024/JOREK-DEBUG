@@ -2,8 +2,9 @@
 
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
-- **Audit Baseline:** `iterorganization/JOREK` `develop` (`e0b2b812d`) / PR #90 (`0facf48fb`)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) / PR #90 (`0facf48fb`)
 - **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**22/22 analytical & numerical checks passing**)
+- **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
 ---
@@ -14,12 +15,17 @@ This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for al
 JOREK-DEBUG/
 ├── README.md                                  # Master index, status tracker & maintenance guide
 ├── CHANGELOG.md                               # Versioned log of audits, proofs & PR fix transitions
+├── jorek_baseline.json                        # Machine-readable JOREK commit binding & per-bug status
 ├── .gitignore                                 # Ignore Python caches & editor temporary files
-├── .github/workflows/verify.yml               # GitHub Actions CI running check_docs.py
+├── .github/workflows/
+│   ├── verify.yml                             # GitHub Actions CI running check_docs.py
+│   └── watch-jorek.yml                        # Scheduled weekly JOREK upstream drift watcher -> GitHub Issue
 ├── templates/
 │   └── BUG_REPORT_TEMPLATE.md                 # Standard template for adding new bug reports
 ├── scripts/
-│   ├── check_docs.py                          # Repo integrity checker (index, links & math suite)
+│   ├── check_docs.py                          # Repo integrity checker (manifest, index, links & math suite)
+│   ├── sync_jorek.py                          # Hunk-level JOREK diff & line-drift classifier
+│   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
 │   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (22 checks)
@@ -152,6 +158,38 @@ Expected exit code: `0` (`22/22 passed, 0 failed`).
 
 ---
 
+## Tracking Upstream JOREK Commits & Automatic Update Flagging
+
+### 1. Commit Association ([jorek_baseline.json](jorek_baseline.json))
+[jorek_baseline.json](jorek_baseline.json) binds this repository to an exact JOREK commit (`baseline_sha`, currently `e0b2b812d`) and stores per-bug `status`, `verified_sha`, `pr`, and `fix_sha`. `scripts/check_docs.py` verifies that every bug doc is registered and that every pinned `iterorganization/JOREK/blob/<sha>/...` link matches its bug's `verified_sha`.
+
+### 2. Local Hunk-Level Drift Check ([scripts/sync_jorek.py](scripts/sync_jorek.py))
+Whenever JOREK is updated locally, run:
+
+```bash
+git -C /path/to/JOREK fetch upstream
+python3 scripts/sync_jorek.py --jorek-root /path/to/JOREK --target upstream/develop
+```
+
+Each bug is classified by parsing `git diff --unified=0 <verified_sha>..<target>`:
+- **`DIRECT_HIT`**: Upstream commits modified lines overlapping the bug's cited range (possible upstream fix or surrounding refactor — re-verify immediately).
+- **`LINE_DRIFT`**: Commits modified the same file *above* the bug's lines, printing the exact projected new line range (`±ΔL`).
+- **`FILE_TOUCHED`**: Same file modified elsewhere with zero overlap and zero line shift.
+- **`UNTOUCHED` / `UP_TO_DATE`**: Safe to carry forward without re-inspection.
+
+You can also install an optional non-intrusive `post-merge` hook inside your local JOREK checkout (modifies only `.git/hooks/post-merge`, never tracked JOREK files):
+
+```bash
+bash scripts/install_jorek_watch_hook.sh /path/to/JOREK
+```
+
+### 3. Automatic GitHub Actions Upstream Watcher (`.github/workflows/watch-jorek.yml`)
+Every Monday at 07:00 UTC (or manually via **Actions → Watch Upstream JOREK for Updates → Run workflow**), GitHub Actions performs a fast blobless clone of `iterorganization/JOREK` `develop`, runs `scripts/sync_jorek.py`, and automatically **creates or updates a single GitHub Issue** labeled `jorek-update` whenever any tracked bug has a `DIRECT_HIT`, `LINE_DRIFT`, or core watched file change. Once you re-verify and bump `jorek_baseline.json`, the next run automatically closes the issue.
+
+**One-time GitHub setup:** Add a read-only Personal Access Token with `Contents: Read` access to `iterorganization/JOREK` under **Settings → Secrets and variables → Actions → New repository secret** named **`JOREK_READ_TOKEN`**.
+
+---
+
 ## Git Maintenance Workflow
 
 This repository (`git@github.com:moulin1024/JOREK-DEBUG.git`) runs CI automatically via `.github/workflows/verify.yml` and provides a version-controlled `pre-commit` hook. On any fresh clone, enable the local hook once with:
@@ -163,11 +201,11 @@ git config core.hooksPath scripts/hooks
 ### Adding a New Bug Entry
 1. Copy [templates/BUG_REPORT_TEMPLATE.md](templates/BUG_REPORT_TEMPLATE.md) into the matching category folder (`rmhd_core/`, `particles_and_rng/`, `sources_and_injection/`, or `fem_vacuum_and_diagnostics/`).
 2. Add a matching `verify_<bug_id>()` test to [verification/verify_all_derivations.py](verification/verify_all_derivations.py).
-3. Add a row to the Master Bug Registry in this `README.md` and note the addition in [CHANGELOG.md](CHANGELOG.md).
+3. Register the bug in [jorek_baseline.json](jorek_baseline.json), add a row to the Master Bug Registry in this `README.md`, and note the addition in [CHANGELOG.md](CHANGELOG.md).
 4. Commit using a conventional prefix, e.g. `audit(rmhd): add RMHD-014 ...`.
 
 ### Updating Status When a Fix Lands Upstream
-1. Update the bug document's `Status` field with the JOREK PR number and commit SHA (e.g., `Fixed (PR #123, <sha>)`).
+1. Update the bug document's `Status` field and `jorek_baseline.json` (`status`, `verified_sha`, `pr`, `fix_sha`).
 2. Update the corresponding row in `README.md` and log the transition in [CHANGELOG.md](CHANGELOG.md).
 3. Commit with `status(<id>): mark <ID> fixed in JOREK PR #...`.
 4. **Never conflate Jacobian-only bugs with RHS physics bugs:** Place Jacobian-only, diagnostic, or edge-case issues in `RMHD-TIER3` (or tag them explicitly as `Diagnostic Only` / `Jacobian Only`).

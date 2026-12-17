@@ -2,6 +2,14 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.2.0] - 2026-12-17 — Commit Binding & Automated Upstream JOREK Sync
+
+- Added [jorek_baseline.json](jorek_baseline.json) binding all 24 tracked bugs to exact JOREK `verified_sha` (`e0b2b812d`), `status`, `pr`, `fix_sha`, and `core_watch_files`.
+- Added [scripts/sync_jorek.py](scripts/sync_jorek.py) with `git diff --unified=0` hunk-overlap and line-drift classification (`DIRECT_HIT`, `LINE_DRIFT`, `FILE_TOUCHED`, `UNTOUCHED`, `UP_TO_DATE`), Markdown/JSON reporting, and built-in unit self-tests.
+- Added `.github/workflows/watch-jorek.yml` to check `iterorganization/JOREK` `develop` weekly (and on demand) via blobless clone and automatically open/update/close a `jorek-update` GitHub Issue.
+- Added [scripts/install_jorek_watch_hook.sh](scripts/install_jorek_watch_hook.sh) for optional local `post-merge` notifications in JOREK checkouts.
+- Extended [scripts/check_docs.py](scripts/check_docs.py) to validate `jorek_baseline.json` registration, pinned link SHA consistency, and `sync_jorek.py --self-test`.
+
 ## [0.1.0] - 2026-12-17 — Initial Baseline Audit
 
 - **JOREK Baseline Audited:** `upstream/develop` (`e0b2b812d`) and branch `bugfix/pcg32-jump-ahead` (`0facf48fb`, PR #90).

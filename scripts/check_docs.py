@@ -3,13 +3,16 @@
 Repository integrity and verification checker for JOREK-DEBUG.
 
 Checks:
-  1. Every bug document under the category directories is indexed in README.md.
+  1. Every bug document under the category directories is indexed in README.md
+     AND registered in jorek_baseline.json (with matching verified_sha on all
+     pinned iterorganization/JOREK blob links).
   2. No machine-specific file:// links exist in markdown documents.
   3. Every relative markdown link resolves to an existing file in this repository.
   4. When a local JOREK checkout is available (parent directory or --jorek-root),
      every pinned GitHub JOREK blob link resolves to an existing file with
      in-bounds line numbers.
-  5. The standalone mathematical verification suite passes 100%.
+  5. Both scripts/sync_jorek.py --self-test and verification/verify_all_derivations.py
+     pass 100%.
 
 Usage:
     python3 scripts/check_docs.py [--jorek-root /path/to/JOREK]
@@ -17,6 +20,7 @@ Usage:
 
 import argparse
 import glob
+import json
 import os
 import re
 import subprocess
@@ -31,9 +35,10 @@ CATEGORIES = (
 
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
 GH_JOREK_RE = re.compile(
-    r"^https://github\.com/(?:iterorganization|moulin1024)/JOREK/blob/([0-9a-f]+)/([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$"
+    r"^https://github\.com/(iterorganization|moulin1024)/JOREK/blob/([0-9a-f]+)/([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$"
 )
 LINE_FRAG_RE = re.compile(r"^([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$")
+VALID_STATUSES = {"open", "fixed_in_pr", "fixed_in_develop", "needs_reverify", "wontfix"}
 
 
 def detect_jorek_root(repo_root, cli_root):
@@ -70,6 +75,9 @@ def main():
     with open(os.path.join(repo_root, "README.md"), "r", encoding="utf-8") as fh:
         readme_text = fh.read()
 
+    baseline_path = os.path.join(repo_root, "jorek_baseline.json")
+    manifest = json.load(open(baseline_path, "r", encoding="utf-8"))
+
     bug_docs = []
     for cat in CATEGORIES:
         bug_docs.extend(sorted(glob.glob(os.path.join(repo_root, cat, "*.md"))))
@@ -85,15 +93,33 @@ def main():
     gh_links = 0
     gh_checked = 0
 
-    # 1. Check README indexing of all category bug docs
+    # 1. Validate jorek_baseline.json & README indexing
+    doc_to_verified_sha = {}
+    manifest_docs = set()
+    for bug_id, meta in manifest.get("bugs", {}).items():
+        doc_rel = meta.get("doc", "")
+        manifest_docs.add(doc_rel)
+        if not os.path.exists(os.path.join(repo_root, doc_rel)):
+            errors.append(f"MISSING DOC in jorek_baseline.json ({bug_id}): {doc_rel}")
+        if meta.get("status") not in VALID_STATUSES:
+            errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {meta.get('status')}")
+        vsha = meta.get("verified_sha", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", vsha):
+            errors.append(f"INVALID verified_sha in jorek_baseline.json ({bug_id}): {vsha}")
+        doc_to_verified_sha[doc_rel] = vsha
+
     for doc in bug_docs:
         base = os.path.basename(doc)
+        rel_doc = os.path.relpath(doc, repo_root).replace(os.sep, "/")
         if base not in readme_text:
-            errors.append(f"UNINDEXED in README.md: {os.path.relpath(doc, repo_root)}")
+            errors.append(f"UNINDEXED in README.md: {rel_doc}")
+        if rel_doc not in manifest_docs:
+            errors.append(f"UNREGISTERED in jorek_baseline.json: {rel_doc}")
 
     # 2 & 3. Check markdown links across all files
     for md_path in all_md:
-        rel_md = os.path.relpath(md_path, repo_root)
+        rel_md = os.path.relpath(md_path, repo_root).replace(os.sep, "/")
+        expected_sha = doc_to_verified_sha.get(rel_md)
         with open(md_path, "r", encoding="utf-8") as fh:
             text = fh.read()
         for match in MD_LINK_RE.finditer(text):
@@ -106,11 +132,16 @@ def main():
             gh_m = GH_JOREK_RE.match(url)
             if gh_m:
                 gh_links += 1
+                org, link_sha, rel_src = gh_m.group(1), gh_m.group(2), gh_m.group(3)
+                l1 = int(gh_m.group(4)) if gh_m.group(4) else None
+                l2 = int(gh_m.group(5)) if gh_m.group(5) else None
+                if org == "iterorganization" and expected_sha and link_sha != expected_sha:
+                    errors.append(
+                        f"SHA MISMATCH in {rel_md}: link pins {link_sha[:9]} "
+                        f"but jorek_baseline.json verified_sha is {expected_sha[:9]}"
+                    )
                 if jorek_root is not None:
                     gh_checked += 1
-                    rel_src = gh_m.group(2)
-                    l1 = int(gh_m.group(3)) if gh_m.group(3) else None
-                    l2 = int(gh_m.group(4)) if gh_m.group(4) else None
                     src_path = os.path.join(jorek_root, rel_src)
                     if not os.path.exists(src_path):
                         errors.append(f"MISSING JOREK SOURCE in {rel_md}: {rel_src}")
@@ -137,7 +168,18 @@ def main():
                 if oob:
                     errors.append(f"RELATIVE LINE OOB in {rel_md}: {url} ({oob})")
 
-    # 4. Run mathematical & numerical verification suite
+    # 4. Run sync_jorek.py unit self-test
+    sync_script = os.path.join(repo_root, "scripts", "sync_jorek.py")
+    sync_proc = subprocess.run(
+        [sys.executable, sync_script, "--self-test"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if sync_proc.returncode != 0:
+        errors.append("SYNC SELF-TEST FAILED:\n" + sync_proc.stdout + sync_proc.stderr)
+
+    # 5. Run mathematical & numerical verification suite
     verify_script = os.path.join(repo_root, "verification", "verify_all_derivations.py")
     proc = subprocess.run(
         [sys.executable, verify_script],
@@ -150,9 +192,12 @@ def main():
 
     print(
         f"Checked {len(bug_docs)} bug docs ({len(all_md)} markdown files), "
+        f"{len(manifest.get('bugs', {}))} baseline entries, "
         f"{rel_links} relative links, {gh_links} pinned JOREK GitHub links "
         f"({gh_checked} line-verified locally)."
     )
+    if sync_proc.returncode == 0:
+        print(f"Sync unit tests: {sync_proc.stdout.strip()}")
     if proc.returncode == 0:
         summary_lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("Summary:")]
         if summary_lines:
