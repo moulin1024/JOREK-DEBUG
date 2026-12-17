@@ -1,4 +1,4 @@
-# JOREK-DEBUG: Master Bug Audit Documentation
+# JOREK-DEBUG: JOREK Audit Documentation
 
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
