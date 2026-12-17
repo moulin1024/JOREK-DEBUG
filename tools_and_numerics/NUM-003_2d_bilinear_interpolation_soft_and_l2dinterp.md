@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `NUM-003` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/2d-bilinear-interpolation`, [`ec5d83344`](https://github.com/moulin1024/JOREK/commit/ec5d833444a06a67247f6306831dd58dee65578f)); still open in `upstream/develop` (`963d5790a`) |
-| **Severity** | **Medium (Standalone Post-Processing Utility; Transposed 2D Bilinear Weights in SOFT Restarts)** |
+| **Severity** | **Medium — T3 (Standalone Post-Processing Utility; Transposed 2D Bilinear Weights in SOFT Restarts)** |
 | **Category** | 2D Bilinear Interpolation (`particles/postprocessors/utils/`) |
 | **Affected File(s)** | [particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90#L968-L975) *(Note: `tools/mod_interp_splinear.f90:L92` is cosmetic consistency only, not a bug; the real `mod_interp_splinear.f90` bug is `L2D2interp_grad` `L182`, tracked in [FEM-001](../fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md))* |
 | **Affected Models** | Standalone SOFT runaway-electron particle restart utility (`generate_particle_restart_from_SOFT`) |

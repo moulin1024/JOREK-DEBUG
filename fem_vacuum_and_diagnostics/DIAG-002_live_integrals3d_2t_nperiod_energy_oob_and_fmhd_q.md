@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `DIAG-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Live Simulation Feedback & Energy/Safety-Factor Corruption Across 2T, Periodic, Reduced-MHD, & Full-MHD Runs)** |
+| **Severity** | **Severe — T1 (Live Simulation Feedback & Energy/Safety-Factor Corruption Across 2T, Periodic, Reduced-MHD, & Full-MHD Runs)** |
 | **Category** | Live-Simulation Core Diagnostics (`diagnostics/integrals_3D.f90`, `diagnostics/energy.f90`, `diagnostics/determine_q_profile.f90`) |
 | **Affected File(s)** | [diagnostics/integrals_3D.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L128), [L302-L387](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L302-L387), [L463-L531](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L463-L531); [diagnostics/energy.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L80-L82); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L90-L105) |
 | **Affected Models** | **LIVE SIMULATIONS:** All 2T (`WITH_TiTe`), `n_period > 1`, `with_rho = .false.` / `model001–004`, and Full-MHD (`model710–750`) runs |

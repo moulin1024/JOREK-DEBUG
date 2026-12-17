@@ -52,6 +52,13 @@ VALID_STATUSES = {
     "needs_reverify",
     "wontfix",
 }
+VALID_SEVERITY_TIER = {
+    "critical": 0,
+    "severe": 1,
+    "high": 2,
+    "medium": 3,
+    "low": 4,
+}
 
 
 def detect_jorek_root(repo_root, cli_root):
@@ -140,6 +147,18 @@ def main():
         status = meta.get("status")
         if status not in VALID_STATUSES:
             errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {status}")
+        sev = meta.get("severity")
+        tier = meta.get("tier")
+        if sev not in VALID_SEVERITY_TIER:
+            errors.append(
+                f"INVALID SEVERITY in jorek_baseline.json ({bug_id}): {sev} "
+                f"(expected one of {sorted(VALID_SEVERITY_TIER)})"
+            )
+        elif tier != VALID_SEVERITY_TIER[sev]:
+            errors.append(
+                f"SEVERITY/TIER MISMATCH in jorek_baseline.json ({bug_id}): "
+                f"severity={sev} requires tier={VALID_SEVERITY_TIER[sev]}, got tier={tier}"
+            )
         if status == "fixed_in_develop":
             if not doc_rel.startswith("fixed/"):
                 errors.append(f"ARCHIVAL ERROR ({bug_id}): status=fixed_in_develop must be in fixed/, got {doc_rel}")

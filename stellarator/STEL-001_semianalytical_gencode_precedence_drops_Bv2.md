@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `STEL-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Unconditional $-82\text{–}96\%$ Parallel Advection Attenuation, Lost Mirror Force, & Broken Energy Conservation)** |
+| **Severity** | **Critical — T0 (Unconditional $-82\text{–}96\%$ Parallel Advection Attenuation, Lost Mirror Force, & Broken Energy Conservation)** |
 | **Category** | Stellarator JOREK3D Code Generator (`models/mod_semianalytical.f90`, `models/model183/`) |
 | **Affected File(s)** | [models/mod_semianalytical.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_semianalytical.f90#L796-L809); [models/model183/mod_equations.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_equations.f90#L209-L227) |
 | **Affected Models** | `model183` (every simulation with `with_vpar = .true.` or `INCLUDE_ADDITIONAL_TERMS`) |

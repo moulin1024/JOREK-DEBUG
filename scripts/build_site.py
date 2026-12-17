@@ -84,11 +84,10 @@ CATEGORY_META = [
 
 SEVERITY_ORDER = {
     "critical": (0, "Critical"),
-    "high": (1, "High"),
-    "medium-high": (2, "Med–High"),
+    "severe": (1, "Severe"),
+    "high": (2, "High"),
     "medium": (3, "Medium"),
-    "low-medium": (4, "Low–Med"),
-    "low": (5, "Low"),
+    "low": (4, "Low"),
 }
 
 STATUS_LABELS = {
@@ -441,7 +440,7 @@ def build_site(repo_root, out_dir):
     cat_counts = {c[0]: 0 for c in CATEGORY_META}
     status_counts = {}
     severity_counts = {}
-    tier_counts = {1: 0, 2: 0, 3: 0}
+    tier_counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
     model_counts = {}
 
     bugs_data = []

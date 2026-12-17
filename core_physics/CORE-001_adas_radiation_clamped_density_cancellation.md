@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+5\text{–}7.6\%$ Bias Everywhere)** |
+| **Severity** | **Critical — T0 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+5\text{–}7.6\%$ Bias Everywhere)** |
 | **Category** | Shared ADAS Impurity Radiation (`models/mod_impurity.f90`, `tools/mod_coronal.f90`) |
 | **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L203-L217) (dead `radiation_function` at [L160-L172](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L160-L172); `nimp_bg(1)` guard at [L37](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L37)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_interp_splinear.f90#L84) |
 | **Affected Models** | **100% of ADAS fluid-impurity models** (`model500`, `model501`, `model502`, `model600`, `model750` — none upper-clamps `ne_SI`) + `jorek2vtk`, `mod_integrals3D`, `new_diag` |

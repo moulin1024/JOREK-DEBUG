@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `VAC-002` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/vacuum-matmul-row-offset`, [`0c40b14c9`](https://github.com/moulin1024/JOREK/commit/0c40b14c945f764e3f4ac41d632b7ceb815a20e1)); still open in `upstream/develop` (`963d5790a`) |
-| **Severity** | **Low — Latent Code Defect (Wrong Row-Offset Expression, But All Current Callers Have $M = N$)** |
+| **Severity** | **Low — T4 (Wrong Row-Offset Expression, But All Current Callers Have $M = N$)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Matrix Assembly (`vacuum/vacuum_response.f90`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1022-L1030) (cf. correct `my_id*mat1%step` at [L1068](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1068)) |
 | **Affected Models** | Latent in `vacuum_response.f90` (no current production call path triggers it) |

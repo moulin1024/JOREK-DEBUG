@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `<BUG-ID>` |
 | **Status** | Open (Confirmed in `upstream/develop` `<commit-sha>`) |
-| **Severity** | **Critical / High / Medium — Tier 1 / 2 / 3 (<short impact label>)** |
+| **Severity** | **Critical (T0) / Severe (T1) / High (T2) / Medium (T3) / Low (T4) (<short impact label>)** |
 | **Category** | <Subsystem / PDE Equation> |
 | **Affected File(s)** | `<path/to/file.f90:Lstart-Lend>` |
 | **Affected Models** | `<model list>` |

@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `PART-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Silent Converged-Physics Transport Bias)** |
+| **Severity** | **High — T2 (Silent Converged-Physics Transport Bias)** |
 | **Category** | Kinetic Neutral–Neutral Collisions (`particles/`) |
 | **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L721)) |
 | **Trigger Conditions** | Kinetic neutral simulations with neutral–neutral elastic collisions enabled |

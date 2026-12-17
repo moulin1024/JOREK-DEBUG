@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Ill-Posed Backward Biharmonic Anti-Diffusion $\gamma = +\eta_{\text{num}} k_\perp^4 > 0$)** |
+| **Severity** | **Critical — T0 (Ill-Posed Backward Biharmonic Anti-Diffusion $\gamma = +\eta_{\text{num}} k_\perp^4 > 0$)** |
 | **Category** | Full-MHD Induction Equations (`models/model750/`) |
 | **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1758), [L1772](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1772), [L1786](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1786), [L2833](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2833), [L2908](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2908), [L2985](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2985) |
 | **Affected Models** | `model750` ONLY (`model710`, `model711`, `model712` all use the correct `-` sign) |

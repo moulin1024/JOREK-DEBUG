@@ -1,5 +1,7 @@
 # PART-005: Additional Verified Kinetic Particle Bugs (`imp_P_rad` Diagnostic, Relativistic Pushers, Hermite–Birkhoff Time Derivative)
 
+**Priority:** **Medium — T3** (diagnostic-only & edge-case particle bugs).
+
 This document consolidates the remaining verified bugs in `particles/` from [deep_bug_audit_report.md](../reports/deep_bug_audit_report.md) with independent verification notes (including one key correction to the severity of `imp_P_rad`).
 
 ---

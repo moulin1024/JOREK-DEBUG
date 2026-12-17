@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-004` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (50% Reduction in All Two-Fluid / Diamagnetic / Hall / Neoclassical Physics)** |
+| **Severity** | **Severe — T1 (50% Reduction in All Two-Fluid / Diamagnetic / Hall / Neoclassical Physics)** |
 | **Category** | Full-MHD Two-Fluid Physics (`models/model711/`, `models/model712/`, `models/model750/`) |
 | **Affected File(s)** | [models/model711/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_elt_matrix_fft.f90#L1095-L1122), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_boundary_matrix_open.f90#L284-L285); [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1151-L1178), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_boundary_matrix_open.f90#L281-L282); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1464-L1491), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_boundary_matrix_open.f90#L348-L349) |
 | **Affected Models** | `model711`, `model712`, `model750` (both 1T and 2T; `model710` uses total `p0`/`T0` so `tauIC` is exact there) |

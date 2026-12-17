@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-013` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Medium — Tier 2 (Breaks Field-Alignment & Total-vs-Impurity Mass Consistency)** |
+| **Severity** | **Medium — T3 (Breaks Field-Alignment & Total-vs-Impurity Mass Consistency)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_rhoimp`, RHS-only omission — Jacobian is already correct) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1690) (Jacobians `L4580-4581`, `L4636`, `L4652` already include the term) |
 | **Affected Models** | `model600` ONLY |

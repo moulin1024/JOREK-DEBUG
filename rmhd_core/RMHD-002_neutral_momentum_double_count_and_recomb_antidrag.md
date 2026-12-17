@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent Converged-Physics Error & Conservation Violation)** |
+| **Severity** | **Critical — T0 (Silent Converged-Physics Error & Conservation Violation)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`, `var_vpar`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1600-L1617), [L1740-L1743](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1740-L1743) (+ Jacobians `L2504-2506`, `L2570-2572`, `L2622-2628`, `L2653-2662`, `L2910-2913`, `L2987-2991`, `L3061-3080`, `L3112-3116`); [models/model500/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_elt_matrix_fft.f90#L957-L960), [L1114-L1117](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_elt_matrix_fft.f90#L1114-L1117) |
 | **Affected Models** | `model600` (both bugs: double-counting + anti-drag); `model500` (long-standing net-source recombination modelling inconsistency) |

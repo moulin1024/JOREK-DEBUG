@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Energy Conservation Violation & Artificial $0.2\,\text{eV}$ Heating Barrier)** |
+| **Severity** | **Severe — T1 (Energy Conservation Violation & Artificial $0.2\,\text{eV}$ Heating Barrier)** |
 | **Category** | Shared Deuterium Atomic Coefficients (`models/mod_atomic_coeff_deuterium.f90`) |
 | **Affected File(s)** | [models/mod_atomic_coeff_deuterium.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L129-L137), [L177-L186](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L177-L186), [L235-L243](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L235-L243), [L270-L275](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L270-L275), [L285-L286](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L285-L286), [L370](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L370) |
 | **Affected Models** | `model600` (`with_neutrals = .true.`), `model500` *(Bug B `correct_neg` only passed by `model600`+diagnostics; Bug D `rec_rate_to_kinetic` is currently **latent** with zero runtime impact)* |

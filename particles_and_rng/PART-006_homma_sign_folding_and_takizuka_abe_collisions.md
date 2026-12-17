@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `PART-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent $+48\text{–}96\%$ Ion Thermal-Force Heat-Flux Bias & $-25\%$ Large-Angle Pitch Scattering / $9\times$ Energy Jump)** |
+| **Severity** | **Severe — T1 (Silent $+48\text{–}96\%$ Ion Thermal-Force Heat-Flux Bias & $-25\%$ Large-Angle Pitch Scattering / $9\times$ Energy Jump)** |
 | **Category** | Kinetic Coulomb Collisions (`particles/mod_collisions.f90`) |
 | **Affected File(s)** | [particles/mod_collisions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L62-L77), [L339-L341](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L339-L341) |
 | **Affected Models** | Kinetic impurity (`ics`) & binary Coulomb collision simulations (`use_kin_bg_collisions = .true.`, Homma2012/2013/2020) |

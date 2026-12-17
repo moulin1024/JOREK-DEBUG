@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Opt-In Open Sheath BC: Sign-Reversed Ion Heat Flux in 2T)** |
+| **Severity** | **High — T2 (Opt-In Open Sheath BC: Sign-Reversed Ion Heat Flux in 2T)** |
 | **Category** | Reduced-MHD Open-Boundary Natural Sheath BC (`var_Ti`, `var_T`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L346-L358) (+ Jacobians `L436-458`); [models/model500/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L266) |
 | **Affected Models** | `model600` (sign-reversed **heating** in 2T for all $\gamma_{sh,i} < 4.17$; weak cooling at typical 1T $\gamma_{sh}=7\text{–}8$, reversed only for $\gamma_{sh} < 6.67$); `model500` (1T, hardcodes `c_angle = 0.0174524 = sin 1°`, cools weakly at typical $\gamma_{sh}=7\text{–}8$) |

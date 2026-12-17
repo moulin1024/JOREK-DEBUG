@@ -1,6 +1,6 @@
 # RMHD-TIER3: Minor, Edge-Case, Diagnostic, and Jacobian-Only Issues in Reduced-MHD Core (`model600`, `model500`, `mod_plasma_functions`)
 
-This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-safety, and Newton-Jacobian-only) issues uncovered during the reduced-MHD core audit so they are fixed cleanly without being conflated with converged-physics RHS bugs.
+This document tracks all verified **Low (T4)** (minor, edge-case, diagnostic-only, thread-safety, and Newton-Jacobian-only) issues uncovered during the reduced-MHD core audit so they are fixed cleanly without being conflated with converged-physics RHS bugs.
 
 ---
 

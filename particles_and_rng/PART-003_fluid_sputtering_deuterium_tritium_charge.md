@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `PART-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Critical Near Sputtering Threshold: $+60\%$ D / $+120\%$ T Impact Energy Overestimate)** |
+| **Severity** | **High — T2 (Critical Near Sputtering Threshold: $+60\%$ D / $+120\%$ T Impact Energy Overestimate)** |
 | **Category** | Plasma–Wall Interaction / Impurity Source (`particles/`) |
 | **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
 | **Trigger Conditions** | Fluid-driven wall sputtering (`type = "fluid sputter"`) or wall energy projection (`do_wall_projection = .true.`) with Deuterium (`fluid_Z = -2`) or Tritium (`fluid_Z = -3`) background plasma |

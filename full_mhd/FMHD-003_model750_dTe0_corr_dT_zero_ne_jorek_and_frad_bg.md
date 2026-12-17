@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Erases/Doubles Impurity Latent Heat in RHS, Corrupts 1T $Z_{\text{eff}}$, Zeroes Background Radiation)** |
+| **Severity** | **Severe — T1 (Erases/Doubles Impurity Latent Heat in RHS, Corrupts 1T $Z_{\text{eff}}$, Zeroes Background Radiation)** |
 | **Category** | Full-MHD Impurity & Background Radiation Coupling (`models/model750/`) |
 | **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1048), [L1071](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1071), [L1138-L1168](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1138-L1168), [L1516-L1543](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1516-L1543), [L1952-L1966](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1952-L1966), [L5073-L5154](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5073-L5154) |
 | **Affected Models** | `model750` (RHS & Jacobian); note `model712:L868, L891` also hardcodes `dTi0_corr_dT = dTe0_corr_dT = 0.d0` (Jacobian-only impact in `model712`, which has no impurities) |

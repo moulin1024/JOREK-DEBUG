@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Violates Angular Momentum Conservation on Stress-Free Rigid Rotation)** |
+| **Severity** | **Critical — T0 (Violates Angular Momentum Conservation on Stress-Free Rigid Rotation)** |
 | **Category** | Full-MHD Parallel Momentum Weak Form (`models/model710/`, `711/`, `712/`, `750/`) |
 | **Affected File(s)** | [models/model710/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L1494-L1503); [models/model711/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_elt_matrix_fft.f90#L1327-L1336); [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1512-L1523); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1844-L1853), [L1699-L1706](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1699-L1706) |
 | **Affected Models** | **All 4 Full-MHD models** (`model710`, `model711`, `model712`, `model750`) |

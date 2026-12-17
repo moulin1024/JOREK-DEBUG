@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `NUM-004` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/eqdsk-taylor-interpolation`, [`b68551c0a`](https://github.com/moulin1024/JOREK/commit/b68551c0a35f88bec0017e77c194ad41550bef3d)); still open in `upstream/develop` (`963d5790a`) |
-| **Severity** | **Medium (Opt-In GEQDSK Path: $\mathcal{O}(h^2)$ Interior Error & $\mathcal{O}(h)$ Boundary Error in $\psi$)** |
+| **Severity** | **Medium — T3 (Opt-In GEQDSK Path: $\mathcal{O}(h^2)$ Interior Error & $\mathcal{O}(h)$ Boundary Error in $\psi$)** |
 | **Category** | Equilibrium Grid / GEQDSK Interpolation (`grids/grid_utils/mod_eqdsk_tools.f90`) |
 | **Affected File(s)** | [grids/grid_utils/mod_eqdsk_tools.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L518-L533), [L623-L656](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656) |
 | **Affected Models** | **Opt-in only:** GEQDSK grid generation with `RZ_grid_inside_wall = .true.` (defaults `.false.`, [preset_parameters.f90:L696](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L696); callers `grid_inside_wall.f90:234`, `finish_grid.f90:198`) |

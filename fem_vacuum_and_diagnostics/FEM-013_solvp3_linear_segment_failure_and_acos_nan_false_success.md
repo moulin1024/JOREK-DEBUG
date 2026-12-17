@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FEM-013` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) & empirically reproduced against compiled `.obj/solvP3.o` + `.obj/root.o`) |
-| **Severity** | **High — Tier 1 (`LIVE DEFAULT` Across 6 Grid & Flux-Surface Builders: 100% Failure on Degenerate Linear Cubic Segments + Silent `X1 = NaN` With False-Success `IFAIL = 0` Near Double Roots)** |
+| **Severity** | **Medium — T3 (`LIVE DEFAULT` Across 6 Grid & Flux-Surface Builders: 100% Failure on Degenerate Linear Cubic Segments + Silent `X1 = NaN` With False-Success `IFAIL = 0` Near Double Roots)** |
 | **Category** | 1D Cubic Polynomial Root-Finding & Flux-Surface Tracing (`solvers/solvP3.f90`, `solvers/root.f90`, `grids/grid_utils/`, `diagnostics/`) |
 | **Affected File(s)** | [solvers/solvP3.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solvP3.f90#L24-L36), [L53-L58](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solvP3.f90#L53-L58), [L75](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solvP3.f90#L75); [solvers/root.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/root.f90#L9-L12) |
 | **Affected Models** | **All JOREK models** via 6 live callers (`grids/grid_flux_surface.f90`, `grids/grid_utils/find_theta_surface.f90`, `find_R_surface.f90`, `find_Z_surface.f90`, `find_theta_psi.f90`, `diagnostics/find_flux_surfaces.f90`) |

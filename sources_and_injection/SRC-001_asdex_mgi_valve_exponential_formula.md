@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `SRC-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Silent +18.8% to +72.5% Rate Jump & +15.8% to +42.0% Gas Inventory Error in Active Code)** |
+| **Severity** | **High — T2 (Silent +18.8% to +72.5% Rate Jump & +15.8% to +42.0% Gas Inventory Error in Active Code)** |
 | **Category** | Massive Gas Injection (MGI) Source Term (`models/`) |
 | **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` (`model401` does not call MGI source routines) |

@@ -2,6 +2,19 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.13.1] - 2026-12-17 — 5-Tier Priority Taxonomy Re-Triage (`T0` Critical through `T4` Low)
+
+- **Strict 1-to-1 Five-Tier Priority Taxonomy (`T0`–`T4`):**
+  - Replaced the overloaded 3-tier / 6-severity rubric (where 86 of 125 records — 68.8% — were marked `Critical / T1`) with a clean 1-to-1 priority scale across `jorek_baseline.json`, `README.md`, all 125 bug documents, `templates/BUG_REPORT_TEMPLATE.md`, `scripts/check_docs.py`, `scripts/build_site.py`, and the interactive GitHub Pages portal (`site_src/`):
+    - **`T0` — Critical (`20` records, `16.0%`):** Drop-everything, silent default-path converged-physics corruption, conservation breakdown, or universal MPI/HDF5/GMRES memory corruption on flagship workflows (`RMHD-001`, `RMHD-002`, `RMHD-023`, `CORE-001`, `CORE-002`, `CORE-006`, `CORE-009`, `CORE-010`, `CORE-012`, `FMHD-001`, `FMHD-005`, `FMHD-010`, `STEL-001`, `PART-015`, `SRC-005`, `DIAG-010`, `SOLV-002`, `SOLV-006`, `SOLV-009`, `SOLV-010`).
+    - **`T1` — Severe (`43` records, `34.4%`):** Major production physics errors, sign reversals, or crashes/OOB in primary opt-in modes, flagship subsystems, or specialized models.
+    - **`T2` — High (`38` records, `30.4%`):** Confirmed defects in narrower regimes, secondary compiler/solver options (`n_order>=5`, `use_newton`, `INTSIZE64`, `USE_PASTIX6`/`STRUMPACK`/`MUMPS`), or major postprocessors.
+    - **`T3` — Medium (`18` records, `14.4%`):** Bounded numerical/Jacobian/convergence/edge-case, diagnostic-only, postprocessor-only, or rare-combination defects.
+    - **`T4` — Low (`6` records, `4.8%`):** Latent (0-caller), portability-only, minor Jacobian-only, or tiny edge-case issues (`RMHD-TIER3`, `PART-004`, `VAC-002`, `NUM-001`, `NUM-002`, `NUM-005`).
+- **Tooling & Portal Enhancements:**
+  - `scripts/check_docs.py` now strictly enforces the 1-to-1 `severity` $\leftrightarrow$ `tier` mapping (`critical: 0`, `severe: 1`, `high: 2`, `medium: 3`, `low: 4`).
+  - Updated the interactive portal (`site_src/assets/app.js`, `app.css`, `scripts/build_site.py`) with dedicated **T0 Critical**, **T1 Severe**, and **T2 High** KPI cards, 5-level priority/tier filters, `t0`–`t4` search indexing, and unified `T0 Critical`–`T4 Low` badges.
+
 ## [0.13.0] - 2026-12-17 — Deep Audit Rounds 8–9, Tag `v0.12.0` Reconciliation, & Adversarial Hardening (23 New Verified Bug Records; 125 Total)
 
 - **Baseline Sync & `v0.12.0` Reconciliation (`963d5790a`):**

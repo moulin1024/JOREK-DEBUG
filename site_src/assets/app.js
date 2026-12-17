@@ -328,6 +328,7 @@
     const meta = state.portal.meta;
     const filtered = getFilteredBugs();
     const critCount = meta.severity_counts.critical || 0;
+    const sevCount = meta.severity_counts.severe || 0;
     const highCount = meta.severity_counts.high || 0;
     const openCount = meta.status_counts.open || 0;
     const openPrCount = meta.status_counts.fixed_in_pr || 0;
@@ -373,14 +374,19 @@
           <div class="kpi-sub">${openCount} Open · ${prBranchCount} PR/Branched · ${fixedCount} Merged</div>
         </button>
         <button type="button" class="kpi-card kpi-critical ${f.severity === "critical" ? "active-kpi" : ""}" data-kpi="critical">
-          <div class="kpi-label">Critical (Tier 1)</div>
+          <div class="kpi-label">T0 Critical</div>
           <div class="kpi-value">${critCount}</div>
-          <div class="kpi-sub">Silent converged-physics errors</div>
+          <div class="kpi-sub">Flagship default-path corruption</div>
+        </button>
+        <button type="button" class="kpi-card kpi-severe ${f.severity === "severe" ? "active-kpi" : ""}" data-kpi="severe">
+          <div class="kpi-label">T1 Severe</div>
+          <div class="kpi-value">${sevCount}</div>
+          <div class="kpi-sub">Major opt-in &amp; model bugs</div>
         </button>
         <button type="button" class="kpi-card kpi-high ${f.severity === "high" ? "active-kpi" : ""}" data-kpi="high">
-          <div class="kpi-label">High Severity</div>
+          <div class="kpi-label">T2 High</div>
           <div class="kpi-value">${highCount}</div>
-          <div class="kpi-sub">Physics options &amp; diagnostics</div>
+          <div class="kpi-sub">Scoped physics, grids &amp; solvers</div>
         </button>
         <button type="button" class="kpi-card kpi-pr ${f.status === "tracked_fix" ? "active-kpi" : ""}" data-kpi="tracked_fix">
           <div class="kpi-label">PR / Branched Fixes</div>
@@ -424,13 +430,12 @@
           </div>
 
           <select id="filter-severity" class="filter-select" aria-label="Filter by severity">
-            <option value="all" ${f.severity === "all" ? "selected" : ""}>All Severities</option>
-            <option value="critical" ${f.severity === "critical" ? "selected" : ""}>Critical</option>
-            <option value="high" ${f.severity === "high" ? "selected" : ""}>High</option>
-            <option value="medium-high" ${f.severity === "medium-high" ? "selected" : ""}>Med–High</option>
-            <option value="medium" ${f.severity === "medium" ? "selected" : ""}>Medium</option>
-            <option value="low-medium" ${f.severity === "low-medium" ? "selected" : ""}>Low–Med</option>
-            <option value="low" ${f.severity === "low" ? "selected" : ""}>Low</option>
+            <option value="all" ${f.severity === "all" ? "selected" : ""}>All Priorities</option>
+            <option value="critical" ${f.severity === "critical" ? "selected" : ""}>T0 Critical (${meta.severity_counts.critical || 0})</option>
+            <option value="severe" ${f.severity === "severe" ? "selected" : ""}>T1 Severe (${meta.severity_counts.severe || 0})</option>
+            <option value="high" ${f.severity === "high" ? "selected" : ""}>T2 High (${meta.severity_counts.high || 0})</option>
+            <option value="medium" ${f.severity === "medium" ? "selected" : ""}>T3 Medium (${meta.severity_counts.medium || 0})</option>
+            <option value="low" ${f.severity === "low" ? "selected" : ""}>T4 Low (${meta.severity_counts.low || 0})</option>
           </select>
 
           <select id="filter-status" class="filter-select" aria-label="Filter by status">
@@ -453,10 +458,12 @@
           </select>
 
           <select id="filter-tier" class="filter-select" aria-label="Filter by tier">
-            <option value="all" ${f.tier === "all" ? "selected" : ""}>All Tiers</option>
-            <option value="1" ${f.tier === "1" ? "selected" : ""}>Tier 1 (${meta.tier_counts["1"] || 0})</option>
-            <option value="2" ${f.tier === "2" ? "selected" : ""}>Tier 2 (${meta.tier_counts["2"] || 0})</option>
-            <option value="3" ${f.tier === "3" ? "selected" : ""}>Tier 3 (${meta.tier_counts["3"] || 0})</option>
+            <option value="all" ${f.tier === "all" ? "selected" : ""}>All Tiers (T0–T4)</option>
+            <option value="0" ${f.tier === "0" ? "selected" : ""}>T0 — Critical (${meta.tier_counts["0"] || 0})</option>
+            <option value="1" ${f.tier === "1" ? "selected" : ""}>T1 — Severe (${meta.tier_counts["1"] || 0})</option>
+            <option value="2" ${f.tier === "2" ? "selected" : ""}>T2 — High (${meta.tier_counts["2"] || 0})</option>
+            <option value="3" ${f.tier === "3" ? "selected" : ""}>T3 — Medium (${meta.tier_counts["3"] || 0})</option>
+            <option value="4" ${f.tier === "4" ? "selected" : ""}>T4 — Low (${meta.tier_counts["4"] || 0})</option>
           </select>
 
           <button type="button" class="btn" id="reset-filters-btn" ${hasActiveFilters() ? "" : "disabled"}>Reset</button>
@@ -519,8 +526,7 @@
               </div>
             </td>
             <td>
-              <span class="badge sev-${escapeHtml(b.severity)}">${escapeHtml(b.severity_label)}</span>
-              <span class="tier-badge">T${b.tier}</span>
+              <span class="badge sev-${escapeHtml(b.severity)}">T${b.tier} ${escapeHtml(b.severity_label)}</span>
             </td>
             <td>
               <span class="badge st-${escapeHtml(b.status)}">${escapeHtml(b.status_label)}</span>
@@ -554,6 +560,7 @@
         const mode = btn.getAttribute("data-kpi");
         resetFilters();
         if (mode === "critical") state.filters.severity = "critical";
+        else if (mode === "severe") state.filters.severity = "severe";
         else if (mode === "high") state.filters.severity = "high";
         else if (mode === "tracked_fix") state.filters.status = "tracked_fix";
         else if (mode === "fixed") state.filters.status = "fixed_in_develop";
@@ -791,7 +798,7 @@
           </h1>
 
           <div class="badge-strip">
-            <span class="badge sev-${escapeHtml(bug.severity)}">${escapeHtml(bug.severity_label)} · Tier ${bug.tier}</span>
+            <span class="badge sev-${escapeHtml(bug.severity)}">T${bug.tier} · ${escapeHtml(bug.severity_label)}</span>
             <span class="badge st-${escapeHtml(bug.status)}">${escapeHtml(bug.status_label)}</span>
             ${bug.model_tags.map((t) => `<span class="model-tag">${escapeHtml(t)}</span>`).join("")}
             ${extraBadges.join("")}
@@ -1045,7 +1052,7 @@
             <div class="cmd-item-title"><strong>${escapeHtml(b.id)}</strong> — ${escapeHtml(b.title)}</div>
             <div class="cmd-item-sub">${escapeHtml(b.category_short)} · ${escapeHtml(b.model_tags.slice(0, 3).join(", "))}</div>
           </div>
-          <span class="badge sev-${escapeHtml(b.severity)}">${escapeHtml(b.severity_label)}</span>
+            <span class="badge sev-${escapeHtml(b.severity)}">T${b.tier} ${escapeHtml(b.severity_label)}</span>
         </a>`
       )
       .join("");
@@ -1154,6 +1161,7 @@
           b.id,
           b.title,
           b.category_label,
+          `t${b.tier}`,
           b.severity_label,
           b.status_label,
           (b.model_tags || []).join(" "),

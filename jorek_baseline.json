@@ -95,7 +95,7 @@
       "doc": "rmhd_core/RMHD-001_thermalization_missing_density.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -104,7 +104,7 @@
       "doc": "rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -113,7 +113,7 @@
       "doc": "rmhd_core/RMHD-003_grazing_sheath_ion_heating.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -122,7 +122,7 @@
       "doc": "rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md",
       "status": "open",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -130,7 +130,7 @@
     "RMHD-005": {
       "doc": "rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -139,7 +139,7 @@
     "RMHD-006": {
       "doc": "rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -158,7 +158,7 @@
       "doc": "rmhd_core/RMHD-008_shock_capturing_uninitialized_test_function_v.md",
       "status": "open",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -175,8 +175,8 @@
     "RMHD-010": {
       "doc": "rmhd_core/RMHD-010_vpar_inward_pinch_missing_BB2.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -203,7 +203,7 @@
       "doc": "rmhd_core/RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md",
       "status": "open",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -211,7 +211,7 @@
     "RMHD-014": {
       "doc": "rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -220,7 +220,7 @@
     "RMHD-015": {
       "doc": "rmhd_core/RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -238,7 +238,7 @@
     "RMHD-017": {
       "doc": "rmhd_core/RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -247,7 +247,7 @@
     "RMHD-018": {
       "doc": "rmhd_core/RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -256,7 +256,7 @@
     "RMHD-019": {
       "doc": "rmhd_core/RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -266,7 +266,7 @@
       "doc": "rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md",
       "status": "open",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -275,7 +275,7 @@
       "doc": "rmhd_core/RMHD-021_model600_viscous_heating_second_law_violation.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -284,7 +284,7 @@
       "doc": "rmhd_core/RMHD-022_cylindrical_parallel_viscosity_angular_momentum_and_hyper_metric.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -293,7 +293,7 @@
       "doc": "rmhd_core/RMHD-023_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -301,7 +301,7 @@
     "RMHD-024": {
       "doc": "rmhd_core/RMHD-024_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -311,7 +311,7 @@
       "doc": "rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -319,7 +319,7 @@
     "RMHD-026": {
       "doc": "rmhd_core/RMHD-026_model600_open_bc_missing_rhoimp_and_mass_density_sheath_heatflux.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -328,7 +328,7 @@
     "RMHD-027": {
       "doc": "rmhd_core/RMHD-027_model199_ohmic_energy_nonconservation_omp_gamma_race_and_abs_temp.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -337,7 +337,7 @@
     "RMHD-028": {
       "doc": "rmhd_core/RMHD-028_model305_306_fft_missing_eccd_equations_and_model501_502_rotation_decay.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -346,7 +346,7 @@
     "RMHD-029": {
       "doc": "rmhd_core/RMHD-029_slab_models_001_004_periodic_singular_matrix_zero_radial_hermite_and_fft_stub.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -355,8 +355,8 @@
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
-      "severity": "low-medium",
-      "tier": 3,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -365,7 +365,7 @@
       "doc": "core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -374,7 +374,7 @@
       "doc": "core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -382,7 +382,7 @@
     "CORE-003": {
       "doc": "core_physics/CORE-003_deuterium_atomic_lowT_recomb_heating_and_scd.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -392,7 +392,7 @@
       "doc": "core_physics/CORE-004_equilibrium_limiter_psibnd_2T_fb_and_jropes.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -400,7 +400,7 @@
     "CORE-005": {
       "doc": "core_physics/CORE-005_loop_voltage_bc_missing_2pi.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -410,7 +410,7 @@
       "doc": "core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -418,7 +418,7 @@
     "CORE-007": {
       "doc": "core_physics/CORE-007_mod_poiss_perturbation_overwrite_amix_and_iharm1.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -428,7 +428,7 @@
       "doc": "core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -437,7 +437,7 @@
       "doc": "core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -446,7 +446,7 @@
       "doc": "core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -455,7 +455,7 @@
       "doc": "core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -464,7 +464,7 @@
       "doc": "core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -473,7 +473,7 @@
       "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -481,7 +481,7 @@
     "FMHD-002": {
       "doc": "full_mhd/FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -490,7 +490,7 @@
     "FMHD-003": {
       "doc": "full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -499,7 +499,7 @@
     "FMHD-004": {
       "doc": "full_mhd/FMHD-004_diamagnetic_hall_neo_halved_tau_IC.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -509,7 +509,7 @@
       "doc": "full_mhd/FMHD-005_parallel_viscosity_broken_ibp_rigid_rotation_braking.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -517,7 +517,7 @@
     "FMHD-006": {
       "doc": "full_mhd/FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -526,8 +526,8 @@
     "FMHD-007": {
       "doc": "full_mhd/FMHD-007_model710_eq_aux_stack_overflow_elmpnn_and_ohmic_cap.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -535,7 +535,7 @@
     "FMHD-008": {
       "doc": "full_mhd/FMHD-008_fullmhd_centrifugal_ohmic_hall_eta_araz_and_bc_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -544,7 +544,7 @@
     "FMHD-009": {
       "doc": "full_mhd/FMHD-009_model750_open_bc_rho0_spontaneous_impurity_creation.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -554,7 +554,7 @@
       "doc": "full_mhd/FMHD-010_all_fullmhd_3d_init_unzeroed_sol_pfr_perturbation_and_omp_races.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -562,7 +562,7 @@
     "FMHD-011": {
       "doc": "full_mhd/FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -572,7 +572,7 @@
       "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -580,7 +580,7 @@
     "STEL-002": {
       "doc": "stellarator/STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -589,7 +589,7 @@
     "STEL-003": {
       "doc": "stellarator/STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -598,8 +598,8 @@
     "STEL-004": {
       "doc": "stellarator/STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -607,8 +607,8 @@
     "PART-001": {
       "doc": "particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md",
       "status": "fixed_in_pr",
-      "severity": "medium-high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/pcg32-jump-ahead",
       "pr": "https://github.com/iterorganization/JOREK/pull/90",
@@ -618,7 +618,7 @@
       "doc": "particles_and_rng/PART-002_vhs_neutral_collision_missing_sqrt.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -627,7 +627,7 @@
       "doc": "particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -635,8 +635,8 @@
     "PART-004": {
       "doc": "particles_and_rng/PART-004_sample_discrete_bin1_and_q_coronal_indexing.md",
       "status": "open",
-      "severity": "low-medium",
-      "tier": 3,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -644,8 +644,8 @@
     "PART-005": {
       "doc": "particles_and_rng/PART-005_particle_evolution_imp_Prad_diagnostic_and_other_particle_bugs.md",
       "status": "open",
-      "severity": "medium-high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -653,7 +653,7 @@
     "PART-006": {
       "doc": "particles_and_rng/PART-006_homma_sign_folding_and_takizuka_abe_collisions.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -662,7 +662,7 @@
     "PART-007": {
       "doc": "particles_and_rng/PART-007_eckstein_sputtering_energy_missing_div_Y_and_wall_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -671,7 +671,7 @@
     "PART-008": {
       "doc": "particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -680,7 +680,7 @@
     "PART-009": {
       "doc": "particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -689,7 +689,7 @@
     "PART-010": {
       "doc": "particles_and_rng/PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -698,7 +698,7 @@
     "PART-011": {
       "doc": "particles_and_rng/PART-011_group_config_misindexing_restart_wipe_and_puffing_mass_loss.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -707,7 +707,7 @@
     "PART-012": {
       "doc": "particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -716,8 +716,8 @@
     "PART-013": {
       "doc": "particles_and_rng/PART-013_wall_collision_grazing_drops_and_particle_diag_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -725,8 +725,8 @@
     "PART-014": {
       "doc": "particles_and_rng/PART-014_particle_io_actions_polarity_filename_and_experimental_dist_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -735,7 +735,7 @@
       "doc": "particles_and_rng/PART-015_kinetic_main_step1_double_tnow_and_variable_dt_inductive_ephi.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -743,8 +743,8 @@
     "PART-016": {
       "doc": "particles_and_rng/PART-016_edge_domain_heap_overflow_and_var_zero_oob_in_calc_vpar_and_maxwell.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -752,8 +752,8 @@
     "PART-017": {
       "doc": "particles_and_rng/PART-017_recomb_openmp_mp_race_and_neutral_collision_perp_basis_atan_and_oob.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -762,7 +762,7 @@
       "doc": "particles_and_rng/PART-018_ics_high_rate_charge_freezing_missing_ion_segfault_raw_ne_sputter_and_sticky_hb.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -771,7 +771,7 @@
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -780,7 +780,7 @@
       "doc": "sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -788,7 +788,7 @@
     "SRC-003": {
       "doc": "sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -797,7 +797,7 @@
     "SRC-004": {
       "doc": "sources_and_injection/SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -807,7 +807,7 @@
       "doc": "sources_and_injection/SRC-005_all_models_upper_pfr_core_source_injection.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -815,8 +815,8 @@
     "SRC-006": {
       "doc": "sources_and_injection/SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md",
       "status": "open",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -825,7 +825,7 @@
       "doc": "fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -833,8 +833,8 @@
     "FEM-002": {
       "doc": "fem_vacuum_and_diagnostics/FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -842,8 +842,8 @@
     "FEM-003": {
       "doc": "fem_vacuum_and_diagnostics/FEM-003_biquintic_c2_continuity_mach1_h1ss_and_hz_coord_pp.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -851,7 +851,7 @@
     "FEM-004": {
       "doc": "fem_vacuum_and_diagnostics/FEM-004_rz_minmax_root_and_element_rtree_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -860,7 +860,7 @@
     "FEM-005": {
       "doc": "fem_vacuum_and_diagnostics/FEM-005_xpoint_hessian_crz_half_and_xpoint_wall_builders.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -869,7 +869,7 @@
     "FEM-006": {
       "doc": "fem_vacuum_and_diagnostics/FEM-006_polar_flux_and_square_polar_grid_builder_bugs.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -878,8 +878,8 @@
     "FEM-007": {
       "doc": "fem_vacuum_and_diagnostics/FEM-007_grid_inside_wall_negative_jacobian_step_zlines_and_oob.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -887,8 +887,8 @@
     "FEM-008": {
       "doc": "fem_vacuum_and_diagnostics/FEM-008_boundary_neighbours_axis_treatment_and_patch_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -896,8 +896,8 @@
     "FEM-009": {
       "doc": "fem_vacuum_and_diagnostics/FEM-009_find_rz_polygon_raycast_crossings_and_spline_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -905,8 +905,8 @@
     "FEM-010": {
       "doc": "fem_vacuum_and_diagnostics/FEM-010_reorder_clean_flux_surfaces_and_extension_patch_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -914,8 +914,8 @@
     "FEM-011": {
       "doc": "fem_vacuum_and_diagnostics/FEM-011_update_boundary_types_and_central_leg_final_grid_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -923,8 +923,8 @@
     "FEM-012": {
       "doc": "fem_vacuum_and_diagnostics/FEM-012_gvec_eqdsk_helena_nemec_and_perturbation_importer_exporter_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -932,8 +932,8 @@
     "FEM-013": {
       "doc": "fem_vacuum_and_diagnostics/FEM-013_solvp3_linear_segment_failure_and_acos_nan_false_success.md",
       "status": "open",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -941,7 +941,7 @@
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -951,7 +951,7 @@
       "doc": "fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md",
       "status": "branched",
       "severity": "low",
-      "tier": 3,
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/vacuum-matmul-row-offset",
       "pr": null,
@@ -960,7 +960,7 @@
     "VAC-003": {
       "doc": "fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -969,7 +969,7 @@
     "VAC-004": {
       "doc": "fem_vacuum_and_diagnostics/VAC-004_active_pid_feedback_coil_controller_dt_blowup_and_double_integral.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -978,8 +978,8 @@
     "DIAG-001": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -987,7 +987,7 @@
     "DIAG-002": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -996,8 +996,8 @@
     "DIAG-003": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-003_diagno_missing_mpi_rank_powers_postproc_and_integrals.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1005,8 +1005,8 @@
     "DIAG-004": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-004_vtk_3d_helicity_flip_solcurrent_spitzer_and_q_tracers.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1014,8 +1014,8 @@
     "DIAG-005": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-005_imas_ids_filename_psi_sign_and_species_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1023,7 +1023,7 @@
     "DIAG-006": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-006_live_boundary_orientation_limiter_and_find_strike.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -1032,8 +1032,8 @@
     "DIAG-007": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-007_divertor_strikes_ordered_target2vtk_and_wallload.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1041,8 +1041,8 @@
     "DIAG-008": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-008_fieldline_connection_postprocessors_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1050,8 +1050,8 @@
     "DIAG-009": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-009_gauss_vorticity_and_wall_forces_postprocessors.md",
       "status": "open",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1060,7 +1060,7 @@
       "doc": "fem_vacuum_and_diagnostics/DIAG-010_hdf5_io_module_stack_overflow_mpio_clobber_leaks_and_matio.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1068,8 +1068,8 @@
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1078,7 +1078,7 @@
       "doc": "solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1087,7 +1087,7 @@
       "doc": "solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md",
       "status": "open",
       "severity": "high",
-      "tier": 1,
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1095,8 +1095,8 @@
     "SOLV-004": {
       "doc": "solvers_and_timestepping/SOLV-004_construct_matrix_keep_n0_treat_axis_and_direct_const.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1104,8 +1104,8 @@
     "SOLV-005": {
       "doc": "solvers_and_timestepping/SOLV-005_convert2csr_mkl_intsize64_pastix_coicsr_and_block_csr.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1114,7 +1114,7 @@
       "doc": "solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1122,8 +1122,8 @@
     "SOLV-007": {
       "doc": "solvers_and_timestepping/SOLV-007_strumpack_abi_matv_int64_bicgstab_and_latent_solvers.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1131,7 +1131,7 @@
     "SOLV-008": {
       "doc": "solvers_and_timestepping/SOLV-008_preconditioner_distribution_direct_construction_and_mpi_tools.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
@@ -1141,7 +1141,7 @@
       "doc": "solvers_and_timestepping/SOLV-009_broadcast_phys_num_fprofile_fullmhd_split_altcs_rmp_and_live_data.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1150,7 +1150,7 @@
       "doc": "solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md",
       "status": "open",
       "severity": "critical",
-      "tier": 1,
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1158,8 +1158,8 @@
     "SOLV-011": {
       "doc": "solvers_and_timestepping/SOLV-011_construct_matrix_refinement_null_sigsegv_newton_int64_blas_and_sticky_verbose.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1167,8 +1167,8 @@
     "NUM-001": {
       "doc": "fixed/NUM-001_runge_kutta_adaptive_integrator.md",
       "status": "fixed_in_develop",
-      "severity": "medium",
-      "tier": 3,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/runge-kutta-adaptive-integrator",
       "pr": "https://github.com/iterorganization/JOREK/pull/87",
@@ -1179,7 +1179,7 @@
       "doc": "tools_and_numerics/NUM-002_quicksort_two_element_array.md",
       "status": "branched",
       "severity": "low",
-      "tier": 3,
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/quicksort-two-element-array",
       "pr": null,
@@ -1189,7 +1189,7 @@
       "doc": "tools_and_numerics/NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md",
       "status": "branched",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/2d-bilinear-interpolation",
       "pr": null,
@@ -1199,7 +1199,7 @@
       "doc": "tools_and_numerics/NUM-004_eqdsk_taylor_cross_term_and_boundary_psi_rz.md",
       "status": "branched",
       "severity": "medium",
-      "tier": 2,
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/eqdsk-taylor-interpolation",
       "pr": null,
@@ -1208,8 +1208,8 @@
     "NUM-005": {
       "doc": "tools_and_numerics/NUM-005_my_fft_bounds_and_single_precision_truncation.md",
       "status": "branched",
-      "severity": "low-medium",
-      "tier": 3,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/my-fft-bounds-and-precision",
       "pr": null,
@@ -1218,7 +1218,7 @@
     "NUM-006": {
       "doc": "tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,

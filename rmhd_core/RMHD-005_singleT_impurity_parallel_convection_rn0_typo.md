@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Field-Alignment & Energy-Advection Typo)** |
+| **Severity** | **Severe — T1 (Field-Alignment & Energy-Advection Typo)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2013) |
 | **Affected Models** | `model600` ONLY (1T impurity branch) |

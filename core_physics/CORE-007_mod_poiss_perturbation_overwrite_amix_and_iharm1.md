@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-007` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 ($-25\%$ to $-100\%$ Initial Equilibrium/Flow Corruption & Zero $u_{n>0}$ Perturbation Across 13 RMHD Models)** |
+| **Severity** | **Severe — T1 ($-25\%$ to $-100\%$ Initial Equilibrium/Flow Corruption & Zero $u_{n>0}$ Perturbation Across 13 RMHD Models)** |
 | **Category** | Shared Equilibrium & Linear Projection Solver (`models/mod_poiss.f90`, `models/model*/initial_conditions.f90`) |
 | **Affected File(s)** | [models/mod_poiss.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_poiss.f90#L231), [L785-L815](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_poiss.f90#L785-L815); [models/element_matrix_poisson.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_poisson.f90#L93); [models/element_matrix_poisson_inverse.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_poisson_inverse.f90#L90); [models/element_matrix_GS_inverse.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_inverse.f90#L90); [models/model600/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initial_conditions.f90#L264-L296) (and 12 sibling RMHD models) |
 | **Affected Models** | All JOREK models (`mod_poiss.f90`); 13 RMHD models (`002, 003, 004, 303, 305, 306, 307, 333, 401, 500, 501, 502, 600`) for hardcoded `i_harm = 1` |

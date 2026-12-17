@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent Converged-Physics Error)** |
+| **Severity** | **Critical — T0 (Silent Converged-Physics Error)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_Ti`, `var_Te`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5604-L5635) |
 | **Affected Models** | **BUG 1:** `model600` ONLY (`model183`, `model401`, `model712`, `model750` include `* r0_corr`/`* rho0_corr`). **BUG 2 ($\ln\Lambda$):** family-wide across `model401`, `model600`, `model712`, `model750` (only `model183` has the $T_e \ge 10\,\text{eV}$ branch). |

@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-011` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 2 (Breaks $E\times B$ + Diamagnetic Viscous Equilibrium Cancellation by $R^2$)** |
+| **Severity** | **High — T2 (Breaks $E\times B$ + Diamagnetic Viscous Equilibrium Cancellation by $R^2$)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1594-L1596) vs. [L1573-L1575](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1573-L1575) and [L1159-L1168](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1159-L1168), [L1180-L1185](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1180-L1185) |
 | **Affected Models** | `model600` ONLY (`model303` and `model500` use `BigR**1` + `T0_x/y` consistently!) |

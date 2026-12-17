@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent $2\pi = +528\%$ Loop-Voltage / Ohmic-Drive Overestimate)** |
+| **Severity** | **Severe — T1 (Silent $2\pi = +528\%$ Loop-Voltage / Ohmic-Drive Overestimate)** |
 | **Category** | Boundary Conditions — Toroidal Loop Voltage (`models/model600/`, `models/model183/`) |
 | **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L97-L108) |
 | **Affected Models** | `model600`, `model183` |

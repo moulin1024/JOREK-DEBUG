@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `VAC-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Silent Sign Flip in Active PF Control; Guaranteed Crash in Ideal-Wall Mode)** |
+| **Severity** | **Severe — T1 (Silent Sign Flip in Active PF Control; Guaranteed Crash in Ideal-Wall Mode)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Coupling (`vacuum/`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2935-L3001), [L432](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L432); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/mod_vacuum_fields.f90#L700-L709) |
 | **Trigger Conditions** | **Bug A:** Free-boundary PF active feedback coil hitting `I_coils_max(i)`. **Bug B:** `freeboundary = .true.` with `resistive_wall = .false.` (ideal wall). **Bug C:** Vacuum-region synthetic diagnostics (`vacuum_plasma_fields`) |

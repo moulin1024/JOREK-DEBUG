@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-012` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 2 (Dimensionally Wrong Boundary Condition; Also Active Under Dirichlet $u$ When `tauIC /= 0`)** |
+| **Severity** | **High — T2 (Dimensionally Wrong Boundary Condition; Also Active Under Dirichlet $u$ When `tauIC /= 0`)** |
 | **Category** | Reduced-MHD Boundary Conditions (`mod_boundary_conditions.f90`) |
 | **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L540-L543), [L557-L558](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L557-L558); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model303/mod_boundary_conditions.f90#L511-L514); [models/model500/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_conditions.f90) (plus `model305`, `model306`, `model307`, `model401`, `model502`; **`model501` is NOT affected** — `model501:L415` retains the exact form) |
 | **Affected Models** | `model303`, `model305`, `model306`, `model307`, `model401`, `model500`, `model502`, `model600` (`model501` unaffected) |

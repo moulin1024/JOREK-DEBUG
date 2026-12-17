@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Orders-of-Magnitude Wrong D Ionization & $+41.4\%$ Recombination Error)** |
+| **Severity** | **Severe — T1 (Orders-of-Magnitude Wrong D Ionization & $+41.4\%$ Recombination Error)** |
 | **Category** | Full-MHD Neutral Atomic Physics (`models/model712/`, `models/model750/`) |
 | **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1244); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) |
 | **Affected Models** | `model712`, `model750` (both 1T and 2T!) |

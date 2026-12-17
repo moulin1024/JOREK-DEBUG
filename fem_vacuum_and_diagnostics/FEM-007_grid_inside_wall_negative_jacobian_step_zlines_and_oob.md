@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FEM-007` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Critical — Tier 1 (Negative-Jacobian Elements Destroying Grad–Shafranov Definiteness & Inverting Normals, Negative `nZ_core` / Divide-by-Zero on STEP Divertors, & OOB Node/Wall Accesses)** |
+| **Severity** | **High — T2 (Negative-Jacobian Elements Destroying Grad–Shafranov Definiteness & Inverting Normals, Negative `nZ_core` / Divide-by-Zero on STEP Divertors, & OOB Node/Wall Accesses)** |
 | **Category** | Wall-Bounded Initial Grid Builder (`grids/grid_inside_wall.f90`) |
 | **Affected File(s)** | [grids/grid_inside_wall.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L762-L824), [L945-L960](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L945-L960), [L1059-L1061](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L1059-L1061), [L1112-L1114](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L1112-L1114), [L1150-L1165](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L1150-L1165), [L1665-L1698](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_inside_wall.f90#L1665-L1698) |
 | **Affected Models** | All tokamak models built with wall-bounded initial grids (`RZ_grid_inside_wall = .true.` via `core/mod_initial_grid.f90:50`, including MAST-U & STEP) |

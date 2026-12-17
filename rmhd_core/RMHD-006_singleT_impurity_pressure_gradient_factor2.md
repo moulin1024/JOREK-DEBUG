@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Corrupted $\nabla P$ Force in Perpendicular & Parallel Momentum)** |
+| **Severity** | **Severe — T1 (Corrupted $\nabla P$ Force in Perpendicular & Parallel Momentum)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`, `var_vpar`, `var_psi`) via `construct_pressure()` |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5662-L5692) |
 | **Affected Models** | `model600` 1T impurity mode ONLY (`model501` is unaffected; `model750` is **not affected** — `alpha_e_bis` is never read in `models/model750/` and `model750` has a separate `dTe0_corr_dT` bug tracked in [FMHD-003](../full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md)) |

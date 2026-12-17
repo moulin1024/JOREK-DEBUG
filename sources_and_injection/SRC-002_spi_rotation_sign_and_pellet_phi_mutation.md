@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `SRC-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Inverted Toroidal Shard Velocity & Non-Orthogonal Speed Distortion; Corrupted $\phi$ Under Combined Pellet+MGI/SPI)** |
+| **Severity** | **High — T2 (Inverted Toroidal Shard Velocity & Non-Orthogonal Speed Distortion; Corrupted $\phi$ Under Combined Pellet+MGI/SPI)** |
 | **Category** | Shattered Pellet & Pellet Injection (`models/pellet_module.f90`) |
 | **Affected File(s)** | [models/pellet_module.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L837-L842), [L883-L896](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L883-L896) (`init_spi_pellets`); [L66-L68, L83, L95, L99](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L66-L99) (`pellet_source2`) |
 | **Affected Models** | **Bug A:** `model500`, `model501`, `model502`, `model600`, `model712`, `model750`. **Bug B (`pellet_source2`):** `model500`, `model600`, `model712`, `model750` (`model501`/`502` do not call `pellet_source2`) |

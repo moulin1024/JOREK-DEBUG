@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-009` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 2 (33% Wrong Recombination Cooling / Artificial Heating in 1T; Wrong Impurity Scaling in 1T & 2T)** |
+| **Severity** | **High — T2 (33% Wrong Recombination Cooling / Artificial Heating in 1T; Wrong Impurity Scaling in 1T & 2T)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`, `var_Ti`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians [L4124](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4124), [L4249](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4249) and `amat(var_Ti, ...)`) |
 | **Affected Models** | `model600` (`model500` omits recombination ion thermal sink altogether) |

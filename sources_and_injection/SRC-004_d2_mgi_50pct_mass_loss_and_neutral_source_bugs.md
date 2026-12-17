@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `SRC-004` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Exact $-50\%$ $\text{D}_2$ MGI Inventory Loss, $2.11\times$ Too-Slow Valve Rate, Early Injection Shift, & Uninitialized Volume)** |
+| **Severity** | **Severe — T1 (Exact $-50\%$ $\text{D}_2$ MGI Inventory Loss, $2.11\times$ Too-Slow Valve Rate, Early Injection Shift, & Uninitialized Volume)** |
 | **Category** | Massive Gas Injection (`models/mod_injection_source.f90`, `models/mod_neutral_source.f90`) |
 | **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L102-L128), [L162](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L162), [L208-L258](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L208-L258), [L404-L431](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L404-L431); [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L95), [L127-L147](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L127-L147) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model750` *(distinct from `SRC-001`'s `exp(-dt/(2*gam))` bug)* |

@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `VAC-004` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Critical — Tier 1 (Active Vertical/Radial Magnetic Position Control Blows Up as $1/\Delta t$, Turns $K_I$ Into an Unstable $-180^\circ$ Double Integral, Mutates `SAVE` State $N_{\text{Newton}}\times$ per Step, & Overflows `pos_FB_response`)** |
+| **Severity** | **Severe — T1 (Active Vertical/Radial Magnetic Position Control Blows Up as $1/\Delta t$, Turns $K_I$ Into an Unstable $-180^\circ$ Double Integral, Mutates `SAVE` State $N_{\text{Newton}}\times$ per Step, & Overflows `pos_FB_response`)** |
 | **Category** | Free-Boundary Vacuum & Active PF-Coil Feedback Control (`vacuum/vacuum_response.f90`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1961), [L2432-L2497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2432-L2497); [docs/physics/model_extensions/freebound/freebnd_tools.md](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L53-L67), [L111](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L111) |
 | **Affected Models** | **All free-boundary JOREK models** using STARWALL/CARIDDI active vertical (`pos_FB_Z`) or radial (`pos_FB_R`) magnetic position feedback (`freeboundary = .true.`) |

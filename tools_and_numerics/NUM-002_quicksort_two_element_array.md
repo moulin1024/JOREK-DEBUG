@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `NUM-002` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/quicksort-two-element-array`, [`3f382f341`](https://github.com/moulin1024/JOREK/commit/3f382f341b7a3a14a3e4fd42cf509ad200f97470)); still open in `upstream/develop` (`963d5790a`) |
-| **Severity** | **Low — Diagnostic-Only (Only Caller Is 2-Rank MPI Timing Summary `mpi_minmeanmedmax`)** |
+| **Severity** | **Low — T4 (Diagnostic-Only: Only Caller Is 2-Rank MPI Timing Summary `mpi_minmeanmedmax`)** |
 | **Category** | Core Sorting Utility (`tools/mod_quicksort.f90`) |
 | **Affected File(s)** | [tools/mod_quicksort.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_quicksort.f90#L7-L15) |
 | **Affected Models** | Only caller in-tree is `mpi_minmeanmedmax` ([particles/mod_event.f90:L571](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_event.f90#L571)) |

@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `STEL-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — Tier 1 (Massive Spurious Boundary Current Permanently Baked Into `model183` `S_j`)** |
+| **Severity** | **Severe — T1 (Massive Spurious Boundary Current Permanently Baked Into `model183` `S_j`)** |
 | **Category** | Stellarator JOREK3D Equilibrium Initialization (`models/model180/`) |
 | **Affected File(s)** | [models/model180/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/mod_boundary_matrix_open.f90#L117-L148) |
 | **Affected Models** | `model180` initialization (propagating permanently into `model183` via `j_source`/`S_j` when `init_current_prof = .true.` and `keep_current_prof = .true.`) |

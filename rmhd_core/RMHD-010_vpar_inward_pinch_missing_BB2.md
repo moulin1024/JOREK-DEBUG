@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-010` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 2 (Dimensionally Wrong; Off by $B^2 \sim 4\text{–}36\times$)** |
+| **Severity** | **Medium — T3 (Dimensionally Wrong; Off by $B^2 \sim 4\text{–}36\times$)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_vpar`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1766-L1770) (+ Jacobians [L3007-L3008](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3007-L3008), [L3143-L3144](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3143-L3144)) |
 | **Affected Models** | `model600` ONLY |

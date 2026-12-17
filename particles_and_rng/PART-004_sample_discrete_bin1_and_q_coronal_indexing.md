@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `PART-004` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Low/Medium — Latent Code Defect (All 3 Defects Real, But No In-Tree Caller Passes Optional `cor`)** |
+| **Severity** | **Low — T4 (All 3 Defects Real, But No In-Tree Caller Passes Optional `cor`)** |
 | **Category** | Sampling Utility & Kinetic Impurity Initialization (`tools/`, `particles/`) |
 | **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
 | **Trigger Conditions** | **Latent in-tree:** `q_coronal` is only entered when optional argument `cor` is passed (`mod_initialiser_functions.f90:865, 1291`). **No in-tree caller passes `cor`** (`mod_particle_group_init.f90:131`, `seed_particles:33`, `test_generalised...:128`), and `sample_discrete` has no other callers. Triggers immediately if any caller wires up `cor` or calls `sample_discrete` with `size(p) >= 3`. |

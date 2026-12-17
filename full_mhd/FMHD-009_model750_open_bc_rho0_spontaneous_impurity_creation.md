@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `FMHD-009` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Critical — Tier 1 (Spontaneous Impurity Mass Creation From Pure Deuterium Outflow $\rho_{\text{imp}} \equiv 0$, & Unbounded Impurity Exponential Growth When $R_{\text{imp}} \rho_0 > \rho_{\text{imp}}$)** |
+| **Severity** | **Severe — T1 (Spontaneous Impurity Mass Creation From Pure Deuterium Outflow $\rho_{\text{imp}} \equiv 0$, & Unbounded Impurity Exponential Growth When $R_{\text{imp}} \rho_0 > \rho_{\text{imp}}$)** |
 | **Category** | Full-MHD Impurity Open-Boundary Physics (`models/model750/mod_boundary_matrix_open.f90`) |
 | **Affected File(s)** | [models/model750/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_boundary_matrix_open.f90#L398-L404), [L607-L619](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_boundary_matrix_open.f90#L607-L619) |
 | **Affected Models** | `model750` (`with_impurities = .true.`) *(distinct from [FMHD-006](FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md), [FMHD-008](FMHD-008_fullmhd_centrifugal_ohmic_hall_eta_araz_and_bc_bugs.md), and RMHD [RMHD-026](../rmhd_core/RMHD-026_model600_open_bc_missing_rhoimp_and_mass_density_sheath_heatflux.md))* |

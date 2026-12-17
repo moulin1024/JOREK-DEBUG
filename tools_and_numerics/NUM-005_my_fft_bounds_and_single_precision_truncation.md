@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `NUM-005` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/my-fft-bounds-and-precision`, [`d2b98e481`](https://github.com/moulin1024/JOREK/commit/d2b98e481d0a8b464fe6c06525987c1ca9615ec0)); still open in `upstream/develop` (`963d5790a`) |
-| **Severity** | **Low/Medium — Latent Portability Hazard & Standard UB (Not Active in Any Shipped JOREK Build)** |
+| **Severity** | **Low — T4 (Latent Portability Hazard & Standard UB; Not Active in Any Shipped JOREK Build)** |
 | **Category** | Toroidal FFT Assembly Wrappers (`models/*/mod_elt_matrix_fft.f90`, `model333/mod_elm_apply_fft.f90`, `particles/diagnostics/`) |
 | **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333/mod_elm_apply_fft.f90`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
 | **Affected Models** | Only compiled when `USE_FFTW` is **off**; **latent** under all shipped JOREK `Make.inc` / `defaults.mk` configurations |

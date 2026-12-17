@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `DIAG-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 2 (`UTILITY / IMAS`: Guaranteed Abort on Radiation-Only Export, $-2\pi$ Flux/Critical-Point Inversion, Reversed 3D Vacuum Handedness, & Species Crash)** |
+| **Severity** | **Medium — T3 (`UTILITY / IMAS`: Guaranteed Abort on Radiation-Only Export, $-2\pi$ Flux/Critical-Point Inversion, Reversed 3D Vacuum Handedness, & Species Crash)** |
 | **Category** | IMAS IDS Export (`communication/IMAS/`) |
 | **Affected File(s)** | [communication/IMAS/jorek2_IDS.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L218-L226), [L245](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L245), [L319](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L319); [communication/IMAS/mod_jorek2IMAS.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L544), [L1307-L1344](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L1307-L1344), [L1674-L1696](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L1674-L1696), [L2315-L2320](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L2315-L2320) |
 | **Affected Models** | IMAS IDS exporter `jorek2_IDS` (**Utility / IMAS only** — not called during `jorek2_main`) |

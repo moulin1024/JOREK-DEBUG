@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-008` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Medium — Tier 2 (Opt-In: Uninitialized Memory Read Corrupting SC Diffusivities When All 3 Flags Active)** |
+| **Severity** | **Medium — T3 (Opt-In: Uninitialized Memory Read Corrupting SC Diffusivities When All 3 Flags Active)** |
 | **Category** | Reduced-MHD Shock-Capturing Stabilization (`calculate_sc_quantities`) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1483-L1490), [L5209-L5210](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5209-L5210), [L5242](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5242), [L5255](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5255), [L5282-L5304](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5282-L5304) |
 | **Affected Models** | `model600` ONLY |

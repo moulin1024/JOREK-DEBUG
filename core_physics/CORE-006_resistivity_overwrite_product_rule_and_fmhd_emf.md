@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`; escalated from `RMHD-TIER3` item 5.1) |
-| **Severity** | **Critical — Tier 1 in Full-MHD `model750` (Spurious Volumetric EMF in Converged RHS); Jacobian Bug in RMHD** |
+| **Severity** | **Critical — T0 (Default-On in Full-MHD `model750`: Spurious Volumetric EMF in Converged RHS; Jacobian Bug in RMHD)** |
 | **Category** | Shared Resistivity Derivatives (`models/mod_plasma_functions.f90`) & Full-MHD Induction (`models/model750/`) |
 | **Affected File(s)** | [models/mod_plasma_functions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L198-L231); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), [L1754](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1754), [L1768](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1768), [L1784](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1784) |
 | **Affected Models** | Converged PDE RHS in **`model750`** (even for pure D!); Newton Jacobians in **`model600`** and **`model750`** (`model501`/`model502` are **NOT affected** — neither calls `resistivity()`) |

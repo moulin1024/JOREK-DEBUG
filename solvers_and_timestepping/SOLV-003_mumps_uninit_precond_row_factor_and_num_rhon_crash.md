@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `SOLV-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — Tier 1 (Uninitialized MUMPS Ordering/BLR Accuracy, Wrong Preconditioner Family Weights, & Guaranteed Startup Crash on Numerical Neutral Profile)** |
+| **Severity** | **High — T2 (Uninitialized MUMPS Ordering/BLR Accuracy, Wrong Preconditioner Family Weights, & Guaranteed Startup Crash on Numerical Neutral Profile)** |
 | **Category** | Direct/Preconditioned Solvers & Numerical Profile Broadcast (`solvers/`, `models/`, `communication/`) |
 | **Affected File(s)** | [solvers/mod_mumps.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L17-L87); [solvers/mod_preconditioner.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_preconditioner.f90#L55-L58), [L132-L135](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_preconditioner.f90#L132-L135); [models/derive_num_profiles.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/derive_num_profiles.f90#L13-L62); [communication/broadcast_num_profiles.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/broadcast_num_profiles.f90#L48-L62) |
 | **Affected Models** | All JOREK models using `use_mumps = .true.`, `autodistribute_modes = .false.`, or `rhon_file /= 'none'` |
