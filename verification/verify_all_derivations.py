@@ -2602,6 +2602,206 @@ def verify_fem_011():
     return f"bent-wall tangent(359deg)={t_fwd} vs tangent(179deg)={t_rev}; st2={st2_bug}!=st_end({st_end}) & 0/0=NaN; polar slice={slice_read_bug}!=1"
 
 
+def verify_solv_008():
+    """SOLV-008: mod_preconditioner n_mpi<n_families crash, DIRECT_CONSTRUCTION rank inversion, n_per_rank overlap, int32 overflow."""
+    # 1. n_tor=3 (2 families), n_mpi=1: ranks_per_family=[1,0], telescoping check passes, ranks_tmp=[0,0] -> MPI_GROUP_INCL abort
+    n_mpi, n_fam = 1, 2
+    m_mpi, rem = divmod(n_mpi, n_fam)
+    rpf = [m_mpi + (1 if (rem > 0 and i < rem) else 0) for i in range(n_fam)]
+    rrange = [1]
+    for c in rpf:
+        rrange.append(rrange[-1] + c)
+    telescoping = sum(rrange[i] - rrange[i - 1] for i in range(1, n_fam + 1))
+    assert rpf == [1, 0] and telescoping == n_mpi
+
+    # 2. distribute_nodes_elements DIRECT_CONSTRUCTION: n_tor=3, n_mpi=5, index_total=100, Family 2 ranks {3,4} (m_mpi=2)
+    index_total, m_mpi_f2, index_size = 100, 2, 5
+    idx_max = [((i % m_mpi_f2) + 1) * index_total // m_mpi_f2 for i in range(index_size)]
+    idx_min = [0] * index_size
+    for my_id in (3, 4):
+        if my_id % m_mpi_f2 == 0:
+            idx_min[my_id] = 1
+        for i in range(1, index_size):
+            if i % m_mpi_f2 != 0:
+                idx_min[i] = idx_max[i - 1] + 1
+    # Global rank 3 (pc%my_id_n=0) owns 51..100, global rank 4 (pc%my_id_n=1) owns 1..50 (inverted!)
+    assert (idx_min[3], idx_max[3]) == (51, 100) and (idx_min[4], idx_max[4]) == (1, 50)
+
+    # 3. mod_distribute_preconditioner n_per_rank stride bug: n_tor=5, n_var=7, index_total=100, modes=[2,3,1], nr=2
+    n_tor, n_var, ng, modes, nr = 5, 7, 3500, [2, 3, 1], 2
+    bs = n_var * len(modes)
+    n_per_rank = bs * ((ng // bs) // nr) - bs
+    assert n_per_rank == 1722
+    # Node group ind=344: mode 1 (1721)->rank 0 local 1035; mode 2 (1722)->rank 0 local 1033; mode 3 (1723)->rank 1 local 1034
+    ind = 344
+    owners = {}
+    for pos, m in enumerate(modes, start=1):
+        g_row = ind * n_tor + m
+        owner = (g_row - 1) // n_per_rank
+        loc_row = ind * len(modes) + pos
+        owners[m] = (owner, loc_row)
+    assert owners[1] == (0, 1035) and owners[2] == (0, 1033) and owners[3] == (1, 1034)
+
+    # 4. distribute_nodes_elements 32-bit overflow: index_total=450000, i=n_mpi=4800
+    prod64 = 4800 * 450000
+    prod32 = ((prod64 + 2**31) % 2**32) - 2**31
+    assert prod32 == -2_134_967_296 and prod32 < 0
+    return f"n_mpi=1 rpf={rpf} passes check; DC F2 ranks (51..100,1..50) inverted; n_per_rank={n_per_rank} splits ind=344; int32={prod32}"
+
+
+def verify_solv_009():
+    """SOLV-009: Full-MHD unbroadcast num_Fprofile MPI rank split, autodistribute_modes unpack desync, Z_jropes double-unpack."""
+    # 1. Full-MHD F_profile: rank 0 has num_Fprofile=False (denormalizes), workers have num_Fprofile=True (raw Fmid, dFmid)
+    F0, delta_psi, Fmid, dFmid = 3.0, 0.2, 4.0, -1.0
+    F_rank0 = math.sqrt(delta_psi * (Fmid**2 - F0**2) + F0**2)
+    dF_rank0 = (Fmid * dFmid) / F_rank0
+    F_worker, dF_worker = Fmid, dFmid
+    rel_F = (F_worker - F_rank0) / F_rank0
+    rel_dF = (dF_worker - dF_rank0) / dF_rank0
+    assert_close(F_rank0, 3.2249030993, abs_tol=1e-6)
+    assert_close(dF_rank0, -1.2403473459, abs_tol=1e-6)
+    assert_close(rel_F, 0.240347, abs_tol=1e-4)
+    assert_close(rel_dF, -0.193774, abs_tol=1e-4)
+
+    # 2. broadcast_phys: autodistribute_modes=True, autodistribute_ranks=False, n_tor=3, n_mode_families=1
+    packed_rpf_ints = 1
+    unpacked_rpf_ints = (3 + 1) // 2  # = 2 on worker -> consumes treat_axis & desyncs test_value=42!
+    assert packed_rpf_ints != unpacked_rpf_ints
+
+    # 3. broadcast_phys L1698-1699 double-unpack of Z_jropes
+    stream = [1.5, 0.08]  # [Z_jropes, w_jropes] packed on rank 0
+    z_worker, w_worker = 0.0, 0.0
+    z_worker = stream[0]
+    z_worker = stream[1]  # L1699 overwrites Z_jropes with w_jropes!
+    assert z_worker == 0.08 and w_worker == 0.0
+    return f"Full-MHD worker F={F_worker:.3f} vs rank0 {F_rank0:.4f} ({rel_F*100:+.1f}%), dF {rel_dF*100:+.1f}%; pack/unpack {packed_rpf_ints}!=2; w_jropes={w_worker}"
+
+
+def verify_solv_010():
+    """SOLV-010: xtime_P_ei heap over-read, binary mode_tmp OOB/n=0 wipe, import_hdf5_restart_aux n_order+1 vs n_degrees, fileout trunc."""
+    # 1. xtime_P_ei allocated to nstep=50, HDF5 export reads index_now=550 -> 4000 bytes past heap buffer
+    index_start, nstep = 500, 50
+    overread_bytes = ((index_start + nstep) - nstep) * 8
+    assert overread_bytes == 4000
+
+    # 2. import_binary_restart: n_tor_tmp=5 -> n_tor=3, format_rst=0, zero-filled tail mode_tmp=[0,1,1,0,0]
+    mode_new = [0, 1, 1]
+    mode_tmp = [0, 1, 1, 0, 0]
+    oob_hits = []
+    for m in range(1, 6, 2):  # 1, 3, 5 (1-based)
+        for k in range(1, 4, 2):  # 1, 3 (1-based)
+            if mode_tmp[m - 1] == mode_new[k - 1]:
+                if not (m == 1 and k == 1):
+                    oob_hits.append((m, k, k - 1))
+    assert (5, 1, 0) in oob_hits  # writes values(0,:,:) OOB & overwrites n=0 equilibrium!
+
+    # 3. import_hdf5_restart_aux allocates n_order+1 instead of n_degrees = ((n_order+1)/2)^2
+    n_deg_5 = ((5 + 1) // 2) ** 2
+    n_deg_7 = ((7 + 1) // 2) ** 2
+    assert (5 + 1) == 6 < n_deg_5 == 9 and (7 + 1) == 8 < n_deg_7 == 16
+
+    # 4. export_binary_restart character*17 truncation on 'jorek_equil_rz.rst'
+    fileout = ("jorek_equil_rz" + ".rst")[:17]
+    assert fileout == "jorek_equil_rz.rs" and len("jorek_equil_rz.rst") == 18
+    return f"xtime_P_ei overread={overread_bytes}B; binary mode_tmp hit=(m=5,k=1->idx 0); aux DOFs 6<9 & 8<16; fileout='{fileout}'"
+
+
+def verify_diag_010():
+    """DIAG-010: hdf5_io_module stack-overflow automatic arrays, H5Pclose_f error clobber, dim1 OOB, start(4) mismatch."""
+    # 1. Intel 8 MiB stack overflow on array3D_tot(3, 3, 117000) real*8 & 100M particles x 1024 ranks RAM explosion
+    stack_limit = 8 * 1024 * 1024  # 8 MiB = 8,388,608 B
+    bytes_dAstar_117k = 3 * 3 * 117_000 * 8
+    ram_100M_1024_tb = (3 * 3 * 100_000_000 * 8 * 1024) / 1e12
+    assert bytes_dAstar_117k == 8_424_000 > stack_limit
+    assert_close(ram_100M_1024_tb, 7.3728, abs_tol=1e-3)
+
+    # 2. HDF5_create / HDF5_open error clobber: H5Fcreate_f sets -1, H5Pclose_f overwrites with 0
+    ierr_h5 = -1  # H5Fcreate_f failed
+    ierr_h5 = 0   # H5Pclose_f succeeded on valid plist -> clobbers ierr_h5!
+    assert ierr_h5 == 0
+
+    # 3. HDF5_array1D_saving_char dim1 global vs local size & HDF5_array5D_reading start(4) vs rank 5
+    local_n, n_tasks = 10, 4
+    global_dim1 = local_n * n_tasks
+    assert global_dim1 == 40 > local_n and 4 < 5
+    return f"dAstar_k(117k)={bytes_dAstar_117k/1e6:.2f}MB>8MiB stack; 100Mx1024={ram_100M_1024_tb:.2f}TB; H5Pclose clobber={ierr_h5}; char dim1={global_dim1}>{local_n}"
+
+
+def verify_fem_012():
+    """FEM-012: eqdsk2jorek negative SOL pressure, mod_eqdsk_tools line-skip crash & 50%/25% psi_RR, export_nemec wipe, perturbation slot."""
+    # 1. eqdsk2jorek SOL pressure extension under default pres_bnd=10 Pa on EFIT/CHEASE p(n_psi)=0
+    p_sep, p_prev, dpsi, pres_bnd = 0.0, 100.0, 1.0 / 64.0, 10.0
+    dpdpsi_sep = (p_sep - p_prev) / dpsi
+    sig_ext = (pres_bnd - p_sep) / dpdpsi_sep
+    p_sol = (p_sep - pres_bnd) * (1.0 - math.tanh((1.01 - 1.0) / sig_ext)) + pres_bnd
+    assert_close(sig_ext, -0.0015625, rel_tol=1e-14)
+    assert p_sol < -9.999  # negative -10 Pa across entire SOL!
+
+    # 2. mod_eqdsk_tools line-skip count on non-normal 129x65 EQDSK
+    nr, nz = 129, 65
+    lines_per_row = (nr + 4) // 5  # 26
+    true_skip = 4 + 4 * lines_per_row + nz * lines_per_row + lines_per_row  # 1824
+    bug_skip = 4 + 5 * (nr // 5) + (nr // 5) * nz + 5 + (1 if (nr * nz) % 5 != 0 else 0) - 1 + nz
+    assert true_skip == 1824 and bug_skip == 1823
+
+    # 3. mod_eqdsk_tools psi_RR on psi = R^2 (exact psi_RR = 2.0): iR=1 -> 1.0 (50% err), iR=2 -> 1.5 (25% err)
+    h = 0.1
+    psi = [((i * h) ** 2) for i in range(5)]
+    d1 = (psi[1] - psi[0]) / h          # forward diff at R_1+h/2
+    d2 = (psi[2] - psi[0]) / (2.0 * h)  # centered diff at R_2
+    d3 = (psi[3] - psi[1]) / (2.0 * h)  # centered diff at R_3
+    psi_rr_1 = (d2 - d1) / h
+    psi_rr_2 = 0.5 * ((d2 - d1) / h + (d3 - d2) / h)
+    assert_close(psi_rr_1, 1.0, rel_tol=1e-14)
+    assert_close(psi_rr_2, 1.5, rel_tol=1e-14)
+
+    # 4. export_nemec Z_xpoint=(-99,-99) -> Z_star_u=+990 clamped +40 -> atn_z_u = 0.0 (core wiped!)
+    z_star_u = min(40.0, (0.0 - (-99.0)) / 0.1)
+    atn_z_u = 0.5 - 0.5 * math.tanh(z_star_u)
+    assert atn_z_u == 0.0
+
+    # 5. jorek2_import_perturbation n_mode=6, n_period=1 -> n_copy=6 writes cos(6phi) to idx 7 (sin(3phi)) & zeroes idx 12!
+    n_copy = 6
+    written_cos_idx = n_copy + 1
+    true_cos_idx = 2 * n_copy
+    zeroed_range = range(n_copy + 2, 2 * n_copy + 1)
+    assert written_cos_idx == 7 and true_cos_idx == 12 and true_cos_idx in zeroed_range
+    return f"eqdsk2jorek p_SOL={p_sol:.2f}Pa<0; eqdsk skip {bug_skip}!=1824; psi_RR={psi_rr_1:.1f},{psi_rr_2:.1f} vs 2.0; nemec atn_z_u={atn_z_u:.0f}; pert idx {written_cos_idx}!=12"
+
+
+def verify_part_014():
+    """PART-014: mod_io_actions polarity inversion & get_filename carry-over, FourD_linear_interp OOB & 1-cell jump."""
+    # 1. Polarity inversion: use_hdf5_access_properties=False -> create_access_plist=True
+    use_props = False
+    create_plist_bug = not use_props
+    assert create_plist_bug is True
+
+    # 2. get_filename carry-over: 2000 steps of dt=0.001 -> t=1.9999999999998905 -> 'part0011.00000000.h5'
+    t = 0.0
+    for _ in range(2000):
+        t += 0.001
+    i_part = int(t)
+    f_part = t - float(i_part)
+    fname_bug = f"part{i_part:03d}{f_part:.8f}.h5"
+    assert fname_bug == "part0011.00000000.h5"
+
+    # 3. FourD_linear_interp: strictly interior OOB on N=10 over [-1,1] & 1-cell jump on N=49 over [-1,1]
+    h10 = 2.0 / 9.0
+    x_oob = math.nextafter(1.0, -1.0)
+    assert x_oob < 1.0
+    min_idx_oob = math.floor((x_oob - (-1.0)) / h10) + 1
+    max_read_idx = min_idx_oob + 1  # = 11 > 10 OOB!
+    assert max_read_idx == 11
+
+    h49 = 2.0 / 48.0  # 1/24
+    dx = math.nextafter(3.0 * h49, 0.0)
+    min_idx_jmp = math.floor(dx / h49) + 1
+    up_frac_jmp = math.fmod(dx, h49) / h49
+    eff_idx = min_idx_jmp + up_frac_jmp
+    assert min_idx_jmp == 4 and up_frac_jmp > 0.999999999999 and abs(eff_idx - 5.0) < 1e-12
+    return f"plist={create_plist_bug}; t=2s->'{fname_bug}'; 4D OOB idx={max_read_idx}>10; floor/mod jump eff_idx={eff_idx:.3f} vs 4.000"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -2656,6 +2856,7 @@ TESTS = [
     ("PART-011", verify_part_011),
     ("PART-012", verify_part_012),
     ("PART-013", verify_part_013),
+    ("PART-014", verify_part_014),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -2672,6 +2873,7 @@ TESTS = [
     ("FEM-009", verify_fem_009),
     ("FEM-010", verify_fem_010),
     ("FEM-011", verify_fem_011),
+    ("FEM-012", verify_fem_012),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
@@ -2684,6 +2886,7 @@ TESTS = [
     ("DIAG-007", verify_diag_007),
     ("DIAG-008", verify_diag_008),
     ("DIAG-009", verify_diag_009),
+    ("DIAG-010", verify_diag_010),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
@@ -2691,6 +2894,9 @@ TESTS = [
     ("SOLV-005", verify_solv_005),
     ("SOLV-006", verify_solv_006),
     ("SOLV-007", verify_solv_007),
+    ("SOLV-008", verify_solv_008),
+    ("SOLV-009", verify_solv_009),
+    ("SOLV-010", verify_solv_010),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),

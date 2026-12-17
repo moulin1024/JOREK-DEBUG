@@ -65,7 +65,16 @@
     "grids/grid_utils/find_RZ.f90",
     "grids/grid_utils/mod_polygon.f90",
     "grids/grid_utils/reorder_and_clean_flux_surfaces.f90",
-    "grids/grid_utils/update_boundary_types.f90"
+    "grids/grid_utils/update_boundary_types.f90",
+    "solvers/mod_preconditioner.f90",
+    "communication/mod_distribute_preconditioner.f90",
+    "communication/distribute_nodes_elements.f90",
+    "communication/broadcast_nodes.f90",
+    "communication/mod_export_restart.f90",
+    "communication/mod_import_gvec.f90",
+    "communication/export_helena.f90",
+    "diagnostics/hdf5_io_module.f90",
+    "particles/mod_io_actions.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -564,6 +573,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "PART-014": {
+      "doc": "particles_and_rng/PART-014_particle_io_actions_polarity_filename_and_experimental_dist_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -708,6 +726,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "FEM-012": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-012_gvec_eqdsk_helena_nemec_and_perturbation_importer_exporter_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
       "status": "open",
@@ -817,6 +844,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-010": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-010_hdf5_io_module_stack_overflow_mpio_clobber_leaks_and_matio.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
@@ -873,6 +909,33 @@
     },
     "SOLV-007": {
       "doc": "solvers_and_timestepping/SOLV-007_strumpack_abi_matv_int64_bicgstab_and_latent_solvers.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-008": {
+      "doc": "solvers_and_timestepping/SOLV-008_preconditioner_distribution_direct_construction_and_mpi_tools.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-009": {
+      "doc": "solvers_and_timestepping/SOLV-009_broadcast_phys_num_fprofile_fullmhd_split_altcs_rmp_and_live_data.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-010": {
+      "doc": "solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md",
       "status": "open",
       "severity": "critical",
       "tier": 1,
