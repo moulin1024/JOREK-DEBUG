@@ -163,8 +163,12 @@
     const map = state.portal ? state.portal.doc_to_bug_id : {};
     if (map[clean]) return `#/bug/${map[clean]}`;
     if (map[base]) return `#/bug/${map[base]}`;
-    if (clean.startsWith("reports/") && clean.endsWith(".md")) {
-      return `#/reports/${base.replace(/\.md$/, "")}`;
+    if (clean.endsWith(".md")) {
+      const slug = base.replace(/\.md$/, "");
+      const reports = (state.portal && state.portal.reports) || [];
+      if (clean.startsWith("reports/") || reports.some((r) => r.slug === slug)) {
+        return `#/reports/${slug}`;
+      }
     }
     if (base === "CHANGELOG.md") return "#/changelog";
     if (base === "README.md") return "#/";
@@ -326,8 +330,23 @@
     const critCount = meta.severity_counts.critical || 0;
     const highCount = meta.severity_counts.high || 0;
     const openCount = meta.status_counts.open || 0;
-    const prBranchCount = (meta.status_counts.fixed_in_pr || 0) + (meta.status_counts.branched || 0);
+    const openPrCount = meta.status_counts.fixed_in_pr || 0;
+    const branchedCount = meta.status_counts.branched || 0;
+    const prBranchCount = openPrCount + branchedCount;
     const fixedCount = meta.status_counts.fixed_in_develop || 0;
+
+    const openPrNums = state.portal.bugs
+      .filter((b) => b.status === "fixed_in_pr" && b.pr)
+      .map((b) => `#${b.pr.split("/").pop()}`);
+    const mergedPrNums = state.portal.bugs
+      .filter((b) => b.status === "fixed_in_develop" && b.pr)
+      .map((b) => `#${b.pr.split("/").pop()}`);
+    const prSub = `${openPrCount} Open PR${openPrCount === 1 ? "" : "s"}${openPrNums.length ? ` (${openPrNums.join(", ")})` : ""} · ${branchedCount} bugfix ${branchedCount === 1 ? "branch" : "branches"}`;
+    const fixedSub = `Archived in fixed/${mergedPrNums.length ? ` (PR ${mergedPrNums.join(", ")})` : ""}`;
+    const mathSub =
+      meta.math_passed === meta.math_total
+        ? "All analytical checks passing ✓"
+        : `${meta.math_passed} of ${meta.math_total} checks passing`;
 
     const f = state.filters;
 
@@ -366,17 +385,17 @@
         <button type="button" class="kpi-card kpi-pr ${f.status === "tracked_fix" ? "active-kpi" : ""}" data-kpi="tracked_fix">
           <div class="kpi-label">PR / Branched Fixes</div>
           <div class="kpi-value">${prBranchCount}</div>
-          <div class="kpi-sub">1 Open PR (#90) · 5 bugfix branches</div>
+          <div class="kpi-sub">${escapeHtml(prSub)}</div>
         </button>
         <button type="button" class="kpi-card kpi-fixed ${f.status === "fixed_in_develop" ? "active-kpi" : ""}" data-kpi="fixed">
           <div class="kpi-label">Merged Upstream</div>
           <div class="kpi-value">${fixedCount}</div>
-          <div class="kpi-sub">Archived in fixed/ (PR #87)</div>
+          <div class="kpi-sub">${escapeHtml(fixedSub)}</div>
         </button>
         <a href="#/ledger" class="kpi-card kpi-math" style="text-decoration:none">
           <div class="kpi-label">Math Proofs</div>
           <div class="kpi-value">${meta.math_passed}/${meta.math_total}</div>
-          <div class="kpi-sub">All analytical checks passing ✓</div>
+          <div class="kpi-sub">${escapeHtml(mathSub)}</div>
         </a>
       </section>
 
@@ -418,7 +437,7 @@
             <option value="all" ${f.status === "all" ? "selected" : ""}>All Statuses</option>
             <option value="open" ${f.status === "open" ? "selected" : ""}>Open</option>
             <option value="tracked_fix" ${f.status === "tracked_fix" ? "selected" : ""}>Open PR / Branched</option>
-            <option value="fixed_in_pr" ${f.status === "fixed_in_pr" ? "selected" : ""}>Open PR (#90)</option>
+            <option value="fixed_in_pr" ${f.status === "fixed_in_pr" ? "selected" : ""}>Open PR</option>
             <option value="branched" ${f.status === "branched" ? "selected" : ""}>Branched Fix</option>
             <option value="fixed_in_develop" ${f.status === "fixed_in_develop" ? "selected" : ""}>Fixed (Merged)</option>
           </select>
@@ -778,7 +797,7 @@
             ${extraBadges.join("")}
           </div>
 
-          <div class="meta-grid">${metaGridHtml}</div>
+          ${displayRows.length ? `<div class="meta-grid">${metaGridHtml}</div>` : ""}
 
           ${proofBannerHtml}
 

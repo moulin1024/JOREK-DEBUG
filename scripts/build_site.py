@@ -2,7 +2,7 @@
 """
 Static site generator for the JOREK-DEBUG Interactive Bug Portal (GitHub Pages).
 
-Reads jorek_baseline.json, README.md, CHANGELOG.md, all 51 tracked bug documents,
+Reads jorek_baseline.json, README.md, CHANGELOG.md, all tracked bug documents,
 companion reports under reports/, and runs verification/verify_all_derivations.py
 to emit a self-contained static site into _site/ (Python stdlib only).
 
@@ -30,7 +30,7 @@ CATEGORY_META = [
         "core_physics",
         "Shared Core Physics & Equilibrium",
         "Core Physics",
-        "Shared ADAS radiation, Sauter bootstrap current, D atomic data, Grad–Shafranov equilibrium, Vloop, and resistivity.",
+        "Shared ADAS/OpenADAS radiation, Sauter bootstrap current, D atomic data, Grad–Shafranov equilibrium, Vloop, and resistivity.",
     ),
     (
         "full_mhd",
@@ -66,7 +66,7 @@ CATEGORY_META = [
         "solvers_and_timestepping",
         "Solvers & Time-Stepping",
         "Solvers & Gears",
-        "Inexact Newton solver, STRUMPACK & PaStiX 6 sparse matrix interfaces, and Gears (BDF2) restarts.",
+        "GMRES, BiCGStab, Newton, STRUMPACK, PaStiX 6, MUMPS, sparse matrix construction/matv, MPI/restarts, and Gears.",
     ),
     (
         "tools_and_numerics",
@@ -173,8 +173,12 @@ def parse_bug_markdown(filepath):
     title_raw = ""
     if lines and lines[0].startswith("# "):
         title_raw = lines[0][2:].strip()
-        # Strip strikethrough on archived docs
-        title_raw = re.sub(r"^~~(.*)~~$", r"\1", title_raw).strip()
+        # Strip strikethrough on archived docs (preserving trailing tags like [FIXED in PR #87])
+        title_raw = re.sub(
+            r"^~~(.*?)~~(\s*\[[^\]]+\])?$",
+            lambda m: (m.group(1) + (m.group(2) or "")).strip(),
+            title_raw,
+        ).strip()
 
     # Locate first horizontal rule after the metadata table
     sep_idx = -1
@@ -196,6 +200,7 @@ def parse_bug_markdown(filepath):
                 val_raw = " | ".join(parts[1:]).strip()
                 meta_rows.append({"key": key_clean, "value_md": val_raw})
                 meta_map[key_clean.lower()] = val_raw
+    if sep_idx > 0 and meta_rows:
         body_md = "\n".join(lines[sep_idx + 1 :]).lstrip("\n")
     else:
         body_md = "\n".join(lines[1:]).lstrip("\n")
@@ -285,9 +290,37 @@ def run_math_verification(repo_root):
 
 def infer_model_tags(bug_id, category, affected_text, trigger_text):
     """Derive clean, accurate JOREK model/subsystem filter tags."""
-    # Remove explicit "clean in ..." parentheticals so clean models aren't mis-tagged
-    clean_aff = re.sub(r"\([^)]*clean[^)]*\)", "", affected_text, flags=re.I)
-    clean_aff = re.sub(r"\([^)]*unaffected[^)]*\)", "", clean_aff, flags=re.I)
+    # Remove explicit negative/cross-reference clauses so unaffected models aren't mis-tagged
+    neg_kw = re.compile(
+        r"\b(?:clean|unaffected|not affected|not in|none(?:\s+present)?\s+in|avoids|distinct from)\b",
+        flags=re.I,
+    )
+
+    def strip_neg_parens(text):
+        out = []
+        i = 0
+        n = len(text)
+        while i < n:
+            if text[i] == "(":
+                depth = 1
+                j = i + 1
+                while j < n and depth > 0:
+                    if text[j] == "(":
+                        depth += 1
+                    elif text[j] == ")":
+                        depth -= 1
+                    j += 1
+                inner = text[i + 1 : j - 1]
+                kept = [p.strip() for p in inner.split(";") if not neg_kw.search(p)]
+                if kept:
+                    out.append("(" + "; ".join(kept) + ")")
+                i = j
+            else:
+                out.append(text[i])
+                i += 1
+        return "".join(out)
+
+    clean_aff = strip_neg_parens(affected_text)
     low = clean_aff.lower()
     trig_low = trigger_text.lower()
     tags = []
@@ -296,28 +329,73 @@ def infer_model_tags(bug_id, category, affected_text, trigger_text):
         if tag not in tags:
             tags.append(tag)
 
-    all_rmhd = "all rmhd" in low
-    all_models = "all models" in low or "all jorek models" in low
+    def has_tok(pattern):
+        return bool(re.search(pattern, low))
+
+    all_rmhd = "all rmhd" in low or "13 rmhd" in low
+    all_models = "all models" in low or "all jorek models" in low or "all 3d models" in low
     all_tok = "all tokamak" in low or "tokamak models" in low
     all_imp = "all impurity" in low
     all_neut = "all neutral" in low
-    all_fmhd = "all full-mhd" in low or "model710–750" in low or "model710-750" in low
+    all_fmhd = (
+        "all full-mhd" in low
+        or "full-mhd" in low
+        or "model710–750" in low
+        or "model710-750" in low
+        or "710–750" in low
+        or "710-750" in low
+    )
 
-    if any(k in low for k in ("model600", "600")) or all_rmhd or all_models or all_tok or all_imp or all_neut:
+    if has_tok(r"\b(?:model)?600\b") or all_rmhd or all_models or all_tok or all_imp or all_neut:
         add("model600")
-    if any(k in low for k in ("model500", "500")) or all_rmhd or all_models or all_tok or all_imp or all_neut:
+    if has_tok(r"\b(?:model)?500\b") or all_rmhd or all_models or all_tok or all_imp or all_neut:
         add("model500")
-    if any(k in low for k in ("model303", "303")) or all_rmhd or all_models or all_tok:
+    if (
+        has_tok(r"\b(?:model)?50[123]\b")
+        or "500–502" in low
+        or "500-502" in low
+        or (all_rmhd and bug_id != "RMHD-012")
+        or all_models
+        or all_tok
+        or all_imp
+    ):
+        add("model501 / 502")
+    if has_tok(r"\b(?:model)?401\b") or all_rmhd or all_models or all_tok:
+        add("model401")
+    if has_tok(r"\b(?:model)?303\b") or all_rmhd or all_models or all_tok:
         add("model303")
-    if (any(k in low for k in ("model750", "750")) or all_models or all_tok or all_imp or all_neut or all_fmhd) and bug_id != "RMHD-006":
+    if (
+        has_tok(r"\b(?:model)?(?:30[4567]|310|333)\b")
+        or "305–307" in low
+        or "305-307" in low
+        or "306–307" in low
+        or "306-307" in low
+        or all_rmhd
+        or all_models
+        or all_tok
+    ):
+        add("model305–307 / 333")
+    if (has_tok(r"\b(?:model)?750\b") or all_models or all_tok or all_imp or all_neut or all_fmhd) and bug_id != "RMHD-006":
         add("model750")
-    if any(k in low for k in ("model712", "712")) or all_models or all_fmhd:
+    if has_tok(r"\b(?:model)?712\b") or all_models or all_fmhd:
         add("model712")
-    if any(k in low for k in ("model710", "model711", "710", "711")) or all_fmhd:
+    if has_tok(r"\b(?:model)?71[01]\b") or all_fmhd or all_models:
         add("model710 / 711")
-    if any(k in low for k in ("model180", "180", "stellarator_model")) or "all jorek models" in low:
+    if (
+        has_tok(r"\b(?:model)?180\b")
+        or "stellarator_model" in low
+        or "stellarator models" in low
+        or "all jorek models" in low
+        or all_models
+    ):
         add("model180")
-    if any(k in low for k in ("model183", "183", "stellarator_model")) or "all jorek models" in low:
+    if (
+        has_tok(r"\b(?:model)?183\b")
+        or "stellarator_model" in low
+        or "stellarator models" in low
+        or "all jorek models" in low
+        or all_models
+    ):
         add("model183")
 
     if category == "particles_and_rng":
@@ -411,7 +489,9 @@ def build_site(repo_root, out_dir):
         for t in model_tags:
             model_counts[t] = model_counts.get(t, 0) + 1
 
-        src_paths = extract_source_paths(affected_files_md)
+        src_paths = extract_source_paths(affected_files_md) or extract_source_paths(
+            parsed["body_md"]
+        )
         ver = math_results.get(bug_id)
 
         bugs_data.append(
@@ -466,7 +546,10 @@ def build_site(repo_root, out_dir):
     model_order = [
         "model600",
         "model500",
+        "model501 / 502",
+        "model401",
         "model303",
+        "model305–307 / 333",
         "model750",
         "model712",
         "model710 / 711",
@@ -554,6 +637,18 @@ def build_site(repo_root, out_dir):
         else:
             shutil.copy2(src_path, dst_path)
 
+    # Stamp live bug & proof counts into built index.html meta description
+    built_index = os.path.join(out_dir, "index.html")
+    if os.path.exists(built_index):
+        with open(built_index, "r", encoding="utf-8") as fh:
+            idx_html = fh.read()
+        idx_html = idx_html.replace(
+            "(verified bug records, mathematical derivations, and patch proposals)",
+            f"({len(bugs_data)} verified bug records, {len(math_table)} analytical proofs, mathematical derivations, and patch proposals)",
+        )
+        with open(built_index, "w", encoding="utf-8") as fh:
+            fh.write(idx_html)
+
     # Write portal JSON payload
     json_path = os.path.join(out_dir, "data", "portal.json")
     with open(json_path, "w", encoding="utf-8") as fh:
@@ -570,14 +665,14 @@ def build_site(repo_root, out_dir):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Redirecting — JOREK-DEBUG Bug Portal</title>
-  <meta http-equiv="refresh" content="0; url=./">
+  <meta http-equiv="refresh" content="0; url=/JOREK-DEBUG/">
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0d1117; color: #e6edf3; }
     a { color: #58a6ff; }
   </style>
 </head>
 <body>
-  <p>Redirecting to <a href="./">JOREK-DEBUG Bug Portal</a>…</p>
+  <p>Redirecting to <a href="/JOREK-DEBUG/">JOREK-DEBUG Bug Portal</a>…</p>
 </body>
 </html>
 """

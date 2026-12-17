@@ -740,6 +740,8 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 .st-fixed_in_pr { color: var(--status-pr); background: var(--status-pr-bg); }
 .st-branched { color: var(--status-branched); background: var(--status-branched-bg); }
 .st-fixed_in_develop { color: var(--status-fixed); background: var(--status-fixed-bg); }
+.st-needs_reverify { color: var(--sev-medhigh); background: var(--sev-medhigh-bg); }
+.st-wontfix { color: var(--sev-low); background: var(--sev-low-bg); }
 
 .tier-badge {
   font-family: var(--font-mono);
