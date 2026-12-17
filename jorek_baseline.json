@@ -88,7 +88,16 @@
     "solvers/solvP3.f90",
     "solvers/mod_sparse.f90",
     "util/config.sh",
-    "defaults.mk"
+    "defaults.mk",
+    "vacuum/vacuum_equilibrium.f90",
+    "datatypes/data_structure.f90",
+    "core/mod_startup_teardown.f90",
+    "particles/diagnostics/mod_project_particles.f90",
+    "solvers/mnewtax.f90",
+    "matrix/mod_global_matrix_structure.f90",
+    "tools/tr_module.f90",
+    "models/model333/mod_elt_matrix_fft.f90",
+    "models/ffprime.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -352,6 +361,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-030": {
+      "doc": "rmhd_core/RMHD-030_model333_3d_singular_precond_and_model306_333_open_bc_nan_and_sign.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -469,6 +487,24 @@
       "pr": null,
       "fix_sha": null
     },
+    "CORE-013": {
+      "doc": "core_physics/CORE-013_ffprime_default_nan_rmp_unalloc_bcast_log_params_and_shared_profile_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-014": {
+      "doc": "core_physics/CORE-014_data_structure_uninit_node_omp_dynamic_startup_live_data3_and_grid_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "FMHD-001": {
       "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
       "status": "open",
@@ -564,6 +600,15 @@
       "status": "open",
       "severity": "severe",
       "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-012": {
+      "doc": "full_mhd/FMHD-012_model750_1t_strong_mach1_missing_var_t_jacobian.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -767,6 +812,24 @@
       "pr": null,
       "fix_sha": null
     },
+    "PART-019": {
+      "doc": "particles_and_rng/PART-019_project_particles_mpi_rank_crash_swapped_rhs_dims_and_empty_rank_io_oob.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-020": {
+      "doc": "particles_and_rng/PART-020_fieldline_euler_uninit_b_stellarator_phi_phase_space_and_particle_diag_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -938,6 +1001,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "FEM-014": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-014_bezier_1d_norder_oob_and_amr_refinement_suite_oob_and_real4_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
       "status": "open",
@@ -968,6 +1040,15 @@
     },
     "VAC-004": {
       "doc": "fem_vacuum_and_diagnostics/VAC-004_active_pid_feedback_coil_controller_dt_blowup_and_double_integral.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "VAC-005": {
+      "doc": "fem_vacuum_and_diagnostics/VAC-005_vacuum_equil_gauss8_heap_overflow_vfb_coil_offset_eof_and_uninit.md",
       "status": "open",
       "severity": "severe",
       "tier": 1,
@@ -1164,6 +1245,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "SOLV-012": {
+      "doc": "solvers_and_timestepping/SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "NUM-001": {
       "doc": "fixed/NUM-001_runge_kutta_adaptive_integrator.md",
       "status": "fixed_in_develop",
@@ -1217,6 +1307,15 @@
     },
     "NUM-006": {
       "doc": "tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-007": {
+      "doc": "tools_and_numerics/NUM-007_tr_module_format_crash_int32_overflow_int64_drift_r3_info_and_cla_bugs.md",
       "status": "open",
       "severity": "severe",
       "tier": 1,

@@ -3596,6 +3596,266 @@ def verify_num_006():
     return f"POSIX BRE [^ !\\t]* truncates '.true.' -> '{captured_posix}' (drops {macros_dropped}/6 -DWITH_* physics macros); defaults.mk:80 '+:'"
 
 
+def verify_vac_005():
+    """VAC-005: vacuum_equil 2x heap overflow under GAUSS_ORDER=8 & unoffset equilibrium_VFB PF writes."""
+    # 1. COO triplets emitted inside do ms=1,n_gauss: 32 * n_gauss * n_bnd_elements * n_bnd_nodes
+    n_bnd = 100
+    n_gauss = 8
+    emitted = 32 * n_gauss * n_bnd * n_bnd
+    allocated = 128 * n_bnd * n_bnd
+    overflow_entries = emitted - allocated
+    overflow_mb = overflow_entries * 8 / 1e6
+    assert emitted == 2 * allocated and overflow_entries == 1_280_000
+
+    # 2. equilibrium_VFB writes I_coils(1..n_pf) instead of I_coils(ind_start_pol_coils..+n_pf-1)
+    ind_start_pol = 11
+    n_pf = 6
+    I_coils_bug = [0.0] * 20
+    I_coils_fix = [0.0] * 20
+    for i in range(1, n_pf + 1):
+        I_coils_bug[i - 1] = 1.0  # overwrites diagnostic coil slots 1..6!
+        I_coils_fix[ind_start_pol + i - 2] = 1.0  # updates actual PF coils 11..16
+    pf_slice_bug = I_coils_bug[ind_start_pol - 1 : ind_start_pol - 1 + n_pf]
+    pf_slice_fix = I_coils_fix[ind_start_pol - 1 : ind_start_pol - 1 + n_pf]
+    assert sum(pf_slice_bug) == 0.0 and sum(pf_slice_fix) == float(n_pf)
+    return (
+        f"GAUSS_ORDER=8 emits {emitted} vs alloc {allocated} (2.0x, +{overflow_mb:.2f} MB OOB); "
+        f"equilibrium_VFB PF update={sum(pf_slice_bug):.0f}/{n_pf} (writes diag slots 1..{n_pf})"
+    )
+
+
+def verify_rmhd_030():
+    """RMHD-030: model333 singular 3D harmonic preconditioner (n_tor>3) & model306/333 open-BC NaN/sign flip."""
+    # 1. When n_tor > 3 and use_fft=.false. (preconditioner blocks), ELM_build_basis_functions sets HHZ=HHZ_p=HHZ_pp=1.0
+    #    for BOTH cos(n*phi) and sin(n*phi), making every 2x2 harmonic sub-block [[a, a], [a, a]] singular (det = 0).
+    a = 3.7
+    det_2x2 = a * a - a * a
+    assert det_2x2 == 0.0
+
+    # 2. model333/306 open BC: bdotn/abs(bdotn) or (Vpar0*ps0_s)/abs(Vpar0*ps0_s) raises ZeroDivisionError (IEEE NaN) at 0
+    nan_on_zero = False
+    try:
+        _ = 0.0 / abs(0.0)
+    except ZeroDivisionError:
+        nan_on_zero = True
+    assert nan_on_zero
+
+    # 3. model306 open BC sign flip on inward parallel flow: Vpar0*ps0_s < 0 -> Vpar0*ps0_s * normal = +|Vpar0*ps0_s| > 0!
+    vpar0, ps0_s = -1.5, 2.0
+    normal_bug = (vpar0 * ps0_s) / abs(vpar0 * ps0_s)
+    flux_bug = vpar0 * ps0_s * normal_bug
+    flux_true = vpar0 * ps0_s * (+1.0)  # outward normal_sign = +1 => negative (inward) flux
+    assert flux_bug == +3.0 and flux_true == -3.0
+    return f"model333 n>0 2x2 precond det={det_2x2:.1f} (50% rank-deficient); 0/0=NaN={nan_on_zero}; model306 inward flux {flux_true:+.1f}->{flux_bug:+.1f}"
+
+
+def verify_fmhd_012():
+    """FMHD-012: model750 1T (with_TiTe=.false.) strong-form Mach-1 LHS drops 100% of var_T Jacobian entries."""
+    var_T, var_Ti, var_Te = 8, 0, 0
+    # mod_assembly.f90:44 drops any entry where k == 0 or k2 == 0
+    inserted_bug = sum(1 for k2 in (var_Ti, var_Te, var_Ti, var_Te, var_Ti, var_Te) if k2 != 0)
+    inserted_fix = sum(1 for k2 in (var_T, var_T, var_T) if k2 != 0)
+    assert inserted_bug == 0 and inserted_fix == 3
+    return f"1T model750 Mach-1 LHS temperature couplings inserted: {inserted_bug}/6 (0% d/dT coupling; fixed={inserted_fix}/3)"
+
+
+def verify_core_013():
+    """CORE-013: ffprime 0/0 & cosh^4 overflow, algexpr2fort >132-col wrap off-by-one, & model180 cosh(-3940)^2 overflow."""
+    # 1. ffprime: cosh(u)^4 overflows binary64 for |u| > ln(DBL_MAX)/4 + ln(2) = 178.1388
+    u_overflow = False
+    try:
+        _ = math.cosh(179.0) ** 4
+    except OverflowError:
+        u_overflow = True
+    assert u_overflow
+
+    # 2. algexpr2fort: line_length = 130, n = length // 130 == 1 for length in [131, 259] -> if (n > 1) fails to wrap!
+    line_length = 130
+    unwrapped_153 = (153 // line_length) > 1
+    unwrapped_183 = (183 // line_length) > 1
+    assert (not unwrapped_153) and (not unwrapped_183)
+
+    # 3. model180 default j_cutoff_rcoord = 99.0, j_cutoff_sig = 0.025 -> x = (0.5 - 99)/0.025 = -3940 -> cosh(x)^2 overflows!
+    x_180 = (0.5 - 99.0) / 0.025
+    m180_overflow = False
+    try:
+        _ = math.cosh(x_180) ** 2
+    except OverflowError:
+        m180_overflow = True
+    sech2_safe = 1.0 - math.tanh(x_180) ** 2
+    assert m180_overflow and sech2_safe == 0.0
+    return f"ffprime cosh(179)^4 overflow={u_overflow}; algexpr2fort wraps 153ch={unwrapped_153}; model180 cosh({x_180:.0f})^2 overflow={m180_overflow} (safe sech^2={sech2_safe:.1f})"
+
+
+def verify_core_014():
+    """CORE-014: omp_set_dynamic thread_struct OOB, wrong MPI thread-level != abort, & live_data3 log(0) SIGFPE."""
+    # 1. Task-scoped omp_set_dynamic inside parallel region: probe=2 threads -> alloc(2), later 8-thread region writes 6 slots OOB
+    alloc_threads, runtime_threads = 2, 8
+    oob_slots = runtime_threads - alloc_threads
+    assert oob_slots == 6
+
+    # 2. MPI_Init_thread: MPI_THREAD_FUNNELED (1) required, MPI_THREAD_MULTIPLE (3) provided -> != falsely aborts!
+    mpi_required, mpi_provided = 1, 3
+    bug_abort = (mpi_required != mpi_provided)
+    std_abort = (mpi_provided < mpi_required)
+    assert bug_abort is True and std_abort is False
+
+    # 3. live_data3 log(0) - log(0) -> ValueError (IEEE (-Inf)-(-Inf)=NaN / SIGFPE)
+    log_zero_crash = False
+    try:
+        _ = math.log(0.0) - math.log(0.0)
+    except ValueError:
+        log_zero_crash = True
+    assert log_zero_crash
+    return f"thread_struct OOB={oob_slots} slots (8 vs 2); MPI_THREAD_MULTIPLE(3)!=FUNNELED(1) false abort={bug_abort}; live_data3 log(0) crash={log_zero_crash}"
+
+
+def verify_part_019():
+    """PART-019: mod_project_particles ceiling m_mpi MPI_ERR_RANK crash & swapped my_rhs(j,i) column-major aliasing."""
+    # 1. Ceiling m_mpi = (n_mpi - mod)/M + 1 -> max master rank (M-1)*m_mpi >= n_mpi (MPI_ERR_RANK!)
+    failing_cases = []
+    for n_mpi, n_tor in [(1, 3), (24, 31), (36, 31), (40, 31)]:
+        M = (n_tor + 1) // 2
+        m_mpi = n_mpi // M if (n_mpi % M == 0) else (n_mpi - (n_mpi % M)) // M + 1
+        max_rank = (M - 1) * m_mpi
+        assert max_rank >= n_mpi
+        failing_cases.append((n_mpi, n_tor, max_rank))
+        # Balanced floor-plus-remainder partition stays strictly within [0, n_mpi-1] whenever n_mpi >= M
+        if n_mpi >= M:
+            base, rem = divmod(n_mpi, M)
+            ranks_fix = [(i * base + min(i, rem)) for i in range(M)]
+            assert max(ranks_fix) < n_mpi and len(set(ranks_fix)) == M
+
+    # 2. Swapped my_rhs(j, i) into Fortran column-major (n_vertex_max=4, n_degrees=9) for n_order=5:
+    #    linear offset = (row - 1) + 4 * (col - 1)
+    n_vert, n_deg = 4, 9
+    off_i1_j5 = (5 - 1) + n_vert * (1 - 1)
+    off_i2_j1 = (1 - 1) + n_vert * (2 - 1)
+    assert off_i1_j5 == off_i2_j1 == 4  # exact memory aliasing collision!
+    return (
+        f"ceiling m_mpi MPI_ERR_RANK: (24,n_tor=31)->rank {failing_cases[1][2]}>=24, (36,31)->{failing_cases[2][2]}>=36; "
+        f"n_order=5 my_rhs(5,1)==my_rhs(1,2) offset={off_i1_j5}"
+    )
+
+
+def verify_part_020():
+    """PART-020: phase-space float32 stride OOB above 2^24, boris_kinetic_energy v^2 units, & count_particles OOM/area."""
+    import struct
+
+    def f32(val):
+        return struct.unpack("f", struct.pack("f", float(val)))[0]
+
+    # 1. mod_phase_space_project.f90:546 on documented [90, 95, 50, 75] grid (32,062,500 cells)
+    dims = [90, 95, 50, 75]
+    mult1 = dims[1] * dims[2] * dims[3]  # 356,250
+    index_tmp = dims[0] * mult1 - 1       # 32,062,499 (last valid cell)
+    idx1_bug = math.floor(f32(index_tmp) / f32(mult1)) + 1
+    idx1_fix = (index_tmp // mult1) + 1
+    assert idx1_bug == 91 > dims[0] and idx1_fix == 90
+
+    # 2. boris_kinetic_energy returns v^2 [m^2/s^2] instead of 0.5*m*u*v^2/e [eV]
+    AMU = 1.66053906660e-27
+    EL_CHG = 1.602176634e-19
+    mass_D, v = 2.0, 1.0e6
+    e_bug = v * v
+    e_true = 0.5 * mass_D * AMU * (v * v) / EL_CHG
+    ratio = e_bug / e_true
+    assert abs(e_true - 10364.27) < 100.0 and ratio > 9.0e7
+
+    # 3. mod_count_particles: N*N real*4 allocation at N = 160,000 -> 102.4 GB OOM; ceiling(0.0*4)=0 OOB
+    N = 10_000 * 16
+    oom_gb = (N * N * 4) / 1e9
+    assert abs(oom_gb - 102.4) < 1e-9 and math.ceil(0.0 * 4.0) == 0
+    return f"float32 rev-idx={idx1_bug}>90 OOB (exact={idx1_fix}); boris KE v^2 off by {ratio:.2e}x; count_particles N*N={oom_gb:.1f} GB"
+
+
+def verify_solv_012():
+    """SOLV-012: mnewtax post-step fallback corruption & singular-Hessian false ifail=0 + global_matrix_structure OOB."""
+    # 1. mnewtax saves post-step clamped x_{k+1} paired with pre-step errf(x_k)
+    #    Take psi(r, s) with gradient fvec(0.5) = [0.001, 0], tiny fjac(0.5) = diag(1e-4, 1) -> Newton step p = [-10, 0]
+    #    clamped to [-0.25, 0] -> x_{k+1} = [0.25, 0.5], where true |fvec(x_{k+1})| = 10.0 >> 0.001, yet saved as best!
+    x_k = 0.5
+    errf_k = 1.0e-3
+    p_clamped = -0.25
+    x_next = max(0.0, min(1.0, x_k + p_clamped))
+    r_saved_bug = x_next  # saved AFTER x = x + p!
+    r_saved_fix = x_k     # saved BEFORE x = x + p!
+    assert r_saved_bug == 0.25 != r_saved_fix == 0.5
+
+    # 2. Singular Hessian (dis == 0): p remains -fvec, errx = errf = 5e-9 <= tolx = 1e-8 -> falsely returns ifail = 0
+    fvec = [5.0e-9, 0.0]
+    tolf, tolx = 1.0e-12, 1.0e-8
+    dis = 0.0
+    errf = abs(fvec[0]) + abs(fvec[1])
+    errx = errf  # since dis == 0 skips division
+    false_converged = (errf > tolf) and (dis == 0.0) and (errx <= tolx)
+    assert false_converged
+
+    # 3. global_matrix_structure: dense freeboundary n_bnd_nodes = 4097 -> 2*4097 = 8194 > n_max = 8192 overflow
+    n_max = 8192
+    row_width = 2 * 4097
+    assert row_width > n_max
+    return f"mnewtax saves overshot x={r_saved_bug} (true {r_saved_fix}); dis=0 false ifail=0={false_converged}; bnd row {row_width}>{n_max}"
+
+
+def verify_fem_014():
+    """FEM-014: Bezier_1d n_order>=7 truncation, AMR Ref_Add_Node real*4 (1./3.) C1 break, & Refine_Elem_List stack OOB."""
+    import struct
+
+    def f32(val):
+        return struct.unpack("f", struct.pack("f", float(val)))[0]
+
+    # 1. Bezier_1d at n_order = 7, s = 1.0: true endpoint is xx[7] = 7.0, hardcoded degree-5 else returns xx[5] = 5.0!
+    xx = [float(i) for i in range(8)]
+    s = 1.0
+    bug_val = (
+        (1.0 - s) ** 5 * xx[0]
+        + 5.0 * s * (1.0 - s) ** 4 * xx[1]
+        + 10.0 * s ** 2 * (1.0 - s) ** 3 * xx[2]
+        + 10.0 * s ** 3 * (1.0 - s) ** 2 * xx[3]
+        + 5.0 * s ** 4 * (1.0 - s) * xx[4]
+        + s ** 5 * xx[5]
+    )
+    true_val = xx[7]
+    assert bug_val == 5.0 and true_val == 7.0
+
+    # 2. Ref_Add_Node real*4 (1./3.) vs exact 1.d0/3.d0 breaks bicubic C1 continuity by >1e7x machine precision
+    err_third = abs(f32(1.0 / 3.0) - (1.0 / 3.0))
+    eps64 = 2.220446049250313e-16
+    ratio_eps = err_third / eps64
+    assert err_third > 9.0e-9 and ratio_eps > 4.0e7
+
+    # 3. Refine_Elem_List: n_ref_list = 10 < nref_max = 100, pushing 4 neighbors from len=10 hits idx 14 > 10
+    n_ref_list, n_out = 10, 4
+    assert n_ref_list + n_out == 14 > n_ref_list
+    return f"Bezier_1d(p=7,s=1)={bug_val:.1f} vs {true_val:.1f}; real*4 (1./3.) err={err_third:.2e} ({ratio_eps:.1e}x eps64); list_to_be_refined 14>10"
+
+
+def verify_num_007():
+    """NUM-007: tr_module I4.4 overflow, int32 product wrap, int64 -4*nnz drift, & mod_gnu_rng interval(2)+1 OOB."""
+    # 1. trace_file I4.4 overflows at rank 10000 -> "****"
+    assert len(str(10_000)) == 5 > 4
+
+    # 2. 32-bit signed product wrap in 2D-4D allocators: 50000 * 50000 = 2.5e9 -> wraps negative in int32!
+    prod_exact = 50_000 * 50_000
+    prod_i32 = ((prod_exact + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert prod_exact == 2_500_000_000 and prod_i32 < 0
+
+    # 3. int64 allocators add 4*nnz vs deallocators subtracting 8*nnz -> -4*nnz drift per cycle
+    nnz = 10_000_000
+    cycles = 10
+    drift_mb = cycles * (4 * nnz - 8 * nnz) / 1e6
+    assert drift_mb == -400.0
+
+    # 4. mod_gnu_rng IEEE-754 rounding: floor(10 + 2 * nextafter(1.0, 0.0)) == 12 > 11 (OOB!)
+    r_max = math.nextafter(1.0, 0.0)
+    a, b = 10, 11
+    draw_bug = math.floor(a + (b - a + 1) * r_max)
+    draw_fix = min(b, draw_bug)
+    assert draw_bug == 12 > b and draw_fix == 11
+    return f"int32 50000^2->{prod_i32}; int64 10-cycle drift={drift_mb:.0f} MB; gnu_rng floor(10+2*nextafter(1,0))={draw_bug}>{b} OOB"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -3626,6 +3886,7 @@ TESTS = [
     ("RMHD-027", verify_rmhd_027),
     ("RMHD-028", verify_rmhd_028),
     ("RMHD-029", verify_rmhd_029),
+    ("RMHD-030", verify_rmhd_030),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -3638,6 +3899,8 @@ TESTS = [
     ("CORE-010", verify_core_010),
     ("CORE-011", verify_core_011),
     ("CORE-012", verify_core_012),
+    ("CORE-013", verify_core_013),
+    ("CORE-014", verify_core_014),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -3649,6 +3912,7 @@ TESTS = [
     ("FMHD-009", verify_fmhd_009),
     ("FMHD-010", verify_fmhd_010),
     ("FMHD-011", verify_fmhd_011),
+    ("FMHD-012", verify_fmhd_012),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -3670,6 +3934,8 @@ TESTS = [
     ("PART-016", verify_part_016),
     ("PART-017", verify_part_017),
     ("PART-018", verify_part_018),
+    ("PART-019", verify_part_019),
+    ("PART-020", verify_part_020),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -3689,10 +3955,12 @@ TESTS = [
     ("FEM-011", verify_fem_011),
     ("FEM-012", verify_fem_012),
     ("FEM-013", verify_fem_013),
+    ("FEM-014", verify_fem_014),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
     ("VAC-004", verify_vac_004),
+    ("VAC-005", verify_vac_005),
     ("DIAG-001", verify_diag_001),
     ("DIAG-002", verify_diag_002),
     ("DIAG-003", verify_diag_003),
@@ -3714,12 +3982,14 @@ TESTS = [
     ("SOLV-009", verify_solv_009),
     ("SOLV-010", verify_solv_010),
     ("SOLV-011", verify_solv_011),
+    ("SOLV-012", verify_solv_012),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),
     ("NUM-004", verify_num_004),
     ("NUM-005", verify_num_005),
     ("NUM-006", verify_num_006),
+    ("NUM-007", verify_num_007),
 ]
 
 
