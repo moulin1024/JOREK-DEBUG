@@ -16,3 +16,6 @@ __pycache__/
 *.tmp
 *.log
 *.out
+
+# Generated static GitHub Pages portal
+_site/

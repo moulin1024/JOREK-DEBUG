@@ -2,6 +2,7 @@
 
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
+- **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
 - **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **51** tracked bug records (**44** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
 - **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**49/49 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
@@ -19,10 +20,17 @@ JOREK-DEBUG/
 ├── .gitignore                                 # Ignore Python caches & editor temporary files
 ├── .github/workflows/
 │   ├── verify.yml                             # GitHub Actions CI running check_docs.py
+│   ├── pages.yml                              # Auto-build & deploy interactive portal to GitHub Pages
 │   └── watch-jorek.yml                        # Scheduled weekly JOREK upstream drift watcher -> GitHub Issue
+├── site_src/                                  # Static frontend for the GitHub Pages interactive portal
+│   ├── index.html
+│   └── assets/
+│       ├── app.css
+│       └── app.js
 ├── templates/
 │   └── BUG_REPORT_TEMPLATE.md                 # Standard template for adding new bug reports
 ├── scripts/
+│   ├── build_site.py                          # Stdlib static site builder emitting _site/ + data/portal.json
 │   ├── check_docs.py                          # Repo integrity checker (manifest, index, links & math suite)
 │   ├── sync_jorek.py                          # Hunk-level JOREK diff & line-drift classifier
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
@@ -246,6 +254,14 @@ python3 verification/verify_all_derivations.py
 ```
 
 Expected exit code: `0` (`49/49 passed, 0 failed`).
+
+### Local Preview of the GitHub Pages Portal
+
+```bash
+python3 scripts/build_site.py --out _site
+python3 -m http.server -d _site 8000
+```
+Then open `http://localhost:8000` in your browser.
 
 ---
 

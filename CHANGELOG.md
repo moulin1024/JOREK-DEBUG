@@ -2,6 +2,15 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.6.0] - 2026-12-17 — Interactive GitHub Pages Bug Portal
+
+- **Static Site Builder (`scripts/build_site.py` + `site_src/`):**
+  - Pure Python stdlib generator compiling `jorek_baseline.json`, `README.md`, `CHANGELOG.md`, all **51** bug documents, all **3** companion reports, and live `verification/verify_all_derivations.py` proof outputs into `_site/data/portal.json`.
+  - Interactive client-side Bug Explorer with clickable KPI cards, category pills, multi-facet filters (Severity, Status, Tier, JOREK Model/Subsystem), full-text search, sortable columns, CSV export, and `/` / `⌘K` quick command palette.
+  - Full Bug Reader view with collapsible sidebar, prev/next navigation, math-protected Markdown + KaTeX rendering, Highlight.js Fortran/diff/Python/C++ syntax highlighting with 1-click copy buttons, sticky right-hand TOC, light/dark mode toggle, and dedicated Verification Ledger, Audit Reports, and Changelog views.
+- **Automated Deployment (`.github/workflows/pages.yml`):**
+  - Runs `scripts/check_docs.py`, builds `_site/`, and auto-deploys to `https://moulin1024.github.io/JOREK-DEBUG/` on every push to `main`.
+
 ## [0.5.0] - 2026-12-17 — Adversarial Cross-Check & Accuracy Hardening Across All 51 Bug Records
 
 - **Round 1 Adversarial Reconciliation (all 30 docs verified against `e0b2b812d`):**

@@ -1,0 +1,614 @@
+#!/usr/bin/env python3
+"""
+Static site generator for the JOREK-DEBUG Interactive Bug Portal (GitHub Pages).
+
+Reads jorek_baseline.json, README.md, CHANGELOG.md, all 51 tracked bug documents,
+companion reports under reports/, and runs verification/verify_all_derivations.py
+to emit a self-contained static site into _site/ (Python stdlib only).
+
+Usage:
+    python3 scripts/build_site.py [--out _site]
+"""
+
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+CATEGORY_META = [
+    (
+        "rmhd_core",
+        "Core Reduced-MHD PDE & BCs",
+        "Reduced-MHD",
+        "Core tokamak reduced-MHD PDE RHS, open boundaries, neutral/impurity coupling, and Jacobians.",
+    ),
+    (
+        "core_physics",
+        "Shared Core Physics & Equilibrium",
+        "Core Physics",
+        "Shared ADAS radiation, Sauter bootstrap current, D atomic data, Grad–Shafranov equilibrium, Vloop, and resistivity.",
+    ),
+    (
+        "full_mhd",
+        "Full-MHD Tokamak Models",
+        "Full-MHD",
+        "Full-MHD tokamak models (model710, model711, model712, model750): hyper-resistivity, ionization, tau_IC, viscosity, VMS.",
+    ),
+    (
+        "stellarator",
+        "Stellarator JOREK3D",
+        "Stellarator",
+        "3D stellarator models (model180, model183), semi-analytical code generator, and vacuum-field mod_chi.",
+    ),
+    (
+        "particles_and_rng",
+        "Kinetic Particles & RNG",
+        "Particles & RNG",
+        "PCG32 jump-ahead, VHS/Homma/Takizuka–Abe collisions, Eckstein sputtering, kinetic↔GC conversions, and MHD feedback.",
+    ),
+    (
+        "sources_and_injection",
+        "Gas & Pellet Injection Sources",
+        "Injection",
+        "Massive gas injection (ASDEX DMV), shattered pellet injection (SPI) rotation, and pellet sources.",
+    ),
+    (
+        "fem_vacuum_and_diagnostics",
+        "FEM, Vacuum / STARWALL & Diagnostics",
+        "FEM / Vacuum",
+        "3D FEM interpolation derivatives, STARWALL/CARIDDI resistive-wall & PF coils, and postprocessing diagnostics.",
+    ),
+    (
+        "solvers_and_timestepping",
+        "Solvers & Time-Stepping",
+        "Solvers & Gears",
+        "Inexact Newton solver, STRUMPACK & PaStiX 6 sparse matrix interfaces, and Gears (BDF2) restarts.",
+    ),
+    (
+        "tools_and_numerics",
+        "Tools, Grid & Numerical Utilities",
+        "Tools & Numerics",
+        "Quicksort, SOFT bilinear interpolation, EQDSK Taylor derivatives, and my_fft precision/bounds.",
+    ),
+    (
+        "fixed",
+        "Fixed & Archived (Upstream Merged)",
+        "Fixed",
+        "Bugs whose fixes have been merged into iterorganization/JOREK upstream/develop.",
+    ),
+]
+
+SEVERITY_ORDER = {
+    "critical": (0, "Critical"),
+    "high": (1, "High"),
+    "medium-high": (2, "Med–High"),
+    "medium": (3, "Medium"),
+    "low-medium": (4, "Low–Med"),
+    "low": (5, "Low"),
+}
+
+STATUS_LABELS = {
+    "open": "Open",
+    "fixed_in_pr": "Open PR",
+    "branched": "Branched",
+    "fixed_in_develop": "Fixed (Merged)",
+    "needs_reverify": "Needs Reverify",
+    "wontfix": "Won't Fix",
+}
+
+REPORT_SPECS = [
+    (
+        "deep_bug_audit_report",
+        "Deep Bug Audit Report",
+        "Broad repository-wide scan and initial triage across JOREK physics, particle, vacuum, and utility modules.",
+        "reports/deep_bug_audit_report.md",
+    ),
+    (
+        "publication_impact_report",
+        "Publication Impact Assessment",
+        "Mapping of confirmed physical and numerical bugs to published tokamak and stellarator simulation workflows.",
+        "reports/publication_impact_report.md",
+    ),
+    (
+        "math_refactoring_report",
+        "Math Wheel-Reinvention Refactoring Report",
+        "Physics-agnostic numerical utilities reimplementing standard Fortran intrinsics or linked libraries.",
+        "reports/math_refactoring_report.md",
+    ),
+]
+
+
+def strip_md_inline(text):
+    """Strip light markdown emphasis/code/links for clean plain-text indexing."""
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    s = re.sub(r"[`*_~]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def split_md_table_row(line):
+    """Split a Markdown table row on unescaped '|' outside backticks and $...$ math."""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells = []
+    buf = []
+    in_code = False
+    in_math = False
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "\\" and i + 1 < n and s[i + 1] == "|":
+            buf.append("|")
+            i += 2
+            continue
+        if ch == "`":
+            in_code = not in_code
+            buf.append(ch)
+        elif ch == "$" and not in_code:
+            in_math = not in_math
+            buf.append(ch)
+        elif ch == "|" and not in_code and not in_math:
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    cells.append("".join(buf).strip())
+    return cells
+
+
+def parse_bug_markdown(filepath):
+    """Parse H1 title, top metadata table, and body markdown from a bug doc."""
+    with open(filepath, "r", encoding="utf-8") as fh:
+        raw = fh.read()
+
+    lines = raw.splitlines()
+    title_raw = ""
+    if lines and lines[0].startswith("# "):
+        title_raw = lines[0][2:].strip()
+        # Strip strikethrough on archived docs
+        title_raw = re.sub(r"^~~(.*)~~$", r"\1", title_raw).strip()
+
+    # Locate first horizontal rule after the metadata table
+    sep_idx = -1
+    for idx, line in enumerate(lines[:35]):
+        if line.strip() == "---":
+            sep_idx = idx
+            break
+
+    meta_rows = []
+    meta_map = {}
+    if sep_idx > 0:
+        for line in lines[1:sep_idx]:
+            s = line.strip()
+            if not s.startswith("|") or s.startswith("|---") or s.startswith("| Field"):
+                continue
+            parts = split_md_table_row(s)
+            if len(parts) >= 2:
+                key_clean = strip_md_inline(parts[0])
+                val_raw = " | ".join(parts[1:]).strip()
+                meta_rows.append({"key": key_clean, "value_md": val_raw})
+                meta_map[key_clean.lower()] = val_raw
+        body_md = "\n".join(lines[sep_idx + 1 :]).lstrip("\n")
+    else:
+        body_md = "\n".join(lines[1:]).lstrip("\n")
+
+    # Strip leading "BUG-ID: " prefix from display title if present
+    short_title = re.sub(r"^[A-Z]+-(?:\d+|TIER\d+)\s*:\s*", "", title_raw).strip()
+    return {
+        "title_raw": title_raw,
+        "title": short_title or title_raw,
+        "meta_rows": meta_rows,
+        "meta_map": meta_map,
+        "body_md": body_md,
+    }
+
+
+def parse_readme(readme_path):
+    """Extract Master Bug Registry rows and the Core Reduced-MHD Verification Ledger."""
+    with open(readme_path, "r", encoding="utf-8") as fh:
+        text = fh.read()
+
+    registry = {}
+    id_re = re.compile(r"^(?:\*\*`([^`]+)`\*\*|~~`([^`]+)`~~)$")
+    for line in text.splitlines():
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        cols = split_md_table_row(s)
+        if len(cols) < 8:
+            continue
+        m = id_re.match(cols[0])
+        if not m:
+            continue
+        bug_id = m.group(1) or m.group(2)
+        # Columns: 0:Bug ID | 1:Document | 2:Severity | 3:Status | 4:Affected | 5:Key Trigger | 6:Provenance | 7:Quantitative Impact
+        registry[bug_id] = {
+            "severity_md": cols[2].strip("~"),
+            "status_md": cols[3],
+            "affected_md": cols[4].strip("~"),
+            "trigger_md": cols[5].strip("~"),
+            "provenance_md": cols[6].strip("~"),
+            "impact_md": cols[7].strip("~"),
+        }
+
+    # Extract Core Reduced-MHD Verification Ledger section
+    ledger_md = ""
+    lm = re.search(
+        r"(## Core Reduced-MHD Verification Ledger.*?)(?=\n---\n|\n## Running the Automated Checks)",
+        text,
+        flags=re.S,
+    )
+    if lm:
+        ledger_md = lm.group(1).strip()
+
+    return registry, ledger_md
+
+
+def run_math_verification(repo_root):
+    """Execute verification/verify_all_derivations.py and capture per-bug proof results."""
+    script = os.path.join(repo_root, "verification", "verify_all_derivations.py")
+    proc = subprocess.run(
+        [sys.executable, script],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"verify_all_derivations.py failed (exit {proc.returncode}):\n"
+            f"{proc.stdout}\n{proc.stderr}"
+        )
+
+    results = {}
+    summary = ""
+    line_re = re.compile(r"^\[(PASS|FAIL)\]\s+(\S+)\s+\|\s+(.*)$")
+    for line in proc.stdout.splitlines():
+        m = line_re.match(line.strip())
+        if m:
+            results[m.group(2)] = {
+                "passed": m.group(1) == "PASS",
+                "detail": m.group(3).strip(),
+            }
+        elif line.startswith("Summary:"):
+            summary = line.replace("Summary:", "").strip()
+
+    return results, summary
+
+
+def infer_model_tags(bug_id, category, affected_text, trigger_text):
+    """Derive clean, accurate JOREK model/subsystem filter tags."""
+    # Remove explicit "clean in ..." parentheticals so clean models aren't mis-tagged
+    clean_aff = re.sub(r"\([^)]*clean[^)]*\)", "", affected_text, flags=re.I)
+    clean_aff = re.sub(r"\([^)]*unaffected[^)]*\)", "", clean_aff, flags=re.I)
+    low = clean_aff.lower()
+    trig_low = trigger_text.lower()
+    tags = []
+
+    def add(tag):
+        if tag not in tags:
+            tags.append(tag)
+
+    all_rmhd = "all rmhd" in low
+    all_models = "all models" in low or "all jorek models" in low
+    all_tok = "all tokamak" in low or "tokamak models" in low
+    all_imp = "all impurity" in low
+    all_neut = "all neutral" in low
+    all_fmhd = "all full-mhd" in low or "model710–750" in low or "model710-750" in low
+
+    if any(k in low for k in ("model600", "600")) or all_rmhd or all_models or all_tok or all_imp or all_neut:
+        add("model600")
+    if any(k in low for k in ("model500", "500")) or all_rmhd or all_models or all_tok or all_imp or all_neut:
+        add("model500")
+    if any(k in low for k in ("model303", "303")) or all_rmhd or all_models or all_tok:
+        add("model303")
+    if (any(k in low for k in ("model750", "750")) or all_models or all_tok or all_imp or all_neut or all_fmhd) and bug_id != "RMHD-006":
+        add("model750")
+    if any(k in low for k in ("model712", "712")) or all_models or all_fmhd:
+        add("model712")
+    if any(k in low for k in ("model710", "model711", "710", "711")) or all_fmhd:
+        add("model710 / 711")
+    if any(k in low for k in ("model180", "180", "stellarator_model")) or "all jorek models" in low:
+        add("model180")
+    if any(k in low for k in ("model183", "183", "stellarator_model")) or "all jorek models" in low:
+        add("model183")
+
+    if category == "particles_and_rng":
+        add("Particles & RNG")
+    if category == "sources_and_injection":
+        add("Injection (MGI / SPI)")
+    if bug_id.startswith("VAC-") or "starwall" in low or "freeboundary" in trig_low:
+        add("Vacuum / STARWALL")
+    if category == "solvers_and_timestepping" or "gears" in trig_low:
+        add("Solvers & Gears")
+    if bug_id.startswith(("FEM-", "DIAG-", "NUM-")) or category in ("tools_and_numerics", "fixed"):
+        add("FEM / Diagnostics / Tools")
+
+    if not tags:
+        add("Shared Core")
+    return tags
+
+
+def extract_source_paths(affected_files_md):
+    """Extract clean JOREK repository file paths referenced in Affected File(s)."""
+    paths = []
+    for m in re.finditer(
+        r"github\.com/(?:iterorganization|moulin1024)/JOREK/blob/[0-9a-f]+/([^#)\s]+)",
+        affected_files_md,
+    ):
+        p = m.group(1)
+        if p not in paths:
+            paths.append(p)
+    return paths
+
+
+def build_site(repo_root, out_dir):
+    baseline_path = os.path.join(repo_root, "jorek_baseline.json")
+    manifest = json.load(open(baseline_path, "r", encoding="utf-8"))
+
+    registry_rows, ledger_md = parse_readme(os.path.join(repo_root, "README.md"))
+    math_results, math_summary = run_math_verification(repo_root)
+
+    with open(os.path.join(repo_root, "CHANGELOG.md"), "r", encoding="utf-8") as fh:
+        changelog_md = fh.read()
+
+    cat_lookup = {c[0]: c for c in CATEGORY_META}
+    cat_counts = {c[0]: 0 for c in CATEGORY_META}
+    status_counts = {}
+    severity_counts = {}
+    tier_counts = {1: 0, 2: 0, 3: 0}
+    model_counts = {}
+
+    bugs_data = []
+    doc_to_bug_id = {}
+
+    for bug_id, info in manifest["bugs"].items():
+        doc_rel = info["doc"]
+        doc_to_bug_id[doc_rel] = bug_id
+        doc_to_bug_id[os.path.basename(doc_rel)] = bug_id
+
+    for bug_id, info in manifest["bugs"].items():
+        doc_rel = info["doc"]
+        cat_id = doc_rel.split("/")[0]
+        cat_info = cat_lookup.get(cat_id, (cat_id, cat_id, cat_id, ""))
+        parsed = parse_bug_markdown(os.path.join(repo_root, doc_rel))
+        reg = registry_rows.get(bug_id, {})
+
+        sev = info["severity"]
+        sev_rank, sev_label = SEVERITY_ORDER.get(sev, (9, sev.title()))
+        status = info["status"]
+        status_label = STATUS_LABELS.get(status, status)
+        tier = int(info.get("tier", 1))
+
+        cat_counts[cat_id] = cat_counts.get(cat_id, 0) + 1
+        status_counts[status] = status_counts.get(status, 0) + 1
+        severity_counts[sev] = severity_counts.get(sev, 0) + 1
+        tier_counts[tier] = tier_counts.get(tier, 0) + 1
+
+        meta_map = parsed["meta_map"]
+        affected_models_md = (
+            meta_map.get("affected models")
+            or meta_map.get("affected subsystem")
+            or reg.get("affected_md", "")
+        )
+        affected_files_md = meta_map.get("affected file(s)", "")
+        trigger_md = meta_map.get("trigger conditions", reg.get("trigger_md", ""))
+        provenance_md = meta_map.get("git provenance", reg.get("provenance_md", ""))
+        severity_detail_md = meta_map.get("severity", reg.get("severity_md", sev_label))
+
+        affected_plain = strip_md_inline(
+            affected_models_md + " " + reg.get("affected_md", "")
+        )
+        trigger_plain = strip_md_inline(trigger_md + " " + reg.get("trigger_md", ""))
+        model_tags = infer_model_tags(bug_id, cat_id, affected_plain, trigger_plain)
+        for t in model_tags:
+            model_counts[t] = model_counts.get(t, 0) + 1
+
+        src_paths = extract_source_paths(affected_files_md)
+        ver = math_results.get(bug_id)
+
+        bugs_data.append(
+            {
+                "id": bug_id,
+                "title": parsed["title"],
+                "title_raw": parsed["title_raw"],
+                "doc": doc_rel,
+                "github_doc_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{doc_rel}",
+                "category": cat_id,
+                "category_label": cat_info[1],
+                "category_short": cat_info[2],
+                "status": status,
+                "status_label": status_label,
+                "severity": sev,
+                "severity_rank": sev_rank,
+                "severity_label": sev_label,
+                "severity_detail_md": severity_detail_md,
+                "tier": tier,
+                "verified_sha": info.get("verified_sha", manifest["baseline_sha"]),
+                "branch": info.get("branch"),
+                "pr": info.get("pr"),
+                "fix_sha": info.get("fix_sha"),
+                "merge_sha": info.get("merge_sha"),
+                "affected_md": reg.get("affected_md") or affected_models_md,
+                "affected_files_md": affected_files_md,
+                "source_paths": src_paths,
+                "trigger_md": reg.get("trigger_md") or trigger_md,
+                "trigger_full_md": trigger_md,
+                "provenance_md": reg.get("provenance_md") or provenance_md,
+                "provenance_full_md": provenance_md,
+                "impact_md": reg.get("impact_md", ""),
+                "model_tags": model_tags,
+                "meta_rows": parsed["meta_rows"],
+                "body_md": parsed["body_md"],
+                "verification": ver,
+            }
+        )
+
+    categories_out = [
+        {
+            "id": cid,
+            "label": label,
+            "short": short,
+            "description": desc,
+            "count": cat_counts.get(cid, 0),
+        }
+        for cid, label, short, desc in CATEGORY_META
+        if cat_counts.get(cid, 0) > 0
+    ]
+
+    model_order = [
+        "model600",
+        "model500",
+        "model303",
+        "model750",
+        "model712",
+        "model710 / 711",
+        "model180",
+        "model183",
+        "Particles & RNG",
+        "Vacuum / STARWALL",
+        "Solvers & Gears",
+        "Injection (MGI / SPI)",
+        "FEM / Diagnostics / Tools",
+        "Shared Core",
+    ]
+    models_out = [
+        {"name": m, "count": model_counts[m]}
+        for m in model_order
+        if m in model_counts
+    ]
+
+    reports_out = []
+    for slug, title, desc, rel_path in REPORT_SPECS:
+        abs_path = os.path.join(repo_root, rel_path)
+        if os.path.exists(abs_path):
+            with open(abs_path, "r", encoding="utf-8") as fh:
+                md_body = fh.read()
+            reports_out.append(
+                {
+                    "slug": slug,
+                    "title": title,
+                    "description": desc,
+                    "doc": rel_path,
+                    "github_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{rel_path}",
+                    "body_md": md_body,
+                }
+            )
+
+    math_table = [
+        {"id": bid, "passed": res["passed"], "detail": res["detail"]}
+        for bid, res in math_results.items()
+    ]
+
+    portal_payload = {
+        "meta": {
+            "repo_url": "https://github.com/moulin1024/JOREK-DEBUG",
+            "pages_url": "https://moulin1024.github.io/JOREK-DEBUG/",
+            "jorek_upstream_repo": manifest["jorek_upstream_repo"],
+            "jorek_branch": manifest["jorek_branch"],
+            "baseline_sha": manifest["baseline_sha"],
+            "baseline_short": manifest["baseline_sha"][:9],
+            "baseline_date": manifest["baseline_date"],
+            "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime(
+                "%Y-%m-%d %H:%M UTC"
+            ),
+            "total_bugs": len(bugs_data),
+            "math_summary": math_summary,
+            "math_passed": sum(1 for r in math_results.values() if r["passed"]),
+            "math_total": len(math_results),
+            "status_counts": status_counts,
+            "severity_counts": severity_counts,
+            "tier_counts": {str(k): v for k, v in tier_counts.items()},
+        },
+        "categories": categories_out,
+        "models": models_out,
+        "doc_to_bug_id": doc_to_bug_id,
+        "bugs": bugs_data,
+        "ledger_md": ledger_md,
+        "math_checks": math_table,
+        "reports": reports_out,
+        "changelog_md": changelog_md,
+    }
+
+    # Rebuild output directory cleanly
+    if os.path.exists(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
+
+    # Copy static frontend assets from site_src/
+    src_dir = os.path.join(repo_root, "site_src")
+    if not os.path.isdir(src_dir):
+        raise RuntimeError(f"Missing static frontend source directory: {src_dir}")
+    for entry in os.listdir(src_dir):
+        src_path = os.path.join(src_dir, entry)
+        dst_path = os.path.join(out_dir, entry)
+        if os.path.isdir(src_path):
+            shutil.copytree(src_path, dst_path)
+        else:
+            shutil.copy2(src_path, dst_path)
+
+    # Write portal JSON payload
+    json_path = os.path.join(out_dir, "data", "portal.json")
+    with open(json_path, "w", encoding="utf-8") as fh:
+        json.dump(portal_payload, fh, ensure_ascii=False, separators=(",", ":"))
+
+    # Emit .nojekyll to bypass GitHub Pages Jekyll processing
+    with open(os.path.join(out_dir, ".nojekyll"), "w", encoding="utf-8") as fh:
+        fh.write("")
+
+    # Emit clean 404 fallback that preserves bookmarkability
+    not_found_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirecting — JOREK-DEBUG Bug Portal</title>
+  <meta http-equiv="refresh" content="0; url=./">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0d1117; color: #e6edf3; }
+    a { color: #58a6ff; }
+  </style>
+</head>
+<body>
+  <p>Redirecting to <a href="./">JOREK-DEBUG Bug Portal</a>…</p>
+</body>
+</html>
+"""
+    with open(os.path.join(out_dir, "404.html"), "w", encoding="utf-8") as fh:
+        fh.write(not_found_html)
+
+    size_kb = os.path.getsize(json_path) / 1024.0
+    print(
+        f"Built JOREK-DEBUG portal into {out_dir}: "
+        f"{len(bugs_data)} bugs, {len(categories_out)} categories, "
+        f"{len(reports_out)} reports, {len(math_table)} math proofs "
+        f"(portal.json: {size_kb:.1f} KiB)."
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build the JOREK-DEBUG GitHub Pages portal.")
+    parser.add_argument(
+        "--out",
+        default="_site",
+        help="Output directory for the generated static site (default: _site).",
+    )
+    args = parser.parse_args()
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    out_dir = (
+        args.out
+        if os.path.isabs(args.out)
+        else os.path.join(repo_root, args.out)
+    )
+    build_site(repo_root, out_dir)
+
+
+if __name__ == "__main__":
+    main()
