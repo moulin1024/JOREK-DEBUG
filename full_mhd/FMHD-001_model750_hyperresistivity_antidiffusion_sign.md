@@ -52,4 +52,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_001`).
 
 ## 5. Fix Proposal
 
-Change `+` to `-` at [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1758) (`L1758, L1772, L1786` in RHS and `L2833, L2908, L2985` in Jacobians; note that in JOREK's `ELM = M - theta*tstep*J`, check sign convention in `model712` `L2334/2402/2470`: `-` in `Qvec_p` corresponds to `+` in `ELM`, so verify `Qjac` sign carefully against `model712`!).
+Change `+` to `-` in **both** `Qvec_p` ([L1758](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1758), `L1772`, `L1786`) and `Qjac_p` (`L2833`, `L2908`, `L2985`) — matching `model712` (`L1438/1452/1466` and `L2271/2335/2401`), since `ELM = (1+zeta)*Pjac - tstep*theta*Qjac_p` (`L4484`) automatically negates `Qjac_p` into a positive-definite damping matrix.

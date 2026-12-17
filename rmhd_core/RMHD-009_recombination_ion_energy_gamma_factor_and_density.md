@@ -6,10 +6,10 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 2 (33% Wrong Recombination Cooling / Artificial Heating in 1T; Wrong Impurity Scaling in 1T & 2T)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`, `var_Ti`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians in `amat(var_Ti, ...)` and `amat(var_T, ...)`) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians [L4124](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4124), [L4249](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4249) and `amat(var_Ti, ...)`) |
 | **Affected Models** | `model600` (`model500` omits recombination ion thermal sink altogether) |
 | **Trigger Conditions** | `with_neutrals = .true.` in cold recombining plasmas ($T_e \lesssim 5\,\text{eV}$); `r0_corr**2` bug also requires `with_impurities = .true.` |
-| **Git Provenance** | `85808c935c` (2025-11-12, `var_T` L2051) and `203ca153ae` (2026-02-06, `var_Ti` L1862) |
+| **Git Provenance** | `(GAMMA-1.)` first appeared in `3f5c01a63` (2025-04-28), was removed in `aea0c82f1`, and **deliberately restored** in `85808c935c` (2025-11-12, *"revert var_T,23 change"*) — check with the author for regression-test/intent context before changing; `var_Ti` `L1862` added in `203ca153ae` (2026-02-06). |
 
 ---
 
@@ -44,12 +44,9 @@ When a plasma ion with mean thermal energy $\frac{1}{\gamma-1} k_B T_i$ ($\frac{
   $$n_i \frac{\partial T_i}{\partial t} = -1.0\cdot T_i R_{\text{rec}} - T_i(-R_{\text{rec}}) = 0.$$
   Removing ions at the mean temperature $T_i$ leaves the temperature of the remaining ions unchanged!
 
-### 2.2 Spurious Heating in 1T Mode (`L2051`)
-In 1T mode, $T_i = \frac{1}{2} T_0$, so the exact term in $\partial_t(\rho T_0)$ is $-1.0\cdot \frac{1}{2} T_0 R_{\text{rec}}$.
-Because `L2051` has an extra `(GAMMA - 1.) = 2/3` factor, it subtracts only $-\frac{2}{3}\cdot\frac{1}{2} T_0 R_{\text{rec}} = -\frac{1}{3} T_0 R_{\text{rec}}$.
-Expanding $\partial_t(\rho T_0) = \rho\partial_t T_0 + T_0 \partial_t \rho$ (ignoring electron capture radiation):
-$$\rho\frac{\partial T_0}{\partial t} = -\frac{1}{3} T_0 R_{\text{rec}} + \frac{1}{2} T_0 R_{\text{rec}} \;\; (\text{from ion part of } T_0\partial_t\rho) = +\mathbf{\frac{1}{6} T_0 R_{\text{rec}}} = +\mathbf{\frac{1}{3} T_i R_{\text{rec}}} > 0!$$
-Every recombined ion leaves $\frac{1}{3} T_i$ of spurious heat behind in the remaining plasma!
+### 2.2 Spurious Heating Residual in 1T Mode (`L2051`)
+In 1T mode, $T_i = \frac{1}{2} T_0$, so the exact ion thermal-loss term in $\partial_t(\rho T_0)$ is $-1.0\cdot \frac{1}{2} T_0 R_{\text{rec}}$.
+Because `L2051` has an extra `(GAMMA - 1.) = 2/3` factor, it subtracts only $-\frac{2}{3}\cdot\frac{1}{2} T_0 R_{\text{rec}} = -\frac{1}{3} T_0 R_{\text{rec}}$ — **33% less ion recombination cooling** than exact (`+1/6 * T0 * R_rec = +1/3 * Ti * R_rec` relative to the exact ion loss term). Note that even after fixing the ion term, total 1T $T_0$ (and 2T $T_e$) still rises under zero-radiation recombination because electron thermal energy loss is carried separately by `LradDcont`.
 
 ### 2.3 Wrong Density Factor with Impurities (Both `L1862` and `L2051`)
 Both `L1862` and `L2051` use `r0_corr * r0_corr` instead of `n_e * n_D = (r0_corr + alpha_e * rimp0_corr) * (r0_corr - rimp0_corr)`. In an impurity-dominated plasmoid where $n_D = r_0 - r_{\text{imp}} \to 0$ (no Deuterium ions left to recombine!), `L1669` correctly has $R_{\text{rec}} = 0$, yet `L1862`/`L2051` continue draining ion thermal energy at rate $r_0^2 T_i S_{\text{rec}} > 0$!
@@ -71,7 +68,7 @@ Both `L1862` and `L2051` use `r0_corr * r0_corr` instead of `n_e * n_D = (r0_cor
 
 ## 5. Fix Proposal
 
-Remove the spurious `(GAMMA-1.)` factor from `L2051` and replace `r0_corr * r0_corr` with `(r0_corr + alpha_e*rimp0_corr) * (r0_corr - rimp0_corr)` in both `L1862` and `L2051` (plus their matching Jacobian entries in `amat(var_Ti, ...)` and `amat(var_T, ...)`):
+Remove the spurious `(GAMMA-1.)` factor from `L2051` (and Jacobian lines [L4124](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4124), [L4249](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4249), after confirming with the author of `85808c935c`) and replace `r0_corr * r0_corr` with `(r0_corr + alpha_e*rimp0_corr) * (r0_corr - rimp0_corr)` in both `L1862` and `L2051` (plus their matching Jacobian entries in `amat(var_Ti, ...)` and `amat(var_T, ...)`):
 
 ```diff
 --- a/models/model600/mod_elt_matrix_fft.f90

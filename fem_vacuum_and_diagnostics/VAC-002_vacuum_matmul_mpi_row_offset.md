@@ -4,11 +4,11 @@
 |---|---|
 | **Bug ID** | `VAC-002` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/vacuum-matmul-row-offset`, [`0c40b14c9`](https://github.com/moulin1024/JOREK/commit/0c40b14c945f764e3f4ac41d632b7ceb815a20e1)); still open in `upstream/develop` (`e0b2b812d`) |
-| **Severity** | **Critical — Tier 1 (Out-of-Bounds Memory Write & Corrupted Vacuum Response Matrices on $>1$ MPI Rank)** |
+| **Severity** | **Low — Latent Code Defect (Wrong Row-Offset Expression, But All Current Callers Have $M = N$)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Matrix Assembly (`vacuum/vacuum_response.f90`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1022-L1030) (cf. correct `my_id*mat1%step` at [L1068](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1068)) |
-| **Affected Models** | All free-boundary (`freeboundary = .true.`) JOREK models |
-| **Trigger Conditions** | Multi-MPI (`ntasks > 1`) call to `matrix_multiplication` in the `(mat1 distributed row-wise) × (mat2 distributed col-wise) → (non-distributed result)` branch whenever `mat1%dim(1) /= mat2%dim(2)` |
+| **Affected Models** | Latent in `vacuum_response.f90` (no current production call path triggers it) |
+| **Trigger Conditions** | **Latent in-tree:** Multi-MPI (`ntasks > 1`) call to the `(distributed × distributed → non-distributed)` branch with `mat1%dim(1) /= mat2%dim(2)`. Both current callers (`L2965`, `L2977`) multiply `sr%a_ey` (`nd_bez × n_w`) by `(n_w × n_dof_starwall)` with `n_dof_starwall == sr%nd_bez` (`L1151`), so `M = N` and `mat1%step == mat2%step` today |
 | **Git Provenance** | `b81bfc10b3` (2017-11-28, Serhiy Mochalskyy) |
 
 ---
@@ -54,7 +54,8 @@ Two failure modes occur whenever $M \neq N$ ($s_1 \neq s_2$) and $P > 1$:
 
 ## 4. Impact Analysis
 
-- Affects any multi-MPI free-boundary STARWALL / CARIDDI simulation invoking this branch of `matrix_multiplication` on non-square response matrices (e.g., coupling boundary modes $M$ to wall/coil DOFs $N$ where $M \neq N$). Square matrices ($M = N \Rightarrow s_1 = s_2$) mask the bug.
+- **Current production impact:** **None today (latent).** The only two callers of this branch (`L2965` and `L2977`) always have `M = N` (`sr%nd_bez == n_dof_starwall`, set at `L1151`), so `mat1%step == mat2%step`; the third caller (`L742`) uses the distributed-result branch, which is unaffected.
+- **Hardening value:** Keeping the branched fix (`0c40b14c9`) prevents silent OOB corruption if any future caller multiplies non-square matrices in this branch.
 
 ---
 

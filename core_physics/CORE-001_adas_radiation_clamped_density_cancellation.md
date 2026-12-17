@@ -1,15 +1,15 @@
-# CORE-001: ADAS Impurity Radiation `radiation_function_linear` Cancels $n_e$ Above $10^{21}\,\text{m}^{-3}$ ($10\text{–}100\times$ Underestimate in SPI/MGI), Diverges Below $10^{18}\,\text{m}^{-3}$, and Has $+7.45\%$ Convexity Bias Everywhere
+# CORE-001: ADAS Impurity Radiation `radiation_function_linear` Cancels $n_e$ Above $10^{21}\,\text{m}^{-3}$ ($10\text{–}100\times$ Underestimate in SPI/MGI) and Has $+7.58\%$ Peak Convexity Bias Everywhere
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **Critical — Tier 1 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+7.45\%$ Bias Everywhere)** |
+| **Severity** | **Critical — Tier 1 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+5\text{–}7.6\%$ Bias Everywhere)** |
 | **Category** | Shared ADAS Impurity Radiation (`models/mod_impurity.f90`, `tools/mod_coronal.f90`) |
-| **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L203-L217) (also [L160-L161](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L160-L161)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L84) |
-| **Affected Models** | **100% of ADAS fluid-impurity models** (`model500`, `model501`, `model502`, `model600`, `model750`) + `jorek2vtk` radiation diagnostics |
-| **Trigger Conditions** | Unconditional whenever OpenADAS coronal impurity radiation is active (`with_impurities = .true.` or `nimp_bg > 0` with `use_imp_adas = .true.`) |
-| **Git Provenance** | `2433e68441` (2020-12-13, Di Hu) |
+| **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L203-L217) (dead `radiation_function` at [L160-L172](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L160-L172); `nimp_bg(1)` guard at [L37](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L37)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L84) |
+| **Affected Models** | **100% of ADAS fluid-impurity models** (`model500`, `model501`, `model502`, `model600`, `model750` — none upper-clamps `ne_SI`) + `jorek2vtk`, `mod_integrals3D`, `new_diag` |
+| **Trigger Conditions** | Unconditional whenever OpenADAS coronal impurity radiation is active (`with_impurities = .true.` or `nimp_bg > 0` with `use_imp_adas = .true.`). *(Note: low-$n_e < 10^{18}$ divergence is blocked by default because `ne_SI_min = 1.d18` in `preset_parameters.f90:289` guards all callers unless overridden.)* |
+| **Git Provenance** | `26c514e2f` (2020-11-15, Di Hu — introduced `radiation_function_linear`; `Lrad = rad/(10.0**density)` in dead `radiation_function` dates to `b2554a26c`, 2018-05-25) |
 
 ---
 
@@ -30,7 +30,7 @@ if (present(dLrad_dT)) then
 end if
 ```
 
-*(Note: `models/mod_impurity.f90:37` also checks only `nimp_bg(1) > 0` instead of `any(nimp_bg(1:n_adas) > 0)`, crashing if species 1 is zero and species $\ge 2$ is nonzero; and `L172` writes `dLrad_dTe` instead of `dLrad_dNe`.)*
+*(Note: `models/mod_impurity.f90:37` — and 6 identical call-site guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3255`, `jorek2_IDS.f90:129`, `kinetic_main.f90:162` — check only `nimp_bg(1) > 0` instead of `any(nimp_bg(1:n_adas) > 0)`, crashing if species 1 is zero and species $\ge 2$ is nonzero. Separately, `radiation_function` at `L160-172` has the same `/ 10**density` bug plus `dLrad_dTe` typo at `L172`, but is **dead code** with 0 active callers in the repository.)*
 
 ---
 
@@ -41,18 +41,18 @@ Let $x = \log_{10}(n_e\,[\text{m}^{-3}])$ and $x_{\text{clamped}} = \min(\max(x,
 1. **High-density $n_e$ cancellation ($n_e > 10^{21}\,\text{m}^{-3}$ — SPI/MGI ablation clouds):**
    `rad` is clamped to $10^{21} L_{\text{rad}}(10^{21}, T_e)$. Dividing by unclamped $n_e = 10^x$ yields:
    $$L_{\text{rad}}^{\text{code}}(n_e, T_e) = \frac{10^{21}}{n_e}\,L_{\text{rad}}(10^{21}, T_e) \implies P_{\text{rad}}^{\text{code}} = n_e n_{\text{imp}} L_{\text{rad}}^{\text{code}} = \mathbf{10^{21}\, n_{\text{imp}} L_{\text{rad}}(10^{21}, T_e)}!$$
-   The electron density $n_e$ **cancels out completely** above $10^{21}\,\text{m}^{-3}$! Because `model600` and `model750` place no upper clamp on `ne_SI`:
+   The electron density $n_e$ **cancels out completely** above $10^{21}\,\text{m}^{-3}$! Because **none** of `model500/501/502/600/750` places an upper clamp on `ne_SI`:
    - At $n_e = 3\times 10^{21}\,\text{m}^{-3}$: radiation is **$3\times$ too small** ($-66.7\%$).
    - At $n_e = 10^{22}\,\text{m}^{-3}$: radiation is **$10\times$ too small** ($-90\%$).
    - At $n_e = 10^{23}\,\text{m}^{-3}$ (dense SPI plasmoid core): radiation is **$100\times$ too small** ($-99\%$).
    Meanwhile, `dLrad_dT` (`L206–L216`) does NOT divide by $10^x$, so the Jacobian `dLrad_dT` and RHS `Lrad` disagree by a factor of $n_e / 10^{21}$ ($10\text{–}100\times$)!
 
-2. **Low-density divergence ($n_e < 10^{18}\,\text{m}^{-3}$ — SOL/divertor/far-edge):**
-   `rad` is clamped at $10^{18} L_{\text{rad}}(10^{18}, T_e)$, so $L_{\text{rad}}^{\text{code}} = \frac{10^{18}}{n_e} L_{\text{rad}}(10^{18}, T_e)$: **$10\times$ too large** at $10^{17}\,\text{m}^{-3}$, **$100\times$ too large** at $10^{16}\,\text{m}^{-3}$, and $P_{\text{rad}}^{\text{code}} \not\to 0$ as $n_e \to 0$!
+2. **Low-density divergence ($n_e < 10^{18}\,\text{m}^{-3}$ — only if `ne_SI_min < 1.d18`):**
+   Inside `radiation_function_linear`, `rad` is clamped at $10^{18} L_{\text{rad}}(10^{18}, T_e)$, so $L_{\text{rad}}^{\text{code}} = \frac{10^{18}}{n_e} L_{\text{rad}}(10^{18}, T_e)$ ($10\times$ too large at $10^{17}$, $100\times$ at $10^{16}$). *(In default JOREK runs, `ne_SI_min = 1.d18` in `preset_parameters.f90:289` guards every caller, blocking this branch unless the user lowers `ne_SI_min`.)*
 
 3. **In-range convexity bias ($10^{18} \le n_e \le 10^{21}\,\text{m}^{-3}$ — EVERY core/pedestal simulation):**
    Even for constant $L_{\text{rad}}$, linearly interpolating the strictly convex function $f(x) = 10^x$ on uniform grid step $\Delta x = 1/3$ and dividing by $10^x$ gives at every bin midpoint $x = x_i + \Delta x / 2$:
-   $$\frac{L_{\text{rad}}^{\text{code}}}{L_{\text{rad}}^{\text{true}}} = \frac{\frac{1}{2}(10^{x_i} + 10^{x_i + 1/3})}{10^{x_i + 1/6}} = \frac{1 + 10^{1/3}}{2\cdot 10^{1/6}} = \mathbf{1.07450} \quad (\mathbf{+7.45\%}\text{ peak, } \mathbf{+4.97\%}\text{ bin-average overestimate everywhere!}).$$
+   $$\frac{L_{\text{rad}}^{\text{code}}}{L_{\text{rad}}^{\text{true}}} = \frac{\frac{1}{2}(10^{x_i} + 10^{x_i + 1/3})}{10^{x_i + 1/6}} = \frac{1 + 10^{1/3}}{2\cdot 10^{1/6}} = \mathbf{1.07455} \quad (\mathbf{+7.455\%}\text{ midpoint, } \mathbf{+7.58\%}\text{ true peak at } u=0.437\Delta x,\; \mathbf{+5.01\%}\text{ log-average overestimate!}).$$
 
 ---
 
@@ -112,3 +112,4 @@ Compute `Lrad` directly from `dot_product(p, rad_p)` (the exact same `p`, `PRB`,
 +    Lrad = dot_product(p, rad_p)
 +    if (present(dLrad_dT)) dLrad_dT = dot_product(p_Te,rad_p) + dot_product(p,drad_dT)
 ```
+*(Also update all 6 call-site `nimp_bg(1) > 0.d0` guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3255`, `jorek2_IDS.f90:129`, and `kinetic_main.f90:162` to `any(nimp_bg(1:n_adas) > 0.d0)`; for even faster diagnostic calls when `dLrad_dT` is omitted, alternatively store `cor%Lrad` directly without multiplying by `10**x` in `tools/mod_coronal.f90:188`.)*

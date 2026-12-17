@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `NUM-001` |
 | **Status** | **Fixed & Archived** — Merged into `iterorganization/JOREK` `develop` via [PR #87](https://github.com/iterorganization/JOREK/pull/87) (commit `b848aa6b6`, merge [`d6cc9d885`](https://github.com/iterorganization/JOREK/commit/d6cc9d88504a2f725843f5a8a33308f39f214153)) |
-| **Severity** | **High — Tier 1 (Broken Embedded Error Estimator, Infinite Loop, & Uninitialized Read)** |
+| **Severity** | **Medium — Latent Utility (All 4 Bugs Real & Fixed in PR #87; No Production Callers Outside `mod_runge_kutta` + Tests)** |
 | **Category** | Numerical ODE Integrator (`tools/mod_runge_kutta.f90`) |
 | **Affected File(s)** | [tools/mod_runge_kutta.f90](https://github.com/iterorganization/JOREK/blob/638fdb26833e6369143ccdd49384cefa8d14027b/tools/mod_runge_kutta.f90#L232-L252), [L310](https://github.com/iterorganization/JOREK/blob/638fdb26833e6369143ccdd49384cefa8d14027b/tools/mod_runge_kutta.f90#L310), [L501](https://github.com/iterorganization/JOREK/blob/638fdb26833e6369143ccdd49384cefa8d14027b/tools/mod_runge_kutta.f90#L501), [L540](https://github.com/iterorganization/JOREK/blob/638fdb26833e6369143ccdd49384cefa8d14027b/tools/mod_runge_kutta.f90#L540) *(pre-fix `638fdb268`)* → Fixed in [tools/mod_runge_kutta.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_runge_kutta.f90#L232-L233), [L311](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_runge_kutta.f90#L311), [L502](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_runge_kutta.f90#L502), [L541](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_runge_kutta.f90#L541) |
 | **Fix Branch / PR** | `bugfix/runge-kutta-adaptive-integrator` (`b848aa6b6`, PR #87, merged `d6cc9d885`) |
@@ -28,8 +28,8 @@ Prior to PR #87 (`d6cc9d885`), `tools/mod_runge_kutta.f90` contained **four dist
    ```fortran
    solution_5 = solution_5 + C_vect(4*n_stages+1)*differentials(n_variables*(i-1)+1:i*n_variables) ! BUG: +1 instead of +i
    ```
-3. **Infinite step-reduction loop in `runge_kutta_order_error_control_dt` (`L232`, pre-fix):**
-   `do while(error.ge.1.d0 .and. iteration.le.maximum_iteration)` never incremented `iteration`, looping forever whenever error remained $\ge 1$.
+3. **Un-incremented `iteration` counter in `runge_kutta_order_error_control_dt` (`L232`, pre-fix):**
+   `do while(error.ge.1.d0 .and. iteration.le.maximum_iteration)` never incremented `iteration`, bypassing the 100-iteration safety cap (since `dt` shrinks via `compute_time_step_shampine` and the $\mathcal{O}(h)$ error scales with `h`, the loop eventually terminates at tiny `dt` rather than looping forever).
 4. **Uninitialized `intent(out)` argument passed to `compute_dt` in `runge_kutta_adaptative_dt` (`L310`, pre-fix):**
    Passed `solution` (`intent(out)`, uninitialized on entry!) instead of `solution_old` to `compute_dt(...)`.
 
@@ -46,7 +46,7 @@ $$y_{n+1}^{*(4),\text{bug}} = y_n + \sum_{i=1}^6 b_1^*\, k_i.$$
 Even on the trivial constant-slope ODE $y'(t) = 1$ (where every stage $k_i = h$ identically):
 - **Exact embedded 4th-order solution:** $y_{n+1}^{*(4)} = y_n + \left(\sum_{i=1}^6 b_i^*\right) h = y_n + 1.0000\,h$ (zero error!).
 - **Buggy embedded solution:** $y_{n+1}^{*(4),\text{bug}} = y_n + 6 b_1^*\, h = y_n + \frac{2825}{4608}\,h \approx y_n + 0.61306\,h$ (**$-38.7\%$ $\mathcal{O}(h)$ error**, violating 0th-order consistency $\sum b_i^* = 1$!).
-- Consequently, the embedded error estimate $|y^{(5)} - y^{*(4)}| \approx 0.387\,h$ is $\mathcal{O}(h)$ instead of $\mathcal{O}(h^5)$, forcing perpetual step rejection — which immediately triggers Bug 3's infinite `do while` loop!
+- Consequently, the embedded error estimate $|y^{(5)} - y^{*(4)}| \approx 0.387\,h$ is $\mathcal{O}(h)$ instead of $\mathcal{O}(h^5)$, forcing repeated step shrinkage to tiny `dt` while bypassing Bug 3's 100-iteration cap.
 
 ---
 
@@ -59,7 +59,7 @@ Even on the trivial constant-slope ODE $y'(t) = 1$ (where every stage $k_i = h$ 
 
 ## 4. Impact Analysis
 
-- Rendered adaptive error-controlled Cash-Karp RK4(5) integration unusable (corrupted error estimator + infinite rejection loop) and passed uninitialized memory (`SIGFPE`/NaN under `DEBUG=1`) in `runge_kutta_adaptative_dt`.
+- Rendered adaptive error-controlled Cash-Karp RK4(5) integration unusable (corrupted error estimator + un-capped step shrinkage) and passed uninitialized memory (`SIGFPE`/NaN under `DEBUG=1`) in `runge_kutta_adaptative_dt`. Neither adaptive routine had production callers outside `mod_runge_kutta.f90` and its tests.
 - **Resolution:** Fully resolved and unit-tested in `iterorganization/JOREK` `develop` since PR #87 (`d6cc9d885`).
 
 ---

@@ -4,12 +4,12 @@
 |---|---|
 | **Bug ID** | `RMHD-012` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **Medium–High — Tier 2 (Dimensionally Wrong Boundary Condition for Non-Dirichlet $u$)** |
+| **Severity** | **High — Tier 2 (Dimensionally Wrong Boundary Condition; Also Active Under Dirichlet $u$ When `tauIC /= 0`)** |
 | **Category** | Reduced-MHD Boundary Conditions (`mod_boundary_conditions.f90`) |
-| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L540-L543), [L557-L558](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L557-L558); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model303/mod_boundary_conditions.f90#L511-L514); [models/model500/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_conditions.f90) (plus `model305`, `model401`, `model501`, `model502`) |
-| **Affected Models** | **All reduced-MHD models** |
-| **Trigger Conditions** | Pointwise Mach-1 BC (`mach_one_bnd_integral = .false.`, `bcs(i)%mach1 = .true.`) AND non-uniform stream function $u$ along the target ($u_b \neq 0$, e.g., sheath-potential or floating $u$ BC; masked when `bcs(i)%dirichlet%u = .true.` sets $u \equiv 0 \Rightarrow u_b = 0$) |
-| **Git Provenance** | `c2618c1573` (2022-10-23 in `model600`; inherited from legacy `model303`/`model500`) |
+| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L540-L543), [L557-L558](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L557-L558); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model303/mod_boundary_conditions.f90#L511-L514); [models/model500/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_conditions.f90) (plus `model305`, `model306`, `model307`, `model401`, `model502`; **`model501` is NOT affected** — `model501:L415` retains the exact form) |
+| **Affected Models** | `model303`, `model305`, `model306`, `model307`, `model401`, `model500`, `model502`, `model600` (`model501` unaffected) |
+| **Trigger Conditions** | Pointwise Mach-1 BC (`mach_one_bnd_integral = .false.`, `bcs(i)%mach1 = .true.`) whenever $u_b \neq 0$ along the target — including **default Dirichlet `u` runs with `tauIC /= 0`** (since [initial_conditions.f90:L160-L163](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initial_conditions.f90#L160-L163) initializes $u = -\tau_{IC}\,p$, so Dirichlet $u$ freezes $u_b \neq 0$ wherever $p'(\psi) \neq 0$ on targets!), as well as floating/sheath-potential $u$ BCs |
+| **Git Provenance** | `bca152903` (2020-09-24, refactor of `model500`), subsequently copied to `model303` (`ddbb2c765`) and `model600` (`c2618c1573`) |
 
 ---
 
@@ -63,8 +63,8 @@ $$v_\parallel - R^2\frac{u_b}{\psi_b} = \frac{\text{direction}}{B}\, c_s \quad\L
 
 ## 4. Impact Analysis
 
-- **Unaffected:** Standard simulations with grounded targets (`bcs(i)%dirichlet%u = .true.`, $u = 0 \Rightarrow u_b = 0$).
-- **Affected:** Any reduced-MHD divertor/sheath-potential study where $\Phi = F_0 u$ varies along the divertor target (e.g., biased targets or self-consistent sheath potential $u \sim 3 T_e / (e F_0)$ driving poloidal $E\times B$ drifts into/out of the target).
+- **Unaffected:** Pure MHD runs with `tauIC = 0` and grounded targets (`bcs(i)%dirichlet%u = .true.`, initial $u \equiv 0 \Rightarrow u_b = 0$).
+- **Affected:** Both (a) **default Dirichlet-`u` diamagnetic runs (`tauIC /= 0`)** where $u$ is initialized to $-\tau_{IC}\,p$ (`initial_conditions.f90:160-163`) and $p$ varies across targets, and (b) biased/floating/sheath-potential target studies where $\Phi = F_0 u$ varies along the divertor target.
 
 ---
 

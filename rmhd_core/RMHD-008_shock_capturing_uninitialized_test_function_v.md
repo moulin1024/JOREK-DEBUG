@@ -4,11 +4,11 @@
 |---|---|
 | **Bug ID** | `RMHD-008` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **High — Tier 2 (Undefined Behavior / Uninitialized Memory Read Corrupting All SC Diffusivities)** |
+| **Severity** | **Medium — Tier 2 (Opt-In: Uninitialized Memory Read Corrupting SC Diffusivities When All 3 Flags Active)** |
 | **Category** | Reduced-MHD Shock-Capturing Stabilization (`calculate_sc_quantities`) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1483-L1490), [L5209-L5210](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5209-L5210), [L5242](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5242), [L5255](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5255), [L5282-L5304](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5282-L5304) |
 | **Affected Models** | `model600` ONLY |
-| **Trigger Conditions** | `use_sc = .true.`, `add_sources_in_sc = .true.`, and `with_impurities = .true.` (secondary SC bugs also trigger whenever `use_sc = .true.` + `with_impurities = .true.`) |
+| **Trigger Conditions** | **Opt-in:** requires `use_sc = .true.` (default `.false.`, `preset_parameters.f90:34`), `add_sources_in_sc = .true.` (default `.false.`, `:318`), and `with_impurities = .true.` (secondary SC bugs trigger whenever `use_sc = .true.` + `with_impurities = .true.`) |
 | **Git Provenance** | `0096d08bf4` (2023-03-20, Ashish Bhole — *"extending shock-capturing scheme for impurities"*) |
 
 ---
@@ -43,9 +43,10 @@ src_p = src_p                                                                   
 ```
 
 ### Additional Bugs Inside `calculate_sc_quantities()`
-1. **`L5242` (1T `with_impurities`):** `Ptot_corr = Ptot_corr + rimp0_corr * alpha_e * T0_corr + ...` uses `alpha_e` instead of `alpha_imp` (factor ~2 wrong on impurity pressure contribution to `Ptot_corr`, and can make `Ptot_corr` excessively small/negative for low-$Z$ impurities!).
-2. **`L5255` (1T `with_impurities` + `with_neutrals`):** `d_p = T0*R_rho + rho_eff*R_T + T0*R_rhon + ...` uses `T0*R_rhon` instead of `0.5d0*T0*R_rhon` (compare `L5237`) and drops `0.5d0*rn0` from `rho_eff` (likewise `L5194`/`L5209` drops `rn0` from `rhoi_eff` in 2T when both neutrals and impurities are on).
+1. **`L5242` (1T `with_impurities`):** `Ptot_corr = Ptot_corr + rimp0_corr * alpha_e * T0_corr + ...` uses `alpha_e` instead of `alpha_imp = (alpha_i + alpha_e)/2`. Because `alpha_e >= alpha_imp` for $Z \ge 1$ (and `alpha_e >= -1` so `Ptot_corr` stays non-negative), this makes `Ptot_corr` too **large** (by up to $\sim 2\times$ at high $Z$) and `tau_sc` correspondingly too **small**.
+2. **`L5255` (1T `with_impurities` + `with_neutrals` + `delta_n_convection`):** `d_p = T0*R_rho + rho_eff*R_T + T0*R_rhon + ...` uses `T0*R_rhon` instead of `0.5d0*T0*R_rhon` (compare `L5237`) and drops `0.5d0*rn0` from `rho_eff` (likewise `L5194`/`L5209` drops `rn0` from `rhoi_eff` in 2T when both neutrals and impurities are on).
 3. **`L5291` (1T `with_neutrals`):** Includes `+ ((GAMMA - 1.)/2.) * vv2 * (r0_corr*rn0*Sion_T)` but omits the parallel kinetic-energy friction term `vpar0**2 * BB2` (present in 2T at `L5271`).
+4. **`L5295` & `L5301` (1T `with_neutrals` + `with_impurities`):** Subtracts `frad_bg` twice (once inside `if(with_neutrals)` and again inside `if(with_impurities)`).
 
 ---
 
@@ -122,8 +123,10 @@ src_p = src_p                                                                   
              + ((GAMMA - 1.)/2.) * vv2 * ((r0_corr*rn0*Sion_T))           &
              - ksi_ion_norm  * r0_corr * rn0_corr * Sion_T                &
              - r0_corr * rn0_corr * LradDrays_T                           &
-             - r0_corr * r0_corr  * LradDcont_corr                        &
-             - r0_corr * frad_bg
+-            - r0_corr * r0_corr  * LradDcont_corr                        &
+-            - r0_corr * frad_bg
++            - r0_corr * r0_corr  * LradDcont_corr
++      if (.not. with_impurities) src_p = src_p - r0_corr * frad_bg
      endif
      if(with_impurities)then
        src_p = src_p                                                         &
@@ -135,4 +138,3 @@ src_p = src_p                                                                   
 +            - (r0_corr+alpha_e*rimp0_corr) * rimp0_corr * Lrad
      endif
 ```
-*(Also note: in 1T mode when BOTH `with_neutrals` and `with_impurities` are active, `frad_bg` is subtracted once at `L5295` and again at `L5301` — move `frad_bg` out of the `if(with_neutrals)` block so it is counted exactly once!)*

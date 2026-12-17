@@ -4,10 +4,10 @@
 |---|---|
 | **Bug ID** | `PART-004` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **High — Tier 1 (Shifts All Coronal Charge States Up by $+1$ to $+2$; Can Produce $q = Z+1$!)** |
+| **Severity** | **Low/Medium — Latent Code Defect (All 3 Defects Real, But No In-Tree Caller Passes Optional `cor`)** |
 | **Category** | Sampling Utility & Kinetic Impurity Initialization (`tools/`, `particles/`) |
 | **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
-| **Trigger Conditions** | Any caller of `sample_discrete(p, u)` with `size(p) >= 3`, and **100% of calls to `q_coronal`** |
+| **Trigger Conditions** | **Latent in-tree:** `q_coronal` is only entered when optional argument `cor` is passed (`mod_initialiser_functions.f90:865, 1291`). **No in-tree caller passes `cor`** (`mod_particle_group_init.f90:131`, `seed_particles:33`, `test_generalised...:128`), and `sample_discrete` has no other callers. Triggers immediately if any caller wires up `cor` or calls `sample_discrete` with `size(p) >= 3`. |
 | **Git Provenance** | `88f871fd0` (2020-10-08, G. Huijsmans) |
 
 ---
@@ -79,8 +79,8 @@ In Fortran, passing `q(0:n_Z)` to assumed-shape `real*8, intent(in) :: p(:)` res
 
 ## 4. Impact Analysis
 
-- **Affected studies:** Any kinetic impurity simulation (2020–2026) initializing charge states via `q_coronal`, and any caller of `sample_discrete` with $\ge 3$ bins.
-- **Physical consequences:** Systematic $+1$ (or $+2$ for neutrals) bias in initial impurity charge states; OOB crashes or corrupted ionization/radiation rates when fully-stripped ions receive $q = Z + 1$.
+- **Current production impact:** **None in-tree (latent)** — no caller in `upstream/develop` (or git history) passes the optional `cor` argument to `initialise_*`, and `sample_discrete` has no other callers.
+- **Risk if activated:** Should be fixed before any caller wires up `cor` or reuses `sample_discrete` (would systematically shift sampled charge states up by $+1/+2$ and produce out-of-bounds $q = Z+1$).
 
 ---
 

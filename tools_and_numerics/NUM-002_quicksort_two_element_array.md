@@ -4,18 +4,18 @@
 |---|---|
 | **Bug ID** | `NUM-002` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/quicksort-two-element-array`, [`3f382f341`](https://github.com/moulin1024/JOREK/commit/3f382f341b7a3a14a3e4fd42cf509ad200f97470)); still open in `upstream/develop` (`e0b2b812d`) |
-| **Severity** | **Medium–High — Tier 2 (Silent Unsorted Output on All 2-Element Arrays)** |
+| **Severity** | **Low — Diagnostic-Only (Only Caller Is 2-Rank MPI Timing Summary `mpi_minmeanmedmax`)** |
 | **Category** | Core Sorting Utility (`tools/mod_quicksort.f90`) |
-| **Affected File(s)** | [tools/mod_quicksort.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L7-L16) |
-| **Affected Models** | All JOREK models / grid / particle callers invoking `quicksort(a)` on 2-element arrays |
-| **Trigger Conditions** | Calling `quicksort(a)` with `size(a) == 2` and `a(1) > a(2)` |
+| **Affected File(s)** | [tools/mod_quicksort.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L7-L15) |
+| **Affected Models** | Only caller in-tree is `mpi_minmeanmedmax` ([particles/mod_event.f90:L571](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_event.f90#L571)) |
+| **Trigger Conditions** | Calling `quicksort(a)` with `size(a) == 2` and `a(1) > a(2)` (in-tree: running with exactly 2 MPI ranks) |
 | **Git Provenance** | `390fd57e20` (2018-04-17, Daan van Vugt) |
 
 ---
 
 ## 1. Detailed Bug Description
 
-In [tools/mod_quicksort.f90:L9-L16](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L9-L16), the top-level entry point checks whether the array has at least two elements before calling `quicksort_sub`:
+In [tools/mod_quicksort.f90:L7-L15](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L7-L15), the top-level entry point checks whether the array has at least two elements before calling `quicksort_sub`:
 
 ```fortran
 ! tools/mod_quicksort.f90:9-16 (BUGGY on L12!)
@@ -56,8 +56,8 @@ Because the buggy guard checks `j - i > 1` ($N \ge 3$), every 2-element input `[
 
 ## 4. Impact Analysis
 
-- Any algorithm depending on `quicksort` to sort small candidate lists (e.g., 2 intersection points along a ray/flux surface or 2 neighbor entries) silently receives reversed order whenever `size(a) == 2`.
-- Arrays with $N \ge 3$ are unaffected (internal recursion in `quicksort_sub` uses correct index bounds).
+- **Current production impact:** Negligible (diagnostic-only). The **only** caller in JOREK is `mpi_minmeanmedmax` (`particles/mod_event.f90:571`), which prints MPI timing min/mean/median/max — wrong only when running on exactly 2 MPI ranks.
+- Arrays with $N \ge 3$ are unaffected (internal recursion in `quicksort_sub` uses correct index bounds). Fixing the guard is still clean hardening for any future callers.
 
 ---
 

@@ -2,6 +2,23 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.5.0] - 2026-12-17 — Adversarial Cross-Check & Accuracy Hardening Across All 51 Bug Records
+
+- **Round 1 Adversarial Reconciliation (all 30 docs verified against `e0b2b812d`):**
+  - **False sub-claims removed:** `RMHD-006` in `model750` (already clean), `PART-005` §3.1 `len=23` (Fortran 2003 LHS reallocation handles it cleanly), `NUM-003` Bug B `L2Dinterp` `ty-y` (not a bug on monotone grids), and `RMHD-TIER3` `#3` & `#4a`.
+  - **Empirical & reachability recalibration:** Verified `NUM-005` Bug A directly with `gfortran` (`DEBUG=1 + -fdefault-real-8` does *not* trap; portability hazard only without `-fdefault-real-8`); downgraded 12 over-rated/latent/opt-in entries (`RMHD-003` $\to$ High, `RMHD-004`/`RMHD-008` $\to$ Medium, `PART-001` $\to$ Med–High [cross-rank clones only under `use_manual_random_seed=.true.`], `PART-003` $\to$ High, `PART-004`/`NUM-005` $\to$ Low–Med Latent, `VAC-002`/`NUM-002` $\to$ Low, `NUM-001` $\to$ Med Latent, `NUM-003`/`NUM-004` $\to$ Medium) and upgraded `RMHD-012` $\to$ High (triggered by Dirichlet $u = -\tau_{\text{IC}}p$ whenever `tauIC /= 0`).
+  - **Precision fixes:** Corrected provenance SHAs (`RMHD-001`, `RMHD-007`, `RMHD-011`, `RMHD-012`, `RMHD-013`, `PART-002`), model coverage (`RMHD-001` BUG 2 family-wide `401/600/712/750`, `RMHD-004` `305–307`, `RMHD-012` `306–307` & `501` clean, `SRC-001` `401` clean, `SRC-002` `501/502` clean), `RMHD-008` inverted `Ptot_corr` direction & `frad_bg` diff, `RMHD-013` RHS-only Jacobian status, `RMHD-TIER3` `#5.6` Full-MHD `Ti` Jacobian wrong sign (`+3.5` vs `-1.11`), and `DIAG-001` / `VAC-001` exact line citations.
+- **Round 2 Adversarial Reachability, Algebra, & Fix-Verification Audit (all 21 docs):**
+  - **False sub-claims removed:** `FMHD-006` §1.3.2 (`vertex(1) /= 1,3` uninitialized claim — guarded) and `PART-008` §1.2 (division-by-zero claim — clamped at `mod_particle_evolution.f90:748-750`).
+  - **Critical fix-proposal bugs caught & corrected prior to patching:**
+    - `CORE-004`: Fix #1 replaced naive `L416-427` sentinel (`±999.d0`) check and added `mod_import_restart.f90:544-548, 1999-2003` & `broadcast_phys:1698-1699`.
+    - `CORE-005`: Added missing `PI` import in `model183/mod_boundary_conditions.f90:L40` (would otherwise fail compilation!).
+    - `SOLV-001`: In `solvers/ptx.cpp:154-164`, fix now NULLs Fortran `c_loc`-owned pointers before `spmExit(spm)` to prevent C `free()` heap corruption.
+    - `PART-007`: Fixed `L2058-2059` bilinear weighting to `area([1,3])` ($\phi_0$) vs `area([2,4])` ($\phi_1$) — uncovering a pre-existing poloidal/toroidal axis swap! — plus `L1929` `atomic_weights(Z_ion)`.
+    - `STEL-003` (`nu_phi_source` fix preserves `/Bv2`), `CORE-002` (reverse-loop `do i = n_spline-1, 2, -1`), `STEL-002` (`construct_matrix_mod.f90:181-189`), and `VAC-003` (`j_resp`, `det_psibnd_vec`, `response_index`, `boundary_check.f90:155`).
+  - **Scope & reachability precision:** Expanded `CORE-006` to **DEFAULT-ON** (`eta_coul_log_dep=.true.`) while removing clean `model501/502`; expanded `FMHD-004` to `model711` and `FMHD-005` to all Full-MHD models (`model710–750`); downgraded `CORE-004` to High; tagged dead/latent/diagnostic-only/example-only sub-items across `CORE-003` (Bug D latent), `VAC-003` (§1.3a/1.4 postprocessor-only, §1.3b latent), `SOLV-001` (`eql` latent vs MKL `spss%projection` live), `PART-008` (§1.1 `STELLARATOR_MODEL`-only opt-in, §1.3a dead, §1.3b example-only), and `PART-009` (§1.2/1.3a example-only, §1.3b(a) latent).
+- **Manifest & Verification Sync:** Updated `jorek_baseline.json`, `README.md`, and `verification/verify_all_derivations.py` (exact `CORE-001` `+7.58%` peak / `+7.455%` mid / `+5.01%` log-avg and `FMHD-002` `2 eV` `1348x`).
+
 ## [0.4.0] - 2026-12-17 — Deep Audit Round 2 (21 New Critical/High Bugs Across All Subsystems)
 
 - **Shared Core Physics (`core_physics/`, 6 new Tier-1 Critical records):**

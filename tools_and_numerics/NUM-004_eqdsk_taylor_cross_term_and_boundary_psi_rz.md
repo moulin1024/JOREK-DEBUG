@@ -4,11 +4,11 @@
 |---|---|
 | **Bug ID** | `NUM-004` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/eqdsk-taylor-interpolation`, [`b68551c0a`](https://github.com/moulin1024/JOREK/commit/b68551c0a35f88bec0017e77c194ad41550bef3d)); still open in `upstream/develop` (`e0b2b812d`) |
-| **Severity** | **High — Tier 1 (Broken 2nd-Order Convergence & $\mathcal{O}(1/h)$ Boundary Blow-Up in EQDSK $\psi(R,Z)$ Interpolation)** |
+| **Severity** | **Medium (Opt-In GEQDSK Path: $\mathcal{O}(h^2)$ Interior Error & $\mathcal{O}(h)$ Boundary Error in $\psi$)** |
 | **Category** | Equilibrium Grid / GEQDSK Interpolation (`grids/grid_utils/mod_eqdsk_tools.f90`) |
 | **Affected File(s)** | [grids/grid_utils/mod_eqdsk_tools.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L518-L533), [L623-L656](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656) |
-| **Affected Models** | All JOREK tokamak simulations initializing equilibria from GEQDSK files via `taylor_psi_from_eqdsk_grid` / `get_psi_from_eqdsk_grid_point` |
-| **Trigger Conditions** | Any call to `taylor_psi_from_eqdsk_grid` (Bug A unconditional whenever $\psi_{RZ} \neq 0$; Bug B triggers on all boundary/corner EQDSK grid points and non-uniform grids) |
+| **Affected Models** | **Opt-in only:** GEQDSK grid generation with `RZ_grid_inside_wall = .true.` (defaults `.false.`, [preset_parameters.f90:L696](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L696); callers `grid_inside_wall.f90:234`, `finish_grid.f90:198`) |
+| **Trigger Conditions** | `RZ_grid_inside_wall = .true.` (Bug A whenever $\psi_{RZ} \neq 0$; Bug B on boundary/corner EQDSK grid points) |
 | **Git Provenance** | `9e1510423b` (2018-07-04, Stanislas Pamela) |
 
 ---
@@ -63,13 +63,14 @@ On a pure linear function $\psi(R, Z) = R + Z$ (exact $\psi_{RZ} \equiv 0$) on a
 ## 3. Minimal Reproduction
 
 1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_num_004`).
-2. Compare `taylor_psi_from_eqdsk_grid` on $\psi(R, Z) = R Z$ at $(R_1, Z_1)$: exact gives $\psi = R_1 Z_1$; buggy code has $-\frac{1}{8} h^2$ error at every grid node and diverges as $2/h$ on boundary cells.
+2. Compare `taylor_psi_from_eqdsk_grid` on $\psi(R, Z) = R Z$ at $(R_1, Z_1)$: exact gives $\psi = R_1 Z_1$; buggy code has $-\frac{1}{8} h^2$ error at every interior grid node, while boundary `psi_RZ` diverges as $2/h$ (yielding an $\mathcal{O}(h)$ error in $\psi$ after multiplying by $\Delta R\,\Delta Z \sim h^2$).
 
 ---
 
 ## 4. Impact Analysis
 
-- Degrades EQDSK equilibrium interpolation from $\mathcal{O}(h^3)$ to $\mathcal{O}(h^2)$ everywhere $\psi_{RZ} \neq 0$ (all shaped / diverted / X-point equilibria!) and introduces severe $\mathcal{O}(1/h)$ artifacts in the boundary cells of the EQDSK box.
+- Only reachable when `RZ_grid_inside_wall = .true.` (defaults `.false.`).
+- Degrades EQDSK $\psi$ interpolation from $\mathcal{O}(h^3)$ to $\mathcal{O}(h^2)$ in interior cells ($\psi_{RZ} \neq 0$) and to $\mathcal{O}(h)$ in boundary cells (because $\psi_{RZ} \sim \mathcal{O}(1/h)$ is multiplied by $\Delta R\,\Delta Z \sim h^2$, the error in $\psi$ itself decreases with refinement rather than blowing up).
 
 ---
 

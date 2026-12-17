@@ -1,15 +1,15 @@
-# NUM-003: Transposed Bilinear Corners in SOFT Particle Restart Generator & Unclamped `y` in `L2Dinterp`
+# NUM-003: Transposed Bilinear Corners in SOFT Particle Restart Generator (`generate_particle_restart_from_SOFT.f90`)
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `NUM-003` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/2d-bilinear-interpolation`, [`ec5d83344`](https://github.com/moulin1024/JOREK/commit/ec5d833444a06a67247f6306831dd58dee65578f)); still open in `upstream/develop` (`e0b2b812d`) |
-| **Severity** | **High — Tier 1 (Transposed 2D Interpolation Weights Corrupting SOFT Runaway-Electron Restarts)** |
-| **Category** | 2D Bilinear Interpolation (`particles/postprocessors/utils/`, `tools/`) |
-| **Affected File(s)** | [particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90#L968-L975); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L89-L96) |
-| **Affected Models** | SOFT runaway-electron particle restart generator (`generate_particle_restart_from_SOFT`); any caller of `L2Dinterp` evaluating outside `[ty(1), ty(end)]` |
-| **Trigger Conditions** | **Bug A:** Unconditional in `bilinear_interp_cartesian` whenever the field varies in both `pos_1` and `pos_2`. **Bug B:** `L2Dinterp` called with `y` outside the tabulated grid `[ty(1), ty(N)]` |
-| **Git Provenance** | `383d7d1323` (2023-04-05, C. Sommariva — SOFT); `083d5fac17` (2018-05-28, Di Hu — `L2Dinterp`) |
+| **Severity** | **Medium (Standalone Post-Processing Utility; Transposed 2D Bilinear Weights in SOFT Restarts)** |
+| **Category** | 2D Bilinear Interpolation (`particles/postprocessors/utils/`) |
+| **Affected File(s)** | [particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90#L968-L975) *(Note: `tools/mod_interp_splinear.f90:L92` is cosmetic consistency only, not a bug; the real `mod_interp_splinear.f90` bug is `L2D2interp_grad` `L182`, tracked in [FEM-001](../fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md))* |
+| **Affected Models** | Standalone SOFT runaway-electron particle restart utility (`generate_particle_restart_from_SOFT`) |
+| **Trigger Conditions** | Unconditional in `bilinear_interp_cartesian` whenever the field varies in both `pos_1` and `pos_2` |
+| **Git Provenance** | `383d7d1323` (2023-04-05, C. Sommariva — SOFT) |
 
 ---
 
@@ -25,13 +25,8 @@ f = (matrix(id_1(1),id_2(1))*(nodes_1(2)-pos_1)*(nodes_2(2)-pos_2) + &
     ((nodes_1(2)-nodes_1(1))*(nodes_2(2)-nodes_2(1)))
 ```
 
-### Bug B: Unclamped `y` Used in `minloc` Inside `L2Dinterp` ([tools/mod_interp_splinear.f90:L92](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L92))
-```fortran
-! tools/mod_interp_splinear.f90:89-95 (BUGGY on L92!)
-iy1 = minloc(abs(ty - y), dim=1)    ! BUG: uses unclamped `y` instead of clamped `yy` (cf. L128 in L2D2interp)!
-if (yy .ge. ty(iy1)) iy2 = iy1 + 1
-```
-*(Note: the same `ty - y` pattern also exists in `L2D2interp_grad` at `L170` and `L2D2interp_fast` at `L222` — check during follow-up cleanup.)*
+### Note on `L2Dinterp` ([tools/mod_interp_splinear.f90:L92](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L92)) — *Not a Bug (Consistency Only)*
+Although `L2Dinterp` computes `iy1 = minloc(abs(ty - y), dim=1)` instead of `ty - yy`, lines `L93-L96` and `L100` all use clamped `yy`. For any strictly monotone grid `ty` (all callers in `mod_coronal.f90` pass monotone tables), the grid point nearest an out-of-range `y` is identical to the endpoint nearest clamped `yy`, so changing `y` to `yy` produces zero behavioral change (consistency tidying only). The real bug in `tools/mod_interp_splinear.f90` is `L2D2interp_grad(..., dim=2)` at `L182` (tracked in [FEM-001 §1.4](../fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md)).
 
 ---
 
@@ -62,8 +57,7 @@ $$f_{\text{bug}}(\xi, \eta) = (1-\xi)(1-\eta)\,f_{11} + \xi(1-\eta)\,f_{12} + (1
 
 ## 4. Impact Analysis
 
-- **SOFT-to-JOREK runaway-electron restarts:** Every cell in the 2D momentum/spatial distribution imported from SOFT gets locally transposed within each grid cell (`f(x, y) -> f(y, x)` locally!), introducing sawtooth discontinuities across every cell boundary whenever $\partial_1 f \neq \partial_2 f$.
-- **`L2Dinterp`:** Potential index mismatch when `y` is out of bounds and `ty` is non-monotonic/asymmetric relative to clamped `yy`.
+- **SOFT-to-JOREK runaway-electron restarts (standalone post-processing utility):** Every cell in the 2D momentum/spatial distribution imported from SOFT gets locally transposed within each grid cell (`f(x, y) -> f(y, x)` locally!), introducing sawtooth discontinuities across every cell boundary whenever $\partial_1 f \neq \partial_2 f$.
 
 ---
 

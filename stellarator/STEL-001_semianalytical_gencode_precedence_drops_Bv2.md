@@ -8,7 +8,7 @@
 | **Category** | Stellarator JOREK3D Code Generator (`models/mod_semianalytical.f90`, `models/model183/`) |
 | **Affected File(s)** | [models/mod_semianalytical.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_semianalytical.f90#L796-L809); [models/model183/mod_equations.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_equations.f90#L209-L227) |
 | **Affected Models** | `model183` (every simulation with `with_vpar = .true.` or `INCLUDE_ADDITIONAL_TERMS`) |
-| **Trigger Conditions** | Unconditional in `model183` whenever `with_vpar = .true.` (active in W7-A & W7-X regtests!) |
+| **Trigger Conditions** | Unconditional in `model183` whenever `with_vpar = .true.` (active in 4 of 6 W7-A `model183` regtests: `w7a_interchange_vpar_183`, `w7a_interchange_2T_vpar_183`, `w7a_sbc_dirichletT_183`, `w7a_sbc_localT_dT_183`; no W7-X regtests exist in-tree) |
 | **Git Provenance** | `bdded7fe41` (2020-01-28, Nikita Nikulsin) |
 
 ---
@@ -44,9 +44,11 @@ vpar2_vpar = 2.d0*vpar0*vpar*(Bv2*(1.0 + inprod(Psi0,Psi0)))
    Because `*` binds tighter than `+` in Fortran, this evaluates to:
    $$\texttt{vpar2}_{\text{bug}} = v_\parallel^2\left(B_v^2 |\nabla_\perp \Psi_0|^2 + \mathbf{1.0}\right) \neq v_\parallel^2 B^2 = v_\parallel^2 B_v^2\left(1 + |\nabla_\perp \Psi_0|^2\right)!!$$
 4. In the parallel momentum equation (`mod_equations.f90:480-488`), the time derivative $\rho B^2 \partial_t v_\parallel$ uses the exact precomputed `B2 = Bv2 + Bv2*inprod(Psi0,Psi0)`, while the entire nonlinear advection and mirror-force Bernoulli term $\frac{1}{2}\rho\mathbf{B}\cdot\nabla(\texttt{vpar2})$ uses buggy `vpar2`!
-5. For $\Psi_0 = 0$ and physical parallel speed $u_\parallel = v_\parallel B_v$, the code solves:
-   $$\rho\frac{\partial u_\parallel}{\partial t} + \frac{1}{\mathbf{B_v^2}}\rho u_\parallel\frac{\partial u_\parallel}{\partial s} + \frac{\partial p}{\partial s} = 0$$
-   instead of $\rho\partial_t u_\parallel + \rho u_\parallel\partial_s u_\parallel + \frac{1}{2}\rho v_\parallel^2 \partial_s(B_v^2) + \partial_s p = 0$!
+5. For $\Psi_0 = 0$ (where $B = B_v$ and physical parallel speed is $u_\parallel = v_\parallel B_v$), the exact parallel momentum equation in $v_\parallel$ is
+   $$\rho B_v \frac{\partial v_\parallel}{\partial t} + \rho B_v^2 v_\parallel \frac{\partial v_\parallel}{\partial s} + \frac{1}{2}\rho v_\parallel^2 \frac{\partial (B_v^2)}{\partial s} + \frac{\partial p}{\partial s} = 0,$$
+   whereas the buggy code (`vpar2_bug` $= v_\parallel^2$) solves
+   $$\rho B_v \frac{\partial v_\parallel}{\partial t} + \rho v_\parallel \frac{\partial v_\parallel}{\partial s} + \frac{\partial p}{\partial s} = 0$$
+   (equivalently, for constant $B_v$, $\rho\partial_t u_\parallel + \frac{1}{\mathbf{B_v^2}}\rho u_\parallel\partial_s u_\parallel + \partial_s p = 0$ instead of $\rho\partial_t u_\parallel + \rho u_\parallel\partial_s u_\parallel + \partial_s p = 0$)!
    - **W7-A ($B_v \approx 2.36\,\text{T}$, $B_v^2 \approx 5.58$):** nonlinear parallel advection attenuated by **$-82.1\%$** ($0.179\times$).
    - **W7-X ($B_v = 2.5\,\text{T}$, $|\nabla_\perp\Psi|^2 = 0.01$):** `vpar2` $= 1.0625$ vs $6.3125$ (**$-83.2\%$**).
    - **At $5\,\text{T}$:** attenuated by **$-96.0\%$** ($0.04\times$)!

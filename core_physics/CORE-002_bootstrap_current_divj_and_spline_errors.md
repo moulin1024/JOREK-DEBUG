@@ -1,15 +1,15 @@
-# CORE-002: Sauter Bootstrap Current Violates $\nabla\cdot\mathbf{j}_\parallel = 0$ ($+40\text{–}112\%$ LFS Bias), Destroys Counter-Current Bootstrap (`abs(Jb)`), and Corrupts Pedestal $q(\psi_N)$ / $\epsilon$ Splines
+# CORE-002: Sauter Bootstrap Current Violates $\nabla\cdot\mathbf{j}_\parallel = 0$ ($+40\text{–}117\%$ LFS Bias), Destroys Counter-Current Bootstrap (`abs(Jb)`), and Corrupts Pedestal $q(\psi_N)$ / $\epsilon$ Splines
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **Critical — Tier 1 (Silent $+40\text{–}112\%$ Outboard Bootstrap Overestimate & Broken Pedestal $q/\nu_*$)** |
+| **Severity** | **Critical — Tier 1 (Silent $+40\text{–}117\%$ Outboard Bootstrap Overestimate & Broken Pedestal $q/\nu_*$)** |
 | **Category** | Shared Neoclassical Bootstrap Current (`models/mod_bootstrap_functions.f90`) |
-| **Affected File(s)** | [models/mod_bootstrap_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L141), [L157-L158](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L157-L158), [L184-L195](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L184-L195), [L689-L695](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L689-L695), [L734](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L734), [L926-L935](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L926-L935), [L1105-L1108](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L1105-L1108); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/determine_q_profile.f90#L46) |
-| **Affected Models** | **All tokamak MHD models** with `bootstrap = .true.` (`model303`, `307`, `401`, `500`–`502`, `600`, `710`–`712`, `750`) + `jorek2vtk` / `new_diag` |
-| **Trigger Conditions** | `bootstrap = .true.` (unconditional on every step) |
-| **Git Provenance** | `30e08f1aab` (2015-03-16, Stanislas Pamela) |
+| **Affected File(s)** | [models/mod_bootstrap_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L141), [L157-L158](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L157-L158), [L184-L195](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L184-L195), [L418-L434](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L418-L434), [L689-L695](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L689-L695), [L734](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L734), [L926-L935](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L926-L935), [L1105-L1108](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_bootstrap_functions.f90#L1105-L1108); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/determine_q_profile.f90#L46) |
+| **Affected Models** | **All tokamak MHD models** with `bootstrap = .true.` (`model303`, `307`, `333`, `401`, `500`–`502`, `600`, `710`–`712`, `750`) + `jorek2vtk` / `new_diag` |
+| **Trigger Conditions** | **Opt-in** `bootstrap = .true.` (defaults `.false.`, `preset_parameters.f90:201`). Note MHD models evolve `Jb - Jb_0` ($t=0$ equilibrium unaffected; every bootstrap perturbation & direct `Jb` diagnostic carries the full bias) |
+| **Git Provenance** | `30e08f1aab` (2015-03-16, Stanislas Pamela — original `abs(Jb)`); `a2af348643` (2024-02-15, Andres Cathey — `sign(1.d0, psi_bnd-psi_axis)`) |
 
 ---
 
@@ -28,10 +28,10 @@ Jb = abs(Jb) * sign(1.d0,psi_bnd-psi_axis)  ! BUG 3: forces reversed-gradient bo
 ```
 
 Compounding this, `bootstrap_get_q_and_ft_splines` and `bootstrap_spline3_eval_all` introduce **four further severe errors**:
-- **Bug 4 (`L926-L935` + `determine_q_profile.f90:46, 75`):** `determine_q_profile` leaves `q_knots(1) = 0` and SOL knots `q_knots(n_flux+1:n_spline) = 0`, then `L926-L933` shifts `q_knots(1:2) = 0` and fits a global natural cubic spline across both the $0$ core knots and the discontinuous cliff from $q(\psi_N=1)\sim 5\text{–}20$ to `0` in the SOL!
-- **Bug 5 (`L1105-L1108`):** `bootstrap_spline3_eval_all` uses 0-based loop `do i = n-1, 1, -1` on 1-based `psi_knots(1:30)`, skipping the final interval `[29, 30]` (pedestal!).
-- **Bug 6 (`L141, 157-158`):** Uses global edge $\epsilon = a / R_{\text{axis}}$ instead of local $\epsilon(\psi_N) = r(\psi_N)/R_{\text{axis}}$ in Sauter $\nu_{*e}, \nu_{*i} \propto \epsilon^{-3/2}$ (discarding `rad(i)` already returned by `determine_q_profile` at `L734`).
-- **Bug 7 (`L689-L695`, `L638-L653`):** In symmetric double-null (`n_grids(3) = 0`), leaves tail `flux_list%psi_values` uninitialized; also mutates global `grid_xpoint_data` variables in-place on every step.
+- **Bug 4 (`L926-L935` + `determine_q_profile.f90:46, 75`):** `determine_q_profile` leaves `q_knots(1) = 0` and (when `n_open > 0`) SOL knots `q_knots(n_flux+1:n_spline) = 0`, then `L926-L933` shifts `q_knots(1:2) = 0` and fits a global natural cubic spline across both the $0$ core knots and the discontinuous cliff from $q(\psi_N=1)\sim 5\text{–}20$ to `0` in the SOL!
+- **Bug 5 (`L1105-L1108`):** `bootstrap_spline3_eval_all` uses 0-based loop `do i = n-1, 1, -1` on 1-based `psi_knots(1:30)`, skipping the final interval `[29, 30]` (lies in the pedestal for limiter/non-flux-aligned grids or `n_open = 0`; in the SOL beyond `bootstrap_psin_cutoff = 0.9995` for standard X-point grids with `n_open > 0`).
+- **Bug 6 (`L141, 157-158`):** Uses global edge $\epsilon = a / R_{\text{axis}}$ instead of local $\epsilon(\psi_N) = r(\psi_N)/R_{\text{axis}}$ in Sauter $\nu_{*e}, \nu_{*i} \propto \epsilon^{-3/2}$ (discarding `rad(i)` already returned by `determine_q_profile` at `L734`; small $\sim 4\%$ at the pedestal, large in the core).
+- **Bug 7 (`L689-L695`, `L638-L653`, and identically `L418-L434, L470-L476` in `bootstrap_get_averaged_j_spline`):** In symmetric double-null (`n_grids(3) = 0`), leaves tail `flux_list%psi_values` uninitialized; also mutates global `grid_xpoint_data` variables in-place on every step.
 
 ---
 
@@ -64,7 +64,7 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_002`).
 ## 4. Impact Analysis
 
 - **Affected studies (`2015–2026`):** Every JOREK pedestal, ELM, peeling-ballooning, neoclassical tearing mode (NTM), and current-drive simulation using `bootstrap = .true.` over the last decade!
-- Excess $+40\text{–}112\%$ bootstrap current density specifically on the **outboard bad-curvature midplane** directly biases peeling-ballooning stability boundaries and ELM crash dynamics, while `abs(Jb)` breaks bootstrap suppression inside magnetic islands, ELM filaments, and hollow-density / pellet perturbations.
+- Excess $+40\text{–}117\%$ bootstrap current density specifically on the **outboard bad-curvature midplane** directly biases peeling-ballooning stability boundaries and ELM crash dynamics (via `Jb - Jb_0` perturbations during inter-ELM buildup, ELM crashes, and NTM island flattening), while `abs(Jb)` breaks bootstrap suppression inside magnetic islands, ELM filaments, and hollow-density / pellet perturbations.
 
 ---
 
@@ -86,4 +86,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_002`).
 +  Jb = - MU_ZERO * (II**2 / B2_average) * Pe * ( L31*dP_dpsi/Pe + L32*dTe_dpsi/Te &
 +       + L34*alpha*(1.d0 - Rpe)/Rpe*dTi_dpsi/Ti )
 ```
-3. Build $q, f_t, \langle B^2\rangle, r(\psi_N)$ splines strictly on **closed flux surfaces** $\psi_N \in (0, \texttt{bootstrap\_psin\_cutoff}]$ with local `n_flux_loc` (no `q=0` axis or SOL cliff), use local `eps = max(r_local/R_axis, 1.d-3)`, and fix `do i = n_spline - 1, 1, -1` in `bootstrap_spline3_eval_all`.
+3. Build $q, f_t, \langle B^2\rangle, r(\psi_N)$ splines strictly on **closed flux surfaces** $\psi_N \in (0, \texttt{bootstrap\_psin\_cutoff}]$ with local `n_flux_loc` (no `q=0` axis or SOL cliff; also fix `bootstrap_get_averaged_j_spline` `L418-434`), use local `eps = max(r_local/R_axis, 1.d-3)` computed from `(R_max - R_min)/2` or `dl`-weighted radius around `(R_axis, Z_axis)`, and fix `bootstrap_spline3_eval_all` with **`do i = n_spline - 1, 2, -1`** (so out-of-range $\psi_N < \psi_1$ falls through safely to `i = 1`, never OOB `i = 0`!).

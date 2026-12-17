@@ -6,8 +6,8 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High (Diagnostics Only — Underlying MHD State Unaffected)** |
 | **Category** | Postprocessing & Live Diagnostics (`diagnostics/`, `models/domains.f90`) |
-| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_integrals3D.f90); [diagnostics/mod_energy3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/domains.f90#L78-L86); [diagnostics/jorek2vtk.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/jorek2vtk.f90#L1492) |
-| **Git Provenance** | `f37a63e3c` (2011, `domains`), `c961e0554` (2014, `Mach_pol`), `9515b7407` (2019, `Bnorm`), `e2a439232` (2020, `B_R/B_Z`), `f8249b389` (2021, `mod_energy3D`) |
+| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_integrals3D.f90#L1981); [diagnostics/mod_energy3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/domains.f90#L78-L86) |
+| **Git Provenance** | `f37a63e3c` (2011, `domains`), `e96b0ca17` (2014, `Mach_pol`), `9515b7407` (2019, `Bnorm`), `e2a439232` (2020, `B_R/B_Z`), `f8249b389` (2021, `mod_energy3D`) |
 
 ---
 
@@ -26,14 +26,14 @@ Omitting the factors `BR`, `BZ`, `Btor` in the numerator makes `B_R` and `B_Z` *
 ### 1.2 `Mach_pol` Computed 2 Lines Before `Vtheta` ([mod_expression.f90:L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497))
 ```fortran
 Mach_par = Vpar0 / Vsound          ! L1493
-Mach_pol = Vtheta / Vsound         ! L1494: BUG — Vtheta has not been computed yet (0.0 or stale)!
+Mach_pol = Vtheta / Vsound         ! L1494: BUG — Vtheta is initialized to 0 at L1472, so Mach_pol is ALWAYS 0!
 Vtheta   = -1./Btheta * (...) + Vpar0 * Btheta  ! L1496-1497
 ```
-Result: `'Mach_pol'` is identically `0.0` (or stale from previous point) in all `jorek2_postproc` runs since 2014.
+Result: `'Mach_pol'` is **always identically `0.0`** in all `jorek2_postproc` runs since 2014 (`e96b0ca17`).
 
 ### 1.3 `mod_integrals3D.f90` — 8 Missing OpenMP Reductions & Corrupted `Bnorm`
 - 8 shared accumulators (`SAW_tot`, `momentum_x`, `momentum_y`, `local_Prb_cooling`, `local_pn_e`, `local_pn_i`, `local_radiation_cooling`, `local_radiation_cooling_phi`) are updated inside the OpenMP loop without `reduction(+:...)` (non-deterministic data races under multi-threading).
-- `Bnorm` (`int_B_norm`) swaps `dpsidx`/`dpsidy` and omits normalization by `sqrt(x_s**2 + y_s**2)`.
+- `Bnorm` (`L1981`) swaps `dpsidx`/`dpsidy` (correct form $(\psi_Z n_R - \psi_R n_Z)/R$), and `grad_t` (`L1810`) is unnormalized, leaving `int_B_norm` (`L2173`) missing a $1/|\nabla t|^2$ factor.
 
 ### 1.4 Stellarator `mod_energy3D.f90:L99` Passes Exhausted Loop Index `i = 5` to `get_chi`
 In `diagnostics/mod_energy3D.f90:99`, after `do i = 1, 4` finishes (`i = 5`), `get_chi` is called with `i` instead of `ife` as `i_elm`, corrupting `W_mag`/`W_kin` mode-family diagnostics whenever compiled without `USE_DOMM` (GVEC `get_chi_corr`).

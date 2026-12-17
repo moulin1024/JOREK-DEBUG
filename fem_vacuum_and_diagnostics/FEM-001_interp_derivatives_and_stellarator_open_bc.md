@@ -4,10 +4,10 @@
 |---|---|
 | **Bug ID** | `FEM-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **High — Tier 1 (Sign-Inverted Derivatives in 3D/Stellarator Interpolation & Stellarator Open BC)** |
+| **Severity** | **High — Tier 1 (§§1.1, 1.3, 1.4 Confirmed Active); Low — Latent (§1.2 No Callers / Unused Outputs)** |
 | **Category** | Core FEM Interpolation, ADAS Splinear Gradient, & Stellarator JOREK3D Open BC |
-| **Affected File(s)** | [elements/mod_interp.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L221-L223), [L484-L490](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L484-L490), [L553-L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L553-L570), [L639-L646](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L639-L646); [elements/basis_at_gaussian.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/basis_at_gaussian.f90#L78-L82); [models/model183/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_matrix_open.f90#L348-L349); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L180-L183) |
-| **Trigger Conditions** | Stellarator (`n_coord_tor > 1`) particle tracing / `interp_PRZP_1/2`, stellarator open-boundary `model183` (`bc_natural_open = .true.`), any caller of `interp_PRZ_2` using `P_phiphi`, and any caller of `L2D2interp_grad(..., dim=2)` |
+| **Affected File(s)** | [elements/mod_interp.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L221-L223), [L484-L490](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L484-L490), [L553-L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L553-L570), [L639-L646](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L639-L646); [elements/basis_at_gaussian.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/basis_at_gaussian.f90#L78-L82); [models/model183/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_matrix_open.f90#L348-L349), [L469-L470](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_matrix_open.f90#L469-L470); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L180-L183) |
+| **Trigger Conditions** | **Active:** Stellarator (`n_coord_tor > 1`) particle tracing via `interp_PRZP_1` (`mod_fields_linear.f90:215`), stellarator open-boundary `model183` (`bc_natural_open = .true.`), and callers of `L2D2interp_grad(..., dim=2)` (`mod_coronal:291`, `mod_openadas:220`). **Latent (§1.2):** `interp_PRZP_2` has no callers; `P_phiphi` is never returned; `HZ_coord_pp` is a static zero-initialized module array unless compiled with init-to-NaN |
 | **Git Provenance** | `15a2469ea` (2021-09-22, `model183` open BC); `bbcfb5617` / `e3dae8e85` (2024-09/10, `mod_interp.f90`) |
 
 ---
@@ -28,13 +28,11 @@ end do
 ```
 **Proof:** Differentiating $H_{2i} = \cos(k\phi)$ gives $\frac{d}{d\phi}\cos(k\phi) = -k\sin(k\phi) = +k\,H_{2i+1}$ (since $H_{2i+1} = -\sin(k\phi)$). Differentiating $H_{2i+1} = -\sin(k\phi)$ gives $-k\cos(k\phi) = -k\,H_{2i}$. Both signs in `L644–L645` are **exact opposites**, negating `R_phi`, `Z_phi`, `R_sphi`, `Z_sphi`, `R_tphi`, `Z_tphi` in all stellarator `interp_PRZP_1/2` calls! (Compare the correct signs in [elements/basis_at_gaussian.f90:L94-L99](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/basis_at_gaussian.f90#L94-L99).)
 
-### 1.2 `interp_PRZP_2` Copy-Paste Bug on `R_tphi` / `Z_tphi` & Missing Minus Sign on `ddHZ` / `ddHZ_coord`
-- **[mod_interp.f90:L554, L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L554-L570):**
-  `R_tphi = R_tphi + vp*H_s(kf,kv)` and `Z_tphi = Z_tphi + vp*H_s(kf,kv)` use `H_s` instead of `H_t` (making `R_tphi == R_sphi` and `Z_tphi == Z_sphi` identically!).
-- **[mod_interp.f90:L221-L223, L484-L490](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L221-L223):**
-  `ddHZ(i) = HZ(i)*(n_period*(i/2))**2` omits the minus sign from $\frac{d^2}{d\phi^2}\cos(k\phi) = -k^2\cos(k\phi)$, returning `-P_phiphi`, `-R_phiphi`, `-Z_phiphi` for all $n > 0$.
-- **[basis_at_gaussian.f90:L78-L82](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/basis_at_gaussian.f90#L78-L82):**
-  `HZ_coord_pp(1, k) = 0.d0` is never initialized (unlike `HZ_pp(1, k) = 0.d0`), leaving uninitialized memory / sNaN read in stellarator assembly (`model180`, `model183`, `mod_chi`).
+### 1.2 *(Latent / Low Severity)* `interp_PRZP_2` `R_tphi`/`Z_tphi`, `ddHZ`/`ddHZ_coord`, & `HZ_coord_pp(1,k)`
+All three defects below are real code errors, **but currently latent** (nothing in-tree consumes their wrong outputs):
+- **[mod_interp.f90:L554, L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L554-L570):** `R_tphi` and `Z_tphi` use `H_s` instead of `H_t`, **but `interp_PRZP_2` has no callers in the repository**.
+- **[mod_interp.f90:L221-L223, L484-L490](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/mod_interp.f90#L221-L223):** `ddHZ` and `ddHZ_coord` omit the minus sign, **but `P_phiphi` is never returned by any particle wrapper** (`mod_fields_linear` and `hermite_birkhoff` keep it local).
+- **[basis_at_gaussian.f90:L78-L82](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/elements/basis_at_gaussian.f90#L78-L82):** `HZ_coord_pp(1, k) = 0.d0` is never assigned explicitly; because it is a static module array (`L41`), it is zero in practice and poses a NaN risk only under init-to-NaN debug builds.
 
 ### 1.3 Stellarator `model183` Open-Boundary `zj` Missing `/BigR` ([models/model183/mod_boundary_matrix_open.f90:L348-L349](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_matrix_open.f90#L348-L349))
 Look at `L348-L349` (computing $(\mathbf{B}_v\cdot\nabla)(\mathbf{B}_v\cdot\nabla\Psi_0)$ where $B_{v,\phi} = \frac{1}{R}\partial_\phi \chi = \texttt{chi(0,0,1)}/R$):
@@ -64,8 +62,8 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_fem_001`).
 
 ## 3. Impact Analysis
 
-- **Stellarator JOREK3D studies (`2022–2026`):** Open-boundary divertor simulations in `model183` (`bc_natural_open = .true.`) suffer an $R\times$ error in the natural `zj` BC; post-Oct-2024 stellarator particle tracing via `interp_PRZP_1/2` gets inverted `R_phi, Z_phi` and wrong `R_tphi, Z_tphi`; non-`USE_DOMM` stellarator runs hit uninitialized `HZ_coord_pp(1,k)`.
-- **ADAS / Coronal density gradients:** `L2D2interp_grad(..., dim=2)` returns garbage/zero for $\partial/\partial(\log_{10} n_e)$ (currently used in Jacobians/diagnostics).
+- **Stellarator JOREK3D studies (`2022–2026`):** Open-boundary divertor simulations in `model183` (`bc_natural_open = .true.`) suffer an $R\times$ error in the natural `zj` BC; post-Oct-2024 stellarator particle tracing via `interp_PRZP_1` gets inverted `R_phi, Z_phi`. (§1.2 defects are latent today.)
+- **ADAS / Coronal density gradients:** `L2D2interp_grad(..., dim=2)` returns a *wrong but plausible* derivative for $\partial/\partial(\log_{10} n_e)$ (e.g., $2.867$ vs. exact $2.700$ on $f = 2R + 3Z + 0.5RZ$, and $0$ on pure $g(x)$ independent of $y$; used in `mod_coronal:291` and `mod_openadas:220`).
 
 ---
 

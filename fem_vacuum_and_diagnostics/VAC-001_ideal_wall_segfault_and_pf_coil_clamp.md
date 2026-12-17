@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Silent Sign Flip in Active PF Control; Guaranteed Crash in Ideal-Wall Mode)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Coupling (`vacuum/`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2935-L3001), [L369, L432](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L369); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L180), [L402](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/mod_vacuum_fields.f90#L700-L709) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2935-L3001), [L432](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L432); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/mod_vacuum_fields.f90#L700-L709) |
 | **Trigger Conditions** | **Bug A:** Free-boundary PF active feedback coil hitting `I_coils_max(i)`. **Bug B:** `freeboundary = .true.` with `resistive_wall = .false.` (ideal wall). **Bug C:** Vacuum-region synthetic diagnostics (`vacuum_plasma_fields`) |
 | **Git Provenance** | `9059e01c8` (2020-11-18, N. Schwarz — coil clamp); `990f95de0` (2024-08-14, F. J. Artola — `vacuum_plasma_fields`) |
 
@@ -41,9 +41,9 @@ end do
 `response_m_e` and `response_m_j` are allocated only inside `matrix_multiplication` (`L991`), which is called only in `if (resistive_wall)`. In the `else ! (Ideal wall)` branch (`L2990–L2999`), both unallocated allocatables are assigned, sliced, and passed to `MPI_Allreduce` $\implies$ immediate SIGSEGV on step 0.
 
 ### Bug C: MPI Type Width Mismatches & Boundary Triangle Indexing
-- `vacuum_response.f90:369, 432`: broadcasts 64-bit `MPI_OFFSET_KIND` `disp` as 32-bit `MPI_INTEGER` (truncates STARWALL response files $> 4\,\text{GB}$).
-- `vacuum.f90:180, 402`: broadcasts 4-byte `integer :: axis_position_ts%len` as 8-byte `MPI_DOUBLE_PRECISION` (4-byte OOB memory corruption).
-- `mod_vacuum_fields.f90:700-709`: uses `node%x(1, i_bas, 1:2)` instead of `direction(i_vertex, i_bas)` when constructing boundary triangles.
+- `vacuum_response.f90:L432`: broadcasts 64-bit `MPI_OFFSET_KIND` `disp` (`L369`) as 32-bit `MPI_INTEGER` (non-root ranks keep matching high 32 bits when adding array sizes at `L501`, so it only fails if a 4 GiB boundary falls inside a root-only header read; still should be `MPI_OFFSET`).
+- `vacuum.f90:L402`: broadcasts 4-byte `integer :: axis_position_ts%len` (`L180`) as 8-byte `MPI_DOUBLE_PRECISION` (on x86_64 the extra 4 bytes land in alignment padding before the 8-byte-aligned allocatable descriptor so there is no practical corruption today, but still UB/worth fixing).
+- `mod_vacuum_fields.f90:L706-L707`: uses `node%x(1, i_bas, 1:2)` instead of `direction(i_vertex, i_bas)` when constructing boundary triangles (`direction(:,2) = 3` on even sides).
 
 ---
 
@@ -73,4 +73,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_vac_001`).
        I_coils(i) = I_coils(i)  + delta_Icoils_0(i)
      end do
 ```
-Also allocate `response_m_e`/`response_m_j` before the `if (resistive_wall)` split, change `MPI_INTEGER` $\to$ `MPI_OFFSET` at `L369, L432`, change `MPI_DOUBLE_PRECISION` $\to$ `MPI_INTEGER` at `vacuum.f90:180, 402`, and index `node%x(1, direction(i_vertex, i_bas), 1:2)` in `mod_vacuum_fields.f90:706-707`.
+Also allocate `response_m_e`/`response_m_j` before the `if (resistive_wall)` split, change `MPI_INTEGER` $\to$ `MPI_OFFSET` at `vacuum_response.f90:L432`, change `MPI_DOUBLE_PRECISION` $\to$ `MPI_INTEGER` at `vacuum.f90:L402`, and index `node%x(1, direction(i_vertex, i_bas), 1:2)` in `mod_vacuum_fields.f90:L706-L707`.

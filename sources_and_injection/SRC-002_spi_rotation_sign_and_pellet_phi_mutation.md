@@ -7,8 +7,8 @@
 | **Severity** | **High — Tier 1 (Inverted Toroidal Shard Velocity & Non-Orthogonal Speed Distortion; Corrupted $\phi$ Under Combined Pellet+MGI/SPI)** |
 | **Category** | Shattered Pellet & Pellet Injection (`models/pellet_module.f90`) |
 | **Affected File(s)** | [models/pellet_module.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L837-L842), [L883-L896](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L883-L896) (`init_spi_pellets`); [L66-L68, L83, L95, L99](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L66-L99) (`pellet_source2`) |
-| **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` |
-| **Trigger Conditions** | **Bug A:** Any SPI run with non-zero toroidal injector inclination (`spi_Vel_RxZref /= 0`); unaffected if purely radial (`spi_Vel_RxZref == 0`). **Bug B:** `use_pellet = .true.` combined with MGI/SPI in the same run (or OpenMP parallel assembly writing module globals) |
+| **Affected Models** | **Bug A:** `model500`, `model501`, `model502`, `model600`, `model712`, `model750`. **Bug B (`pellet_source2`):** `model500`, `model600`, `model712`, `model750` (`model501`/`502` do not call `pellet_source2`) |
+| **Trigger Conditions** | **Bug A:** Any SPI run with non-zero toroidal injector inclination (`spi_Vel_RxZref /= 0`); unaffected if purely radial (`spi_Vel_RxZref == 0`). **Bug B:** `use_pellet = .true.` (`pellet_amplitude > 0` or `pellet_particles > 0`) combined with MGI/SPI in the same run |
 | **Git Provenance** | `fad2d5949` (2019-08-24, D. Hu — SPI rotation); `0a65531be` (2020-04-09, D. Hu — `pellet_source2`) |
 
 ---
@@ -36,7 +36,7 @@ spi_Vel_RxZ_tmp = spi_Vel_x * sin(spi_rotation_02) &
 ```fortran
 if (phi .gt. PI) phi = 2*PI - phi   ! L68 and L83: mutates caller's `phi` in mod_elt_matrix_fft!
 ```
-In `model600` ([mod_elt_matrix_fft.f90:L1339-L1382](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1339-L1382)), `pellet_source2` is called **before** `total_neutral_source` / `total_imp_source` using the **same** local variable `phi`. Mutating `phi` mirrors $\phi \in (\pi, 2\pi)$ onto $(0, \pi)$ for all subsequent MGI/SPI source evaluations! Additionally, `pellet_source2` writes module-level globals (`pellet_particles`, `phys_pellet_volume`, `pellet_atomic`, etc.) inside an OpenMP parallel region (data race).
+In `model600` ([mod_elt_matrix_fft.f90:L1339-L1382](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1339-L1382)), `pellet_source2` is called **before** `total_neutral_source` / `total_imp_source` using the **same** local variable `phi`. Mutating `phi` mirrors $\phi \in (\pi, 2\pi)$ onto $(0, \pi)$ for all subsequent MGI/SPI source evaluations! *(Note: `pellet_source2` also writes module globals `phys_pellet_volume`/`pellet_atomic` inside OpenMP, though every thread writes identical values so that race is benign — still good hygiene to make them thread-local.)*
 
 ---
 

@@ -8,8 +8,8 @@
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1594-L1596) vs. [L1573-L1575](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1573-L1575) and [L1159-L1168](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1159-L1168), [L1180-L1185](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1180-L1185) |
 | **Affected Models** | `model600` ONLY (`model303` and `model500` use `BigR**1` + `T0_x/y` consistently!) |
-| **Trigger Conditions** | `Wdia = .true.` (and `tauIC /= 0`); `R^2` mismatch occurs whenever default `visco_old_setup = .false.` ([models/preset_parameters.f90:L54](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L54)); `Ti0_x/y` bug occurs whenever `visco_T_dependent = .true.` |
-| **Git Provenance** | `a690c33963` (2021-12-13, Javier Artola) |
+| **Trigger Conditions** | **Opt-in** `Wdia = .true.` (defaults `.false.`, `preset_parameters.f90:526`) with `tauIC /= 0`; `R^2` mismatch occurs whenever default `visco_old_setup = .false.` ([L54](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L54)); `Ti0_x/y` bug occurs whenever `visco_T_dependent = .true.` |
+| **Git Provenance** | `9f59147b9` (2021-03-23, `model600` creation; `a690c33963` in 2021-12 only added `factor()` diagnostic indices) |
 
 ---
 
@@ -61,7 +61,7 @@ At [L1167](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353
 ## 3. Minimal Reproduction
 
 1. Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_011`).
-2. Initialize an axisymmetric `model600` pedestal with `tauIC /= 0`, `Wdia = .true.`, `visco_old_setup = .false.` (default), and exact zero-ion-flow balance $\nabla u = -\frac{2\tau_{IC}}{\rho}\nabla p_i$ ($w_0 = -W_{\text{dia}}$). Measure the total viscous RHS (`factor(var_u, 3) + factor(var_u, 8)`): instead of vanishing, it equals $(1 - 1/R^2)$ of the full $E\times B$ viscosity!
+2. Initialize an axisymmetric `model600` pedestal with `tauIC /= 0`, `Wdia = .true.`, `visco_old_setup = .false.` (default), constant $\mu$, and exact zero-ion-flow balance $\nabla u = -\frac{2\tau_{IC}}{\rho}\nabla p_i$ ($w_0 = -W_{\text{dia}}$). Measure the total viscous RHS (`factor(var_u, 3) + factor(var_u, 8)`): instead of vanishing, it leaves an approximate $(1 - 1/R^2)$ residual of the poloidal $E\times B$ viscosity (and with `visco_T_dependent = .true.`, an additional mismatch from $\nabla T_i$ vs. $\nabla T_{\text{or\_Te}}$; Jacobian `L2651` also has the factor-2 issue).
 
 ---
 

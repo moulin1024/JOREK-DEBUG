@@ -8,7 +8,7 @@
 | **Category** | Reduced-MHD Core PDE RHS (`var_vpar`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1766-L1770) (+ Jacobians [L3007-L3008](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3007-L3008), [L3143-L3144](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3143-L3144)) |
 | **Affected Models** | `model600` ONLY |
-| **Trigger Conditions** | `with_vpar = .true.` and non-zero inward particle pinch (`V_prof_pinch /= 0`) |
+| **Trigger Conditions** | **Opt-in:** `with_vpar = .true.` and non-zero inward particle pinch (`V_prof_pinch /= 0`, defaults to `0`) |
 | **Git Provenance** | `7c9342e9f8` (2026-03-09, Mate Szucs — *"first go at adding V_pinch to momentum equation too"*) |
 
 ---
@@ -47,7 +47,7 @@ Because `L1768-L1770` omits `* BB2`, its units are $[\rho \cdot v \cdot \texttt{
 Notice also what happens in conservative form (`fact_conservative_u = 1`): `var_rho` adds $-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}})$ to $\partial_t\rho$, so the conservative LHS $\partial_t(\rho v_\parallel) B^2 = \rho B^2 \partial_t v_\parallel + v_\parallel B^2 \partial_t\rho$ gets an uncompensated $+v_\parallel B^2 (-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}}))$ unless the **conservative** pinch flux $-\nabla\cdot(\rho v_\parallel \mathbf{v}_{\text{pinch}}) B^2$ (integrated by parts just like `var_rho` [L1687](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1687)!) is added to `var_vpar`!
 - In conservative form (`fact_conservative_u = 1`), adding $-\nabla\cdot(\rho v_\parallel \mathbf{v}_{\text{pinch}}) B^2$:
   - Weak form (holding $B^2$ outside or inside): `- V_prof_pinch / sqrt(psi_grad2) * (v_x * ps0_x + v_y * ps0_y) * r0 * vpar0 * BB2 * BigR * xjac * tstep`
-  - Conserves total parallel momentum $\int \rho v_\parallel B^2 dV$ identically (test function $v = 1 \implies \nabla v = 0$)!
+  - Conserves the pinch flux contribution to $\int \rho v_\parallel B^2 dV$ identically (test function $v = 1 \implies \nabla v = 0$; total momentum conservation also depends on the inertia convention in `RMHD-004`).
 - In non-conservative form (`fact_conservative_u = 0`), adding $-\rho B^2 \mathbf{v}_{\text{pinch}}\cdot\nabla v_\parallel$ requires `* BB2`!
 
 *(Also note the Jacobian sign at [L3007](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3007) and [L3143](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3143): `amat` must have the **negative** of $\partial(\text{rhs})/\partial x$, i.e. **`- V_prof_pinch`** instead of **`+ V_prof_pinch`** — both `L3007` and `L3143` have the **wrong sign** `+` on top of missing `* BB2`!)*

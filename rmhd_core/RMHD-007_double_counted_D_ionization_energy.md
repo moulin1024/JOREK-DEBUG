@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5377-L5390), [L1909-L1911](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1909-L1911), [L1947-L1973](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1947-L1973), [L2046-L2048](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2046-L2048), [L2085-L2111](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2085-L2111); [models/mod_atomic_coeff_deuterium.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L285-L286) |
 | **Affected Models** | `model600` (and `model750` if both flags enabled) |
 | **Trigger Conditions** | `with_impurities = .true.` **AND** `with_neutrals = .true.` (allowed for MGI, divertor detachment with impurities + fluid D neutrals, and pure-impurity SPI with fluid D neutrals; only SPI with `spi_quantity_bg > 0` stops at [initialise_parameters.f90:L399](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L399)) |
-| **Git Provenance** | Present since `model600` merged `with_impurities` (`E_ion_bg = 13.6 eV` from `model501/502`) with `with_neutrals` (`ksi_ion_norm` + `LradDcont_corr` from `model500`) |
+| **Git Provenance** | **Two-part provenance:** Ionization double-counting dates to the 2021 `model600` merge of `with_impurities` (`E_ion_bg = 13.6 eV`) and `with_neutrals` (`ksi_ion_norm`). The recombination **$+13.6\,\text{eV}$ unphysical electron heating** appeared in **April 2025** (`29d73b377` / `67f303374`), when `LradDcont_corr` began subtracting `Srec_T * ksi_ion_norm` (prior to April 2025, uncorrected PRB with `E_ion_bg` handled recombination consistently). |
 
 ---
 
@@ -50,7 +50,7 @@ Because `LradDcont_T` contains Bremsstrahlung plus the recombination photon powe
 ## 3. Minimal Reproduction
 
 1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_007`).
-2. **JOREK 0D Test:** Compile `model600` with both `WITH_Impurities` and `WITH_Neutrals`, set $\rho_{\text{imp}} \equiv 0$, $T_e = 1.0\,\text{eV}$, $\rho = 1.0$, $\rho_n = 0$: as D recombines, $T_e$ **rises unphysically** by $\sim +13.6\,\text{eV}$ per recombined ion instead of cooling! At $T_e = 20\,\text{eV}$ with $\rho_n = 1.0$, ionizing neutrals drains $27.3\,\text{eV}$ per ionization instead of $13.6\,\text{eV}$.
+2. **JOREK 0D Test:** Compile `model600` with both `WITH_Impurities` and `WITH_Neutrals`, set $\rho_{\text{imp}} \equiv 0$, $T_e = 1.0\,\text{eV}$, $\rho = 1.0$, $\rho_n = 0$: as D recombines, electrons gain $\sim +13.6\,\text{eV}$ of unphysical *energy* per recombined ion (causing $T_e$ to rise instead of cool)! At $T_e = 20\,\text{eV}$ with $\rho_n = 1.0$, ionizing neutrals drains $27.3\,\text{eV}$ per ionization instead of $13.6\,\text{eV}$.
 
 ---
 

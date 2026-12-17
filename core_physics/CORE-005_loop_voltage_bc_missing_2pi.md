@@ -8,8 +8,8 @@
 | **Category** | Boundary Conditions — Toroidal Loop Voltage (`models/model600/`, `models/model183/`) |
 | **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L97-L108) |
 | **Affected Models** | `model600`, `model183` |
-| **Trigger Conditions** | `loop_voltage /= 0.d0` with fixed-boundary $n=0$ $\psi$ (`.not. is_freebound(1, var_psi)`) |
-| **Git Provenance** | `c445e08a52` (2025-08-20, Daniel Maris in `model600`, accidentally removing `/(2.d0*PI)` from `7feb436e`; copied to `model183` in `90415cdd`) |
+| **Trigger Conditions** | **Opt-in** `loop_voltage /= 0.d0` (default `0.d0`, `preset_parameters.f90:387`) with fixed-boundary $n=0$ $\psi$ (`.not. is_freebound(1, var_psi)`) |
+| **Git Provenance** | **`29f7a92e18`** (**2024-02-01**, Lovepreet Singh — removed `/(2.d0*PI)` from `7feb436e` in `model600`; `c445e08a52` in Aug 2025 only renamed `MASS_PROTON`); copied to `model183` in `90415cdd` (2026-05-07) |
 
 ---
 
@@ -30,7 +30,7 @@ call boundary_conditions_add_RHS(       &
 
 ## 2. Mathematical Derivation & Proof
 
-In JOREK's coordinate and normalization convention (`docs/physics/normalization.md:32`):
+In JOREK's coordinate and normalization convention (`docs/physics/normalization.md:L22, L38`):
 - $\mathbf{B} = F_0\nabla\phi + \nabla\psi\times\nabla\phi$, so $\psi = R A_\phi = \Phi_{\text{pol}} / (2\pi)$ has SI units $[\text{T}\cdot\text{m}^2] = [\text{Wb}\,\text{rad}^{-1}]$.
 - Physical time is $t_{\text{SI}} = t_{\text{norm}}\, t_{\text{JOREK}}$ with $t_{\text{norm}} = \sqrt{\mu_0 \rho_0}$.
 
@@ -52,7 +52,7 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_005`).
 
 ## 4. Impact Analysis
 
-- Every `model600` and `model183` simulation since August 2025 specifying `loop_voltage /= 0` (current ramp-up, Ohmic current maintenance, runaway-electron electric field studies) applies **$6.283\times$ the requested loop voltage**, inflating inductive electric fields $E_\phi$, Ohmic heating, and $dI_p/dt$ by $2\pi$.
+- Every `model600` simulation since **February 2024** (`29f7a92e18`) and `model183` simulation since May 2026 (`90415cdd`) specifying `loop_voltage /= 0` (current ramp-up, Ohmic current maintenance, runaway-electron electric field studies) applies **$6.283\times$ the requested loop voltage**, inflating inductive electric fields $E_\phi$, Ohmic heating, and $dI_p/dt$ by $2\pi$.
 
 ---
 
@@ -69,4 +69,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_005`).
 +                          RHS_loc, ZBIG*(loop_voltage/(2.d0*PI)*sqrt(MU_ZERO*central_density*central_mass*ATOMIC_MASS_UNIT*1.d20))* tstep, &
                            a_mat%i_tor_min, a_mat%i_tor_max)
 ```
-Apply the identical `/ (2.d0 * PI)` fix to [models/model183/mod_boundary_conditions.f90:L104](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L104).
+Apply the identical `/ (2.d0 * PI)` fix to [models/model183/mod_boundary_conditions.f90:L105](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L105) **AND add `PI` to `use constants, only: PI, MU_ZERO, ATOMIC_MASS_UNIT` at [L40](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L40)** (otherwise `model183` will fail to compile under `implicit none`!).

@@ -5,11 +5,11 @@
 | **Bug ID** | `RMHD-013` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Medium — Tier 2 (Breaks Field-Alignment & Total-vs-Impurity Mass Consistency)** |
-| **Category** | Reduced-MHD Core PDE RHS (`var_rhoimp`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1690) (also check `amat_k`/`amat_n`/`amat_kn` for `var_rhoimp`) |
+| **Category** | Reduced-MHD Core PDE RHS (`var_rhoimp`, RHS-only omission — Jacobian is already correct) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1690) (Jacobians `L4580-4581`, `L4636`, `L4652` already include the term) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | `use_sc = .true.`, `with_impurities = .true.`, `D_par_imp_sc_num /= 0`, `n_tor > 1` (3D) |
-| **Git Provenance** | `8c5cb44886` (2025-04-03, George Su — *"renamed D_prof_par to D_par_local, and using it for all elt_matrix modules"*) |
+| **Git Provenance** | `601553233` (2022-02-16, Di Hu — omission already present before `8c5cb44886` renamed `D_prof_par_imp` to `D_par_local_imp` in April 2025) |
 
 ---
 
@@ -53,7 +53,7 @@ For $n > 0$ modes:
 
 ## 4. Impact Analysis
 
-- **Affected studies:** 3D `model600` SPI/MGI impurity simulations using shock-capturing parallel impurity diffusion (`D_par_imp_sc_num > 0`) since April 2025 (`8c5cb44886`).
+- **Affected studies:** 3D `model600` SPI/MGI impurity simulations using shock-capturing parallel impurity diffusion (`D_par_imp_sc_num > 0`) since **February 2022** (`601553233`).
 
 ---
 
@@ -69,4 +69,4 @@ For $n > 0$ modes:
 +                    - ((D_par_local_imp+D_par_imp_sc_num*tau_sc)-D_prof_imp) * BigR / BB2 * Bgrad_rho_k_star * (Bgrad_rhoimp) * xjac * tstep * factor(var_rhoimp,1)&
                      - D_prof_imp * BigR  * (            v_p * rimp0_p /BigR**2)                             * xjac * tstep * factor(var_rhoimp,2)&
 ```
-Also verify that `amat_k(var_rhoimp, var_psi/rhoimp)` and `amat_kn(var_rhoimp, var_rhoimp)` include `+ D_par_imp_sc_num * tau_sc` consistently!
+No Jacobian edits are needed — `amat_k(var_rhoimp, var_psi/rhoimp)` ([L4580-L4581](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4580-L4581), [L4636](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4636)) and `amat_kn(var_rhoimp, var_rhoimp)` ([L4652](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4652)) already include `+ D_par_imp_sc_num * tau_sc` (so fixing `L2203` also resolves the RHS/Jacobian mismatch!).

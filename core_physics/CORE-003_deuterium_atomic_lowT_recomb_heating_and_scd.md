@@ -7,9 +7,9 @@
 | **Severity** | **Critical — Tier 1 (Energy Conservation Violation & Artificial $0.2\,\text{eV}$ Heating Barrier)** |
 | **Category** | Shared Deuterium Atomic Coefficients (`models/mod_atomic_coeff_deuterium.f90`) |
 | **Affected File(s)** | [models/mod_atomic_coeff_deuterium.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L129-L137), [L177-L186](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L177-L186), [L235-L243](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L235-L243), [L270-L275](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L270-L275), [L285-L286](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L285-L286), [L370](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L370) |
-| **Affected Models** | `model600` (`with_neutrals = .true.`), `model500` (and `model307`/`model600` callers of `rec_rate_to_kinetic`) |
-| **Trigger Conditions** | **Bug A:** Detached divertor / cold MGI / SPI plasma cooling below $T_e = 0.2\,\text{eV}$. **Bug B:** `correct_neg = .true.` with `ne0 < rho_min`. **Bug C:** `old_deuterium_atomic = .true.` (all $T_e$). **Bug D:** `rec_rate_to_kinetic` |
-| **Git Provenance** | `7e35756ce2` (2021-01-29, Sven Korving) |
+| **Affected Models** | `model600` (`with_neutrals = .true.`), `model500` *(Bug B `correct_neg` only passed by `model600`+diagnostics; Bug D `rec_rate_to_kinetic` is currently **latent** with zero runtime impact)* |
+| **Trigger Conditions** | **Bug A:** Detached divertor / cold MGI / SPI plasma cooling below $T_e = 0.2\,\text{eV}$. **Bug B:** `model600`+diagnostics (`correct_neg = .true.`) when raw `ne0 < rho_min` (default `1.d-20`, i.e., negative density). **Bug C:** Opt-in `old_deuterium_atomic = .true.` (default `.false.`, active in 3 regtests). **Bug D:** Latent (`Sion_T`/`dSion_dT` from `rec_rate_to_kinetic` unused or multiplied by `rn0 = 0` at all 4 call sites) |
+| **Git Provenance** | **`b3011f7a52`** (2025-04-10, George Su — moved `LradDcont_corr = LradDcont_T - Srec_T * ksi_ion_norm` to `L285`, introducing Bugs A, B interaction, and C1); `7e35756ce2` (2021-01-29, Sven Korving — Bug D `rec_rate_to_kinetic` only) |
 
 ---
 
@@ -37,7 +37,7 @@ dLradDcont_dT_corr = dLradDcont_dT - dSrec_dT * ksi_ion_norm
 
 Additionally:
 - **`old_deuterium_atomic = .true.` (`L177-L185`, `L285`):** `L183` includes Bremsstrahlung **only** (no recombination radiation), yet `L285` still subtracts `13.71 eV * Srec_T` at **all** $T_e$; `L177` multiplies `13.6` by `2.d0` AND divides `T0` by `2.d0` (extra $\sqrt{2} = +41.4\%$ factor in `Srec_T`); and `L185` has `8` instead of `4` ($2\times$ derivative error).
-- **`rec_rate_to_kinetic` (`L370`):** Calls `ad_deuterium%scd%interp(1, ...)` instead of `0` (reading unfilled ADAS slot `1` = $10^{-66}\,\text{m}^3/\text{s}$).
+- **`rec_rate_to_kinetic` (`L370`) *(Latent — zero current runtime impact)*:** Calls `ad_deuterium%scd%interp(1, ...)` instead of `0` (reading unfilled ADAS slot `1` = $10^{-66}\,\text{m}^3/\text{s}$), though all 4 in-tree callers either ignore `Sion_T`/`dSion_dT` (`model307:800`, `mod_integrals3D:908`, `mod_integrate_recomb:205,210`) or have `rn0 = 0` (`model600:1400`).
 
 ---
 

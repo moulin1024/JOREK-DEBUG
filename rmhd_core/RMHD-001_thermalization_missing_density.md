@@ -7,9 +7,9 @@
 | **Severity** | **Critical — Tier 1 (Silent Converged-Physics Error)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_Ti`, `var_Te`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5604-L5635) |
-| **Affected Models** | `model600` ONLY (`model183`, `model401`, `model712`, `model750` include `* r0_corr`/`* rho0_corr`) |
+| **Affected Models** | **BUG 1:** `model600` ONLY (`model183`, `model401`, `model712`, `model750` include `* r0_corr`/`* rho0_corr`). **BUG 2 ($\ln\Lambda$):** family-wide across `model401`, `model600`, `model712`, `model750` (only `model183` has the $T_e \ge 10\,\text{eV}$ branch). |
 | **Trigger Conditions** | `with_TiTe = .true.`, `with_impurities = .false.`, `thermalization = .true.` (**default** in [models/preset_parameters.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L875)) |
-| **Git Provenance** | `e749632028` (2022-02-09, Di Hu — *"Merge remote-tracking branch 'origin/develop' into feature/model600-with-impurities"*) |
+| **Git Provenance** | **Regression:** `4966f0253` (2021-04-16, *"Fixed for the rest of the models"*) added `* r0_corr` to `model600`, then merge `e749632028` (2022-02-09, Di Hu — *"Merge remote-tracking branch 'origin/develop' into feature/model600-with-impurities"*) dropped it again. |
 
 ---
 
@@ -30,23 +30,23 @@ endif
 dTe_i = (nu_e_imp + nu_e_bg) * (Ti0_corr - Te0_corr) * (r0_corr + alpha_e*rimp0_corr)
 ```
 
-However, the `else ! i.e. when with_impurities==.f.` branch ([L5599-L5635](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5599-L5635)) contains **three compounding bugs**:
+However, the `else ! i.e. when with_impurities==.f.` branch ([L5599-L5635](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5599-L5635)) drops `* r0_corr` (BUG 1, a Critical `model600` regression), uses a single-branch Coulomb log (BUG 2, a lower-severity family-wide simplification also present in `model401`/`model712`/`model750`), and requires coupled Jacobian updates when BUG 1 is fixed (item 3 below):
 
 ```fortran
 ! models/model600/mod_elt_matrix_fft.f90:5604-5634 (BUGGY)
-lambda_e_bg  = 23. - log((ne_SI*1.d-6)**0.5*Te_corr_eV**(-1.5)) ! BUG 2: missing Te >= 10 eV branch
+lambda_e_bg  = 23. - log((ne_SI*1.d-6)**0.5*Te_corr_eV**(-1.5)) ! BUG 2 (family-wide): no Te >= 10 eV branch
 nu_e_bg      = 1.8d-19*(1.d6*MASS_ELECTRON*ATOMIC_MASS_UNIT*central_mass) ** 0.5       &
                * (1.d14*central_density*r0_corr) * lambda_e_bg                         &
                / (1.d3*(MASS_ELECTRON*Ti0_corr+Te0_corr*ATOMIC_MASS_UNIT*central_mass) &
                / (EL_CHG * MU_ZERO * central_density * 1.d20)) ** 1.5
 ...
 nu_e_bg      = nu_e_bg * t_norm
-dTe_i        = nu_e_bg * (Ti0_corr - Te0_corr)                  ! BUG 1: MISSING * r0_corr !!
+dTe_i        = nu_e_bg * (Ti0_corr - Te0_corr)                  ! BUG 1 (CRITICAL): MISSING * r0_corr !!
 dTi_e        = -dTe_i
 ...
-ddTe_i_dTi   = dnu_e_bg_dTi  * (Ti0_corr - Te0_corr) + nu_e_bg  ! BUG 3: missing * r0_corr & dTi0_corr_dT
-ddTe_i_dTe   = dnu_e_bg_dTe  * (Ti0_corr - Te0_corr) - nu_e_bg  ! BUG 3: missing * r0_corr & dTe0_corr_dT
-ddTe_i_drho  = dnu_e_bg_drho * (Ti0_corr - Te0_corr)            ! BUG 3: missing product rule term
+ddTe_i_dTi   = dnu_e_bg_dTi  * (Ti0_corr - Te0_corr) + nu_e_bg  ! Update with BUG 1 (+ dTi0_corr_dT near floor)
+ddTe_i_dTe   = dnu_e_bg_dTe  * (Ti0_corr - Te0_corr) - nu_e_bg  ! Update with BUG 1 (+ dTe0_corr_dT near floor)
+ddTe_i_drho  = dnu_e_bg_drho * (Ti0_corr - Te0_corr)            ! Consistent with buggy RHS; must add product rule with BUG 1 fix
 ```
 
 ---
@@ -93,8 +93,8 @@ Every other 2T model in JOREK has the `* r0_corr` / `* rho0_corr` factor:
    - Build `model600` with `WITH_TiTe` and **without** `WITH_Impurities` (`thermalization = .true.`).
    - Initialize a spatially uniform plasma with $\tilde{\rho} = 0.05$ ($n_e = 5\times 10^{18}\,\text{m}^{-3}$ for `central_density = 1.0`), $T_i = 200\,\text{eV}$, $T_e = 50\,\text{eV}$, zero sources, zero transport.
    - Advance 1–10 steps and measure $\tau_{\text{eq}}^{-1} = -\frac{1}{T_i - T_e}\frac{d(T_i - T_e)}{dt}$.
-   - **Observed:** $\tau_{\text{eq}}^{-1}$ is **$21.5\times$ faster** than $2\nu_\varepsilon^{e|i}$ (independent of $\tilde{\rho}$ instead of proportional to $\tilde{\rho}$!).
-   - Compare with the same uniform test compiled with `WITH_Impurities` and $\rho_{\text{imp}} \equiv 0$: the two runs give results differing by a factor of $1/\tilde{\rho} = 20\times$!
+   - **Observed:** $\tau_{\text{eq}}^{-1}$ is **$21.4\times$ faster** than $2\nu_\varepsilon^{e|i}$ (independent of $\tilde{\rho}$ instead of proportional to $\tilde{\rho}$!).
+   - Compare with the same uniform test compiled with `WITH_Impurities` and $\rho_{\text{imp}} \equiv 0$: the two runs give results differing by a factor of **$21.4\times$** ($1/\tilde{\rho} = 20\times$ from missing `* r0_corr` plus $1.07\times$ from the $\ln\Lambda$ branch)!
 
 ---
 
@@ -104,7 +104,7 @@ Every other 2T model in JOREK has the `* r0_corr` / `* rho0_corr` factor:
   - **Pedestal / ELM simulations** ($\tilde{\rho} \approx 0.1\text{–}0.3$): thermalization is $3\times\text{–}10\times$ too fast, artificially forcing $T_i \to T_e$ in the pedestal where weak collisionality normally sustains $T_i > T_e$ (directly affecting ion diamagnetic stabilization $\nabla p_i$, pedestal pressure split, and ELM filament cooling).
   - **SOL / Divertor / Detachment / X-point radiator simulations** ($\tilde{\rho} \approx 0.01\text{–}0.1$): thermalization is **$10\times\text{–}100\times$ too fast**, erasing the physically critical $T_i \gg T_e$ decoupling in the SOL and near-target sheath (distorting target ion impact energies, sputtering thresholds, sound speed $c_s$, and parallel ion vs. electron heat conduction balance).
   - **Core keV plasmas** ($\tilde{\rho} \approx 1.0$): density factor happens to be $\approx 1$, but the wrong Coulomb log branch still inflates core e–i energy transfer by $+15\text{–}21\%$.
-  - **Time-step / Newton convergence:** Because `ddTe_i_drho` omits the product-rule term `+ nu_e_bg * (Ti0_corr - Te0_corr) * dr0_corr_dn` and `ddTe_i_dTi`/`dTe` omit `dTi0_corr_dT`/`dTe0_corr_dT`, Newton convergence degrades in low-density/low-temperature regions.
+  - **Linearized implicit step accuracy:** `ddTe_i_drho` is consistent with the current buggy RHS, so it is not an independent bug — it must be updated together with the BUG 1 `* r0_corr` fix to keep the linearized implicit system consistent (adding `dTi0_corr_dT`/`dTe0_corr_dT` only affects points near the negative-temperature floor).
 - **Historical window:** Active in flagship `model600` since **February 2022** (`e749632028`), affecting essentially all pure-D two-temperature `model600` simulations run between 2022 and 2026 with default `thermalization = .true.`.
 
 ---

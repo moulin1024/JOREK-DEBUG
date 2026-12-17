@@ -56,7 +56,7 @@
     "RMHD-003": {
       "doc": "rmhd_core/RMHD-003_grazing_sheath_ion_heating.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -65,8 +65,8 @@
     "RMHD-004": {
       "doc": "rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md",
       "status": "open",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
       "fix_sha": null
@@ -101,7 +101,7 @@
     "RMHD-008": {
       "doc": "rmhd_core/RMHD-008_shock_capturing_uninitialized_test_function_v.md",
       "status": "open",
-      "severity": "high",
+      "severity": "medium",
       "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -137,7 +137,7 @@
     "RMHD-012": {
       "doc": "rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md",
       "status": "open",
-      "severity": "medium-high",
+      "severity": "high",
       "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -191,7 +191,7 @@
     "CORE-004": {
       "doc": "core_physics/CORE-004_equilibrium_limiter_psibnd_2T_fb_and_jropes.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -299,8 +299,8 @@
     "PART-001": {
       "doc": "particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md",
       "status": "fixed_in_pr",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium-high",
+      "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/pcg32-jump-ahead",
       "pr": "https://github.com/iterorganization/JOREK/pull/90",
@@ -318,7 +318,7 @@
     "PART-003": {
       "doc": "particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md",
       "status": "open",
-      "severity": "critical",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -327,8 +327,8 @@
     "PART-004": {
       "doc": "particles_and_rng/PART-004_sample_discrete_bin1_and_q_coronal_indexing.md",
       "status": "open",
-      "severity": "high",
-      "tier": 1,
+      "severity": "low-medium",
+      "tier": 3,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
       "fix_sha": null
@@ -417,8 +417,8 @@
     "VAC-002": {
       "doc": "fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md",
       "status": "branched",
-      "severity": "critical",
-      "tier": 1,
+      "severity": "low",
+      "tier": 3,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/vacuum-matmul-row-offset",
       "pr": null,
@@ -454,8 +454,8 @@
     "NUM-001": {
       "doc": "fixed/NUM-001_runge_kutta_adaptive_integrator.md",
       "status": "fixed_in_develop",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/runge-kutta-adaptive-integrator",
       "pr": "https://github.com/iterorganization/JOREK/pull/87",
@@ -465,8 +465,8 @@
     "NUM-002": {
       "doc": "tools_and_numerics/NUM-002_quicksort_two_element_array.md",
       "status": "branched",
-      "severity": "medium-high",
-      "tier": 2,
+      "severity": "low",
+      "tier": 3,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/quicksort-two-element-array",
       "pr": null,
@@ -475,8 +475,8 @@
     "NUM-003": {
       "doc": "tools_and_numerics/NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md",
       "status": "branched",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/2d-bilinear-interpolation",
       "pr": null,
@@ -485,8 +485,8 @@
     "NUM-004": {
       "doc": "tools_and_numerics/NUM-004_eqdsk_taylor_cross_term_and_boundary_psi_rz.md",
       "status": "branched",
-      "severity": "high",
-      "tier": 1,
+      "severity": "medium",
+      "tier": 2,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/eqdsk-taylor-interpolation",
       "pr": null,
@@ -495,8 +495,8 @@
     "NUM-005": {
       "doc": "tools_and_numerics/NUM-005_my_fft_bounds_and_single_precision_truncation.md",
       "status": "branched",
-      "severity": "high",
-      "tier": 1,
+      "severity": "low-medium",
+      "tier": 3,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "branch": "bugfix/my-fft-bounds-and-precision",
       "pr": null,

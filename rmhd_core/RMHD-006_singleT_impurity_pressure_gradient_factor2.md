@@ -1,4 +1,4 @@
-# RMHD-006: Single-Temperature Impurity Pressure Gradient (`P0_x/y/s/t/p`, `Pe0_x/y/s/t/p`) Off by $2\times$ on $dZ_{\text{imp}}/dT$ (`model600` & `model750`)
+# RMHD-006: Single-Temperature Impurity Pressure Gradient (`P0_x/y/s/t/p`, `Pe0_x/y/s/t/p`) Off by $2\times$ on $dZ_{\text{imp}}/dT$ (`model600`)
 
 | Field | Value |
 |---|---|
@@ -6,8 +6,8 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Corrupted $\nabla P$ Force in Perpendicular & Parallel Momentum)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`, `var_vpar`, `var_psi`) via `construct_pressure()` |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5662-L5692); also [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L5141) |
-| **Affected Models** | `model600` (and `model750`), 1T impurity mode ONLY (`model501` is unaffected) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5662-L5692) |
+| **Affected Models** | `model600` 1T impurity mode ONLY (`model501` is unaffected; `model750` is **not affected** — `alpha_e_bis` is never read in `models/model750/` and `model750` has a separate `dTe0_corr_dT` bug tracked in [FMHD-003](../full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md)) |
 | **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` |
 | **Git Provenance** | `a80db6d7d2` (2022-03-17, Di Hu — *"Simplified and corrected the calculation of the impurity charge state terms"*) |
 
@@ -86,7 +86,7 @@ For an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$), the exact
 
 ## 4. Impact Analysis
 
-- **Affected studies:** All 1T `model600` impurity simulations (Ne/Ar MGI, SPI thermal-quench and plasmoid-drift studies) since **March 2022** (`a80db6d7d2`), and 1T `model750` impurity simulations.
+- **Affected studies:** All 1T `model600` impurity simulations (Ne/Ar MGI, SPI thermal-quench and plasmoid-drift studies) since **March 2022** (`a80db6d7d2`).
 - **Physical consequences:**
   - Underestimates the parallel acoustic expansion pressure gradient $-\mathbf{B}\cdot\nabla P$ of ablated Ne/Ar SPI plasmoids by up to 30%–40% right in the ionization layer, slowing parallel homogenization and modifying plasmoid $\nabla B$ drift / ballooning forces (`var_u`).
   - Breaks exact energy exchange between $p \nabla\cdot\mathbf{v}$ work in `var_T` (which uses exact `alpha_imp_bis`) and $-\mathbf{v}\cdot\nabla p$ work in `var_u`/`var_vpar` (which uses buggy `P0_x/y/p`).
@@ -115,4 +115,4 @@ In `construct_imp_charge_states()` ([models/model600/mod_elt_matrix_fft.f90](htt
 +  endif
 ```
 
-Apply the identical fix to [models/model750/mod_elt_matrix_fft.f90:L5141-L5142](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L5141-L5142). Also check all `amat` blocks in 1T mode that differentiate `P0_s/t/p` w.r.t. `T` (`amat(var_u, var_T)`, `amat(var_vpar, var_T)`, `amat(var_psi, var_T)`) to ensure they use `alpha_imp_bis` / fixed `alpha_e_bis` consistently.
+Also check all `amat` blocks in 1T mode that differentiate `P0_s/t/p` w.r.t. `T` (`amat(var_u, var_T)`, `amat(var_vpar, var_T)`, `amat(var_psi, var_T)`) to ensure they use `alpha_imp_bis` / fixed `alpha_e_bis` consistently. *(Do not apply this change to `model750`: `alpha_e_bis` is unused there and `model750`'s `dTe0_corr_dT` bug is handled separately in `FMHD-003`.)*

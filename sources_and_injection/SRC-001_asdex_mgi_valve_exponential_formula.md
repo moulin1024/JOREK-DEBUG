@@ -4,10 +4,10 @@
 |---|---|
 | **Bug ID** | `SRC-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **High — Tier 1 (Silent +16% to +127% Rate Jump & +16% to +56% Gas Inventory Error)** |
+| **Severity** | **High — Tier 1 (Silent +18.8% to +72.5% Rate Jump & +15.8% to +42.0% Gas Inventory Error in Active Code)** |
 | **Category** | Massive Gas Injection (MGI) Source Term (`models/`) |
 | **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
-| **Affected Models** | `model401`, `model500`, `model501`, `model502`, `model600`, `model712`, `model750` |
+| **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` (`model401` does not call MGI source routines) |
 | **Trigger Conditions** | `ASDEX_MGI = .true.` (unaffected: `JET_MGI` and constant-rate `ns_amplitude`) |
 | **Git Provenance** | `08043628c` (2015-03-18, A. Fil) |
 
@@ -59,8 +59,8 @@ Integrating $\frac{d\ln N}{dt} = -\gamma_{\text{eff}}(t)$ with $N(0) = N_0$:
     - $\Delta t_{\text{open}} = 1.0\,\text{ms}$ (`mod_injection_source`): $e^{-\gamma\Delta t/2} = 0.7846$ vs $e^{-\Delta t/(2\gamma)} = 1.000 \implies$ **$+27.5\%$ rate jump** and **$+21.5\%$ extra particles** injected!
     - $\Delta t_{\text{open}} = 1.5\,\text{ms}$ (`mod_neutral_source`, which also hardcodes `mnum = 20.2, kst = 1.666` at `L127-L128` even for Deuterium neutrals): $e^{-\gamma\Delta t/2} = 0.6950 \implies$ **$+43.9\%$ rate jump** and **$+30.5\%$ extra particles**!
   - **Deuterium** ($m = 4.0$):
-    - In `mod_injection_source` (hardcoded $k = 1.666$, $\gamma_{\text{DMV}} = 1090.4\,\text{s}^{-1}$, $\Delta t_{\text{open}} = 1.0\,\text{ms}$): $e^{-\gamma\Delta t/2} = 0.5797 \implies$ **$+72.5\%$ rate jump** and **$+42.0\%$ extra particles**!
-    - With physical diatomic $k = 1.4$ ($\gamma_{\text{DMV}} = 1028.2\,\text{s}^{-1}$): **$+67.2\%$ jump / $+40.2\%$ extra** at $1.0\,\text{ms}$, and **$+116.2\%$ jump / $+53.8\%$ extra** at $1.5\,\text{ms}$!
+    - In `mod_injection_source` (hardcoded `kst = 1.666`, $\gamma_{\text{DMV}} = 1090.4\,\text{s}^{-1}$, $\Delta t_{\text{open}} = 1.0\,\text{ms}$): $e^{-\gamma\Delta t/2} = 0.5797 \implies$ **$+72.5\%$ rate jump** and **$+42.0\%$ extra particles**!
+    - *(Hypothetical if physical diatomic `kst = 1.4` were used instead of hardcoded `1.666`: $+67.2\%$ jump / $+40.2\%$ extra at $1.0\,\text{ms}$, and $+116.2\%$ jump / $+53.8\%$ extra at $1.5\,\text{ms}$; note `mod_neutral_source.f90` hardcodes both `mnum = 20.2` and `kst = 1.666`.)*
 
 ---
 

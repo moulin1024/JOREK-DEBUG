@@ -1,15 +1,15 @@
-# FMHD-004: All Diamagnetic, Hall ($\nabla_\parallel p_e$), and Neoclassical ($V_{\text{neo}}$) Terms Cut in Half (`tau_IC = tauIC` Instead of `2*tauIC`) (`model712` & `model750`)
+# FMHD-004: All Diamagnetic, Hall ($\nabla_\parallel p_e$), and Neoclassical ($V_{\text{neo}}$) Terms Cut in Half (`tau_IC = tauIC` Instead of `2*tauIC`) (`model711`, `model712` & `model750`)
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-004` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (50% Reduction in All Two-Fluid / Diamagnetic / Hall / Neoclassical Physics)** |
-| **Category** | Full-MHD Two-Fluid Physics (`models/model712/`, `models/model750/`) |
-| **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1151-L1178), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_boundary_matrix_open.f90#L281-L282); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1464-L1491), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_boundary_matrix_open.f90#L348-L349) |
-| **Affected Models** | `model712`, `model750` (both 1T and 2T) |
-| **Trigger Conditions** | Any `model712` or `model750` simulation with `tauIC /= 0` |
-| **Git Provenance** | `1b7814be13` (2023-02-09, Ashish Bhole in `model750`; inherited from `model712`) |
+| **Category** | Full-MHD Two-Fluid Physics (`models/model711/`, `models/model712/`, `models/model750/`) |
+| **Affected File(s)** | [models/model711/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model711/mod_elt_matrix_fft.f90#L1095-L1122), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model711/mod_boundary_matrix_open.f90#L284-L285); [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1151-L1178), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_boundary_matrix_open.f90#L281-L282); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1464-L1491), [mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_boundary_matrix_open.f90#L348-L349) |
+| **Affected Models** | `model711`, `model712`, `model750` (both 1T and 2T; `model710` uses total `p0`/`T0` so `tauIC` is exact there) |
+| **Trigger Conditions** | Any `model711`, `model712`, or `model750` simulation with `tauIC /= 0` |
+| **Git Provenance** | Originated in `model711` commit `9e36098ce`, inherited into `model712` and `model750` (`1b7814be13`, 2023-02-09) |
 
 ---
 
@@ -53,4 +53,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_004`).
 
 ## 5. Fix Proposal
 
-Set `tau_IC = 2.d0 * tauIC` at [model712/mod_elt_matrix_fft.f90:L1151](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1151) and [model750/mod_elt_matrix_fft.f90:L1464](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1464), and multiply `tauIC` by `2.d0` in the open-boundary diamagnetic density flux terms (`model712/mod_boundary_matrix_open.f90:281-282, 387-403` and `model750/mod_boundary_matrix_open.f90:348-349, 461-477`).
+Set `tau_IC = 2.d0 * tauIC` at [model711/mod_elt_matrix_fft.f90:L1095](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model711/mod_elt_matrix_fft.f90#L1095), [model712/mod_elt_matrix_fft.f90:L1151](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1151), and [model750/mod_elt_matrix_fft.f90:L1464](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1464), and multiply `tauIC` by `2.d0` in the open-boundary diamagnetic density flux terms (`model711:284-285, 387-403`, `model712:281-282, 387-403`, `model750:348-349, 461-477`). *(Also check 1T `model750` temperature Jacobians `VdiaR0_Ti__p`, `BgradPe_Te__p`, `rhoVdiaR0_Ti` at `L2213, 2299` & open BC `L468, 575`, which use `Ti = bf` rather than `0.5*bf`.)*

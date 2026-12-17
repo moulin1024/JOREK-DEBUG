@@ -53,7 +53,7 @@ With `L2013` buggy (and `with_neutrals = .false.` so `rn0 = 0`):
 - Poloidal term (`L2013`): $-\rho v_\parallel \frac{1}{R}[T, \psi] = +\rho v_\parallel \frac{F_0}{R^2}\partial_\phi T$
 - **Sum (non-zero!):** $-\alpha_{\text{imp,bis}}\rho_{\text{imp}} v_\parallel \frac{F_0}{R^2}\partial_\phi T \neq 0$!
 
-And for an **axisymmetric ($n=0$) plasma** ($\partial_\phi T = 0$, poloidal temperature gradient $[T,\psi] \neq 0$ along open SOL field lines or inside an SPI plasmoid): the entire impurity enthalpy convection along the poloidal field is **dropped completely** (`rn0 = 0`) or **corrupted by neutral density** (`rn0 /= 0`)!
+And for an **axisymmetric ($n=0$) plasma** ($\partial_\phi T = 0$, poloidal temperature gradient $[T,\psi] \neq 0$ along open SOL field lines or inside an SPI plasmoid): the impurity temperature-gradient enthalpy term `rimp0 * alpha_imp_bis` is **dropped** when `rn0 = 0` or **corrupted by neutral density** when `rn0 /= 0` (note that the `T0 * alpha_imp * grad(rimp0)` term at `L2015` is kept).
 
 ---
 
@@ -69,7 +69,7 @@ And for an **axisymmetric ($n=0$) plasma** ($\partial_\phi T = 0$, poloidal temp
 ## 4. Impact Analysis
 
 - **Affected studies:** Every single-temperature (`with_TiTe = .false.`) `model600` impurity simulation (Ne/Ar MGI, SPI disruption mitigation, impurity seeding) since **February 2022** (`98367df1cd`).
-- **Magnitude:** In an Ar/Ne SPI plasmoid where $\rho_{\text{imp}} \sim \rho$ and $Z_{\text{imp}}$ varies steeply with $T$, $\alpha_{\text{imp,bis}} \rho_{\text{imp}}$ can be **$50\%$–$200\%$** of $\rho$ (even negative in cold neutral/low-$Z$ cores where $\alpha_{\text{imp}} \approx -0.95$, flipping the sign of `r0 + rimp0*alpha_imp_bis` vs `r0`!). Thus `L2013` can have an $\mathcal{O}(1)$ error in parallel heat convection and break field-alignment of 3D MHD modes in impurity-rich plasmas.
+- **Magnitude:** Since `r0` is total mass density ($\rho_{\text{imp}} \le \rho$) and $\alpha_{\text{imp,bis}} = \frac{1}{2}\frac{m_i}{m_{\text{imp}}}(Z_{\text{imp}} + 1 + Z_{\text{imp}} s_Z) - 1 \in (-0.95, 0)$ for partially ionized Ne/Ar, `r0 + rimp0 * alpha_imp_bis` remains strictly positive ($\ge 0.05\,\rho > 0$, so no sign flip occurs). However, in an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$) where `r0 + rimp0 * alpha_imp_bis` is much smaller than `r0`, replacing `rimp0` by `rn0 = 0` inflates the poloidal $\nabla T$ convection coefficient up to $\sim 5\text{–}20\times$ (an $\mathcal{O}(1)$ or larger relative error) and breaks exact $\mathbf{B}\cdot\nabla T = 0$ field-alignment of 3D MHD modes.
 
 ---
 

@@ -43,13 +43,13 @@ if (nvp .lt. 1d-14) then
 For $|\alpha| > 1$, Homma & Hatayama (JCP 2012 Sec. 4.2.4) clip $|\alpha| \to 1$, giving $p(\mu) = \frac{1 + \text{sgn}(\alpha)\mu}{2}$ on $\mu \in [-1, 1]$ with inverse CDF $\mu = (2\sqrt{R} - 1)\,\text{sgn}(\alpha)$ and $\mathbb{E}[\mu \mid |\alpha| > 1] = \frac{1}{3}\,\text{sgn}(\alpha)$.
 Because Fortran `sign(A, B)` returns $|A|\,\text{sgn}(B)$, the 25% of draws with $R \in [0, 0.25)$ ($2\sqrt{R} - 1 < 0$) are folded into the forward hemisphere:
 $$\mathbb{E}\big[|2\sqrt{R} - 1|\big] = \int_0^{1/4}(1 - 2\sqrt{R})\,dR + \int_{1/4}^1(2\sqrt{R} - 1)\,dR = \frac{1}{12} + \frac{5}{12} = \mathbf{\frac{1}{2}} \neq \frac{1}{3} \quad (\mathbf{+50\%}\text{ mean bias on clipped draws!}).$$
-For $\hat{q} = |A\mathbf{q}| \in \{0.5, 1.0, 1.5\}$, this inflates the sampled heat flux $\langle \frac{1}{2} w^2 w_\parallel\rangle$ by **$+47.6\%$**, **$+95.7\%$**, and **$+78.6\%$** respectively (and zeroes the opposite hemisphere completely for the $62.6\%$ of draws hitting $|\alpha| > 1$ at $\hat{q} = 1.5$), directly corrupting the ion thermal force and impurity friction balance!
+For $\hat{q} = |A\mathbf{q}| \in \{0.5, 1.0, 1.5\}$, this inflates the sampled heat flux $\langle \frac{1}{2} w^2 w_\parallel\rangle$ by **$+47.6\%$**, **$+95.7\%$**, and **$+78.6\%$** respectively **relative to Homma's intended clipped distribution** ($q_{\text{clip}} = 0.232, 0.183, 0.126$, rather than unclipped Chapman–Enskog $\hat{q}$), and zeroes the opposite hemisphere completely for the $62.6\%$ of draws hitting $|\alpha| > 1$ at $\hat{q} = 1.5$, directly corrupting the ion thermal force and impurity friction balance!
 
 ### 2.2 Takizuka–Abe Non-Isotropy & $9\times$ Energy Jump (Bug B)
 1. When $D_u \Delta t \ge 1$, Takizuka & Abe (1977) require isotropic $\cos\Theta \sim U(-1, 1)$ ($\mathbb{E}[\cos^2\Theta] = 1/3$, $\mathbb{E}[\sin^2\Theta] = 2/3$). Setting $\xi = \tan(\pi u/2)$ produces $\Theta = \pi u \sim U(0, \pi)$:
    $$\mathbb{E}[\cos^2\Theta] = \frac{1}{2} \; (\mathbf{+50\%}), \qquad \mathbb{E}[\sin^2\Theta] = \frac{1}{2} \; (\mathbf{-25\%}\text{ pitch-angle scattering!}).$$
    For $\text{W}^{10+}$ in a $10\,\text{eV}, 10^{20}\,\text{m}^{-3}$ divertor plasma, $D_u \Delta t \ge 1$ triggers for any $\Delta t \ge 3.4\,\text{ns}$!
-2. When $v_\perp < 10^{-14}$ and $v_3 = -|\mathbf{v}| < 0$, exact elastic rotation needs $\Delta v_3 = -v_3(1-\cos\Theta) = +|\mathbf{v}|(1-\cos\Theta)$. Using `-nv` gives $v_3' = -v(2-\cos\Theta)$, so $|\mathbf{v}'|^2 = v^2(5 - 4\cos\Theta) \in [v^2, \mathbf{9 v^2}]$ (**up to $9\times$ kinetic energy creation**!).
+2. When $v_\perp < 10^{-14}$ and $v_3 = -|\mathbf{v}| < 0$, exact elastic rotation needs $\Delta v_3 = -v_3(1-\cos\Theta) = +|\mathbf{v}|(1-\cos\Theta)$. Using `-nv` gives $v_3' = -v(2-\cos\Theta)$, so $|\mathbf{v}'|^2 = v^2(5 - 4\cos\Theta) \in [v^2, \mathbf{9 v^2}]$ (**up to $9\times$ kinetic energy creation**!). *(Note: in continuous 3D thermal sampling the measure of $v_\perp < 10^{-14}$ is $\sim 10^{-36}$, so this branch mainly triggers in 1D/aligned beam or unit-test configurations.)*
 
 ---
 

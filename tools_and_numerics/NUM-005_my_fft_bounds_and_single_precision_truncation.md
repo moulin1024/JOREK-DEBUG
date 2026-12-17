@@ -1,14 +1,14 @@
-# NUM-005: Uninitialized Read Beyond Nyquist & Single-Precision `cmplx()` Truncation Across All 21 Copies of `my_fft`
+# NUM-005: Latent Single-Precision `cmplx()` Portability Hazard & Unread Uninitialized Tail Across All 21 Copies of `my_fft`
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `NUM-005` |
 | **Status** | **Branched — Fix Ready** (`origin/bugfix/my-fft-bounds-and-precision`, [`d2b98e481`](https://github.com/moulin1024/JOREK/commit/d2b98e481d0a8b464fe6c06525987c1ca9615ec0)); still open in `upstream/develop` (`e0b2b812d`) |
-| **Severity** | **High — Tier 1 (SIGFPE Crash Under `DEBUG=1` & Silent Single-Precision Truncation Without `-fdefault-real-8`)** |
-| **Category** | Toroidal FFT Assembly Wrappers (`models/*/mod_elt_matrix_fft.f90`, `particles/diagnostics/`) |
-| **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
-| **Affected Models** | **Every** JOREK FFT-assembled physics model (20 models) + kinetic coupled projection |
-| **Trigger Conditions** | **Bug A (uninitialized read):** Unconditional on every `my_fft` call; triggers immediate `SIGFPE` under `DEBUG=1` (`-finit-real=snan -ffpe-trap=invalid`). **Bug B (precision truncation):** Unconditional unless compiled with `-fdefault-real-8` / `-r8` |
+| **Severity** | **Low/Medium — Latent Portability Hazard & Standard UB (Not Active in Any Shipped JOREK Build)** |
+| **Category** | Toroidal FFT Assembly Wrappers (`models/*/mod_elt_matrix_fft.f90`, `model333/mod_elm_apply_fft.f90`, `particles/diagnostics/`) |
+| **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333/mod_elm_apply_fft.f90`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
+| **Affected Models** | Only compiled when `USE_FFTW` is **off**; **latent** under all shipped JOREK `Make.inc` / `defaults.mk` configurations |
+| **Trigger Conditions** | **Latent in shipped builds:** Every shipped GNU `Make.inc` sets `-fdefault-real-8` and Intel `defaults.mk:90` sets `-r8`. Only triggers if built with `USE_FFTW` off AND **without** real-8 promotion (which causes both single-precision truncation and `SIGFPE` on `real(8)->complex(4)` sNaN conversion under `DEBUG=1`), or under Intel `DEBUG=1` `-check uninit` |
 | **Git Provenance** | `9f59147b99` (2021-03-23, M. Hoelzl in `model600`; legacy pattern across all 21 copies) |
 
 ---
@@ -31,28 +31,27 @@ enddo
 
 ## 2. Mathematical & Standards Proof
 
-### 2.1 Real-to-Complex FFT Output Bounds (Bug 1)
-For a real sequence $x_0, \dots, x_{n-1}$ of even length $n$, Hermitian symmetry $X_{n-k} = \overline{X_k}$ implies only the $n/2 + 1$ unique Fourier modes $k = 0, 1, \dots, n/2$ exist. `RFT2(tmp_fft, n, 1)` writes **only** `tmp_fft(1 : 2*(n/2) + 2)` ($n + 2$ real values = $n/2 + 1$ complex pairs).
-- Looping `do i = 1, n` accesses `tmp_fft(n+3 : 2*n)` ($n/2 - 1$ complex pairs = $n - 2$ real elements) which are **never written by `RFT2`** (uninitialized stack/sNaN memory!).
-- Under `DEBUG=1` with `-finit-real=snan -ffpe-trap=invalid`, converting those signaling NaNs inside `cmplx(...)` immediately triggers `SIGFPE`!
+### 2.1 Real-to-Complex FFT Tail Loop (Unread Garbage — Non-Trapping in Shipped GNU Builds)
+For a real sequence $x_0, \dots, x_{n-1}$ of even length $n$, `RFT2(tmp_fft, n, 1)` writes only `tmp_fft(1 : n + 2)` ($n/2 + 1$ complex pairs). Every array access in `do i = 1, n` stays within allocated bounds (`tmp_fft(2*n+2)`, `out_fft(n_plane)`), and **no caller reads slots `n/2+2 .. n`** (all callers are guarded by `l <= n_plane/2` or `k <= (n_tor+1)/2`, and `mod_startup_teardown.f90:331` enforces `n_plane >= 2*(n_tor - 1)`).
+- **Empirically verified with `gfortran DEBUG=1 + -fdefault-real-8`:** **does NOT trap** (`exit=0`) because `cmplx(r8, r8)` with `-fdefault-real-8` bit-copies sNaN without floating-point conversion.
+- It traps **only** (a) in builds *without* `-fdefault-real-8`, where the `real(8) -> complex(4)` conversion triggers `SIGFPE` (a symptom of the missing `kind=8` below), or (b) under strict uninitialized-read checks (e.g., Intel `DEBUG=1` `-check uninit`).
 
-### 2.2 Fortran Intrinsic `cmplx(x, y)` Default-Kind Truncation (Bug 2)
-By the Fortran 90/95/2003/2008/2018 standard, `cmplx(x, y)` **without** an explicit `kind=` argument ALWAYS returns **default single-precision `complex(kind=4)`**, *even when both arguments `x` and `y` are `real*8` (`kind=8`)*!
-- Assigning the single-precision result to `complex*16 :: out_fft(i)` silently truncates every Fourier mode of every FEM matrix/RHS entry from 53-bit significand ($\varepsilon_{64} \approx 1.11 \times 10^{-16}$) down to 24-bit significand ($\varepsilon_{32} \approx 5.96 \times 10^{-8}$ — **losing ~9 decimal digits of precision**!) on any build that does not promote default real via `-fdefault-real-8` / `-r8`.
+### 2.2 Fortran Intrinsic `cmplx(x, y)` Default-Kind Portability Hazard
+By the Fortran standard, `cmplx(x, y)` **without** `kind=8` returns default single-precision `complex(kind=4)`, truncating ~9 digits (`5.96e-8` relative error) if compiled without real-8 promotion. However, Intel `defaults.mk:90` always adds `-r8`, and every shipped GNU `Make.inc` adds `-fdefault-real-8` (though `defaults.mk:50` adds it only to `F77FLAGS`), making this a **latent portability hazard** rather than an active production bug.
 
 ---
 
 ## 3. Minimal Reproduction
 
 1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_num_005`).
-2. Compile any JOREK model with `DEBUG=1` (`-finit-real=snan -ffpe-trap=invalid`) or without `-fdefault-real-8`: `my_fft` immediately traps on `SIGFPE` at `i = n/2 + 2` (or truncates `out_fft` to 7 digits).
+2. Compile `my_fft` **without** `-fdefault-real-8`: `cmplx(r8, r8)` truncates `out_fft` to 7 digits, and adding `DEBUG=1` (`-finit-real=snan -ffpe-trap=invalid`) triggers `SIGFPE` at `i = n/2 + 2`. With `-fdefault-real-8`, `gfortran DEBUG=1` does not trap and modes `1..n/2+1` are accurate.
 
 ---
 
 ## 4. Impact Analysis
 
-- Affects **all 20 FFT-assembled JOREK models** plus `mod_coupled_projection.f90`.
-- Breaks `DEBUG=1` sNaN trapping across the entire codebase and silently degrades matrix/RHS precision to single precision (`~1e-7`) on builds without implicit real-8 promotion (degrading Newton solver convergence and linear eigenvalue precision).
+- **Current production impact:** **None** in shipped JOREK builds (all supported Intel/GNU configs promote default real to 8 bytes, and callers never read modes `> n/2+1`; also inactive whenever `USE_FFTW` is enabled).
+- **Hardening value:** Keeping branch `d2b98e481` eliminates standard Fortran UB (uninitialized read of `tmp_fft(n+3:2*n)`) and removes silent dependence on `-fdefault-real-8` / `-r8`.
 
 ---
 

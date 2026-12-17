@@ -8,7 +8,7 @@
 | **Category** | Kinetic Neutral–Neutral Collisions (`particles/`) |
 | **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721)) |
 | **Trigger Conditions** | Kinetic neutral simulations with neutral–neutral elastic collisions enabled |
-| **Git Provenance** | `24e5d8aef` (2025-05-27, Daniel Maris) |
+| **Git Provenance** | `96b763947` (**2024-12-16**, already had `PI - 2*asin(RN(2))`); `24e5d8aef` (2025-05-27, Daniel Maris) only renamed `RN(2)` to `RN(4)` |
 
 ---
 
@@ -64,7 +64,7 @@ Computing the exact moments analytically:
 ## 4. Impact Analysis
 
 - **Physical consequences:** Systematic **$-25\%$ underestimate of neutral self-diffusion** ($D_{nn} \propto 1/\sigma_M = 3/4$) and **$+25\%$ overestimate of neutral viscosity** ($\eta_{nn} \propto 1/\sigma_\mu = 5/4$) in dense divertor / detachment neutral clouds where neutral–neutral collisions govern neutral trapping and pressure balance.
-- **Potentially affected publications (`2025–2026` ONLY — introduced 2025-05-27):**
+- **Potentially affected publications (`Dec 2024–2026` — introduced 2024-12-16 in `96b763947`):**
   - D. Maris et al. (2026), *"JOREK transient detachment simulations with kinetic neutral collisions: initial results for ASDEX Upgrade"*.
   - M. Hoelzl et al., *Nucl. Fusion* (2026) (kinetic neutral collision sections).
   - Older 2019–2024 neutral studies (van Vugt 2019, Korving 2023/2024) are **unaffected**.

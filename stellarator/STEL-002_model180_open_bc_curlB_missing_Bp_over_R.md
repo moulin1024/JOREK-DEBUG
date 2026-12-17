@@ -7,8 +7,8 @@
 | **Severity** | **Critical — Tier 1 (Massive Spurious Boundary Current Permanently Baked Into `model183` `S_j`)** |
 | **Category** | Stellarator JOREK3D Equilibrium Initialization (`models/model180/`) |
 | **Affected File(s)** | [models/model180/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model180/mod_boundary_matrix_open.f90#L117-L148) |
-| **Affected Models** | `model180` initialization (propagating permanently into `model183` via `S_j` when `keep_current_prof = .true.`) |
-| **Trigger Conditions** | `bc_natural_open = .true.` in `model180` (enabled in all 6 `model183` regression tests!) |
+| **Affected Models** | `model180` initialization (propagating permanently into `model183` via `j_source`/`S_j` when `init_current_prof = .true.` and `keep_current_prof = .true.`) |
+| **Trigger Conditions** | `bc_natural_open = .true.` in `model180` (enabled in 4 of 6 `model183` regression tests; `w7a_interchange_vpar_183` and `w7a_interchange_2T_vpar_183` set `bc_natural_open = .f.`) |
 | **Git Provenance** | `ac3790f1c1` (2021-07-07, Nikita Nikulsin) |
 
 ---
@@ -48,7 +48,7 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_stel_002`).
 
 ## 4. Impact Analysis
 
-- Corrupts the initial `model180` stellarator equilibrium $\Psi$ and `zj` on every open-boundary stellarator run since July 2021, AND is permanently copied into `j_source` (`S_j`) at `jorek2_main.f90:485-489` when `keep_current_prof = .true.`, continuously driving a fake edge current throughout `model183` time evolution!
+- Corrupts the initial `model180` stellarator equilibrium $\Psi$ and `zj` on every open-boundary stellarator run since July 2021, AND is permanently copied into `j_source` (`S_j`) at `jorek2_main.f90:485-489` when `init_current_prof = .true.` (and then continuously injected throughout `model183` time evolution via `model183/mod_elt_matrix_fft.f90:213` when `keep_current_prof = .true.`)!
 
 ---
 
@@ -56,4 +56,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_stel_002`).
 
 1. Interpolate `Bp_gvec(mp,ms)` in `L117-L120`.
 2. Add `- Bp_gvec(mp,ms)/BigR` to the $Z$-component of `j_gvec` at `L147`.
-3. Pass `ielm` and call `get_chi` instead of `get_chi_domm` at `L131` (matching `model183/mod_boundary_matrix_open.f90:237`).
+3. Pass `ielm` from `matrix/construct_matrix_mod.f90:181-189` (which currently passes `ielm` only under `#if JOREK_MODEL == 183`), map `(s, t)` to the actual boundary edge, and call `get_chi` instead of `get_chi_domm` at `L131` (matching `model183/mod_boundary_matrix_open.f90:237`).

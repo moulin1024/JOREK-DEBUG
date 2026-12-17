@@ -4,11 +4,11 @@
 |---|---|
 | **Bug ID** | `RMHD-003` |
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
-| **Severity** | **Critical — Tier 1 (Default-Option Sign-Reversed Boundary Heat Flux)** |
+| **Severity** | **High — Tier 1 (Opt-In Open Sheath BC: Sign-Reversed Ion Heat Flux in 2T)** |
 | **Category** | Reduced-MHD Open-Boundary Natural Sheath BC (`var_Ti`, `var_T`) + Jacobian |
 | **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L346-L358) (+ Jacobians `L436-458`); [models/model500/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_matrix_open.f90#L266) |
-| **Affected Models** | `model600` (severe in 2T for **all** physical $\gamma_{sh,i}$; wrong/reversed in 1T for $\gamma_{sh} < 6.67$); `model500` (1T) |
-| **Trigger Conditions** | `bc_natural_open = .true.`, `bcs(i)%natural%Ti = .true.` (or `%T`), default `min_sheath_angle = 1.d0` ([models/preset_parameters.f90:L97](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L97)) and default `gamma_sheath_i = -1.11d-1` ([L85](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L85)) |
+| **Affected Models** | `model600` (sign-reversed **heating** in 2T for all $\gamma_{sh,i} < 4.17$; weak cooling at typical 1T $\gamma_{sh}=7\text{–}8$, reversed only for $\gamma_{sh} < 6.67$); `model500` (1T, hardcodes `c_angle = 0.0174524 = sin 1°`, cools weakly at typical $\gamma_{sh}=7\text{–}8$) |
+| **Trigger Conditions** | **Opt-in** `bc_natural_open = .true.` (defaults `.false.` in [preset_parameters.f90:L79](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L79)), `bcs(i)%natural%Ti = .true.` (or `%T`); triggers automatically once enabled because `min_sheath_angle = 1.d0` ([L97](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L97)) and `gamma_sheath_i = -1.11d-1` ([L85](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L85)) are defaults |
 | **Git Provenance** | Present since initial `model600` open BC implementation (`gamma_sheath_i` default from Stangeby $\gamma_{sh,i} = 2.5$) |
 
 ---
@@ -82,7 +82,7 @@ At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is 
 
 ## 4. Impact Analysis
 
-- **Affected studies:** Every 2T `model600` open-boundary divertor/SOL/wall simulation using natural sheath BCs with default `min_sheath_angle = 1.0`, plus any 1T `model500`/`model600` simulation using `gamma_stangeby <= 7.0`.
+- **Affected studies:** Every 2T `model600` open-boundary divertor/SOL/wall simulation using opt-in `bc_natural_open = .true.` with default `min_sheath_angle = 1.0`, plus 1T `model500`/`model600` open-boundary runs (weakened cooling at typical $\gamma_{sh} = 7\text{–}8$, e.g. $21\times$ too small at $\gamma_{sh} = 7.0$; sign-reversed only if $\gamma_{sh} < 6.67$).
 - **Physical consequences:**
   - Directly violates the Second Law / dissipative boundary condition at grazing incidence: instead of preventing unphysical energy accumulation (the entire stated purpose of `min_sheath_angle`!), it **actively injects ion thermal energy** at grazing targets and first walls.
   - Even on strike-point divertor targets with typical incidence angles $\alpha \approx 2^\circ\text{–}3^\circ$, `c_angle = 1°` is 33%–50% of the field-line angle — so flipping its sign cancels a large fraction of ion cooling and severely distorts $T_i / T_e$ at the divertor target!
@@ -91,14 +91,13 @@ At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is 
 
 ## 5. Fix Proposal
 
-Use the Stangeby sheath transmission coefficients (already computed and stored in `phys_module` by [initialise_parameters.f90:L288-L305](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L288-L305)!) for the purely diffusive `c_angle` minimum heat flux, and use `sin(min_sheath_angle * PI / 180.d0)` (matching [sheath_heatflux_bc.md:L226](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
+Use the Stangeby sheath transmission coefficients (already computed and stored in `phys_module` by [initialise_parameters.f90:L288-L305](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L288-L305)) for the purely diffusive `c_angle` minimum heat flux (note: keeping `c_angle = min_sheath_angle * PI / 180.d0` vs `sin(...)` is cosmetic at $1^\circ$, differing by $5\times 10^{-5}$):
 
 ```diff
 --- a/models/model600/mod_boundary_matrix_open.f90
 +++ b/models/model600/mod_boundary_matrix_open.f90
-@@ -74,7 +74,10 @@
--c_angle = min_sheath_angle     * PI / 180.d0 ! --- angle factor for minimum heat and particle fluxes (in radians here)
-+c_angle = sin(min_sheath_angle * PI / 180.d0) ! --- sin(theta_min) angle factor for minimum heat and particle fluxes
+@@ -74,6 +74,9 @@
+ c_angle = min_sheath_angle     * PI / 180.d0 ! --- angle factor for minimum heat and particle fluxes (in radians here)
 +gamma_min_i = (gamma - 1.d0) * gamma_i_stangeby
 +gamma_min_e = (gamma - 1.d0) * gamma_e_stangeby
 +gamma_min_T = (gamma - 1.d0) * 0.5d0 * gamma_stangeby

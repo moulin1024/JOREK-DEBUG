@@ -80,7 +80,7 @@ def verify_rmhd_001():
     r0_box = 0.05
     ne_box = r0_box * ne_core
     ratio_box = (1.0 / r0_box) * (ln_lambda_buggy(ne_box, 50.0) / ln_lambda_true(ne_box, 50.0))
-    assert_close(ratio_box, 21.45, rel_tol=2e-2, msg="0D box ~21.5x ratio")
+    assert_close(ratio_box, 21.45, rel_tol=2e-2, msg="0D box ~21.4x ratio")
 
     # 4. Exact NRL dimensional/normalization check for dTe_i in JOREK pressure eq
     central_density = 1.0
@@ -292,7 +292,7 @@ def verify_rmhd_005():
 
 
 def verify_rmhd_006():
-    """RMHD-006: 1T impurity pressure gradient P0_x misses half of dZ_imp/dT."""
+    """RMHD-006: model600 1T impurity pressure gradient P0_x misses half of dZ_imp/dT (model750 clean)."""
     # Toy smooth Z_imp(Te) = Z0 * (Te / Te_ref)^sZ with sZ = 2 (ionization front)
     m_ratio = 2.0 / 20.0  # D / Ne
     sZ = 2.0
@@ -589,7 +589,7 @@ def verify_rmhd_013():
 # =============================================================================
 
 def verify_part_001():
-    """PART-001: PCG32 jump_ahead sign inversion & missing n_dims scaling (PR #90)."""
+    """PART-001: PCG32 jump_ahead sign inversion & missing n_dims scaling (PR #90; cross-rank clones under manual seed)."""
     MASK64 = (1 << 64) - 1
     MULT = 6364136223846793005
 
@@ -1069,7 +1069,7 @@ def verify_num_003():
 
 
 def verify_num_004():
-    """NUM-004 (Branched): EQDSK 2D Taylor 0.5*psi_RZ error & O(1/h) boundary psi_RZ blow-up."""
+    """NUM-004 (Branched): EQDSK 2D Taylor 0.5*psi_RZ error & O(1/h) boundary psi_RZ (O(h) boundary psi error)."""
     # Bug A: Exact quadratic psi(R, Z) = R * Z on cell [0, h] x [0, h]
     h = 0.1
     corners = [(0.0, 0.0), (h, 0.0), (h, h), (0.0, h)]
@@ -1097,7 +1097,7 @@ def verify_num_004():
 
 
 def verify_num_005():
-    """NUM-005 (Branched): my_fft OOB read beyond n/2+1 & single-precision cmplx truncation."""
+    """NUM-005 (Branched, Latent portability): my_fft OOB read & single-precision cmplx without -fdefault-real-8."""
     # 1. Single-precision truncation via IEEE-754 float32 round-trip
     val_f64 = math.pi
     val_f32 = struct.unpack("<f", struct.pack("<f", val_f64))[0]
@@ -1159,13 +1159,19 @@ def verify_core_001():
     # 2. Low-density divergence below 1e18
     assert_close(interp_prad_buggy(17.0), 10.0, rel_tol=1e-12, msg="1e17 -> 10x overestimate")
     assert_close(interp_prad_buggy(16.0), 100.0, rel_tol=1e-12, msg="1e16 -> 100x overestimate")
-    # 3. Midpoint convexity bias in [18, 21]
+    # 3. In-range [18, 21] convexity bias: midpoint (+7.455%), peak (+7.58%), log-avg (+5.01%)
     mid_ratio = interp_prad_buggy(19.0 + 1.0 / 6.0)
     exact_mid = (1.0 + 10.0 ** (1.0 / 3.0)) / (2.0 * 10.0 ** (1.0 / 6.0))
     assert_close(mid_ratio, exact_mid, rel_tol=1e-12, msg="Midpoint convexity formula")
-    assert_close((mid_ratio - 1.0) * 100.0, 7.450, rel_tol=1e-3, msg="Peak +7.45% bias")
+    assert_close((mid_ratio - 1.0) * 100.0, 7.455, rel_tol=1e-3, msg="Midpoint +7.455% bias")
+    a = 10.0 ** (1.0 / 3.0)
+    t_peak = 1.0 / math.log(a) - 1.0 / (a - 1.0)
+    peak_ratio = interp_prad_buggy(19.0 + t_peak / 3.0)
+    assert_close((peak_ratio - 1.0) * 100.0, 7.580, rel_tol=1e-3, msg="Peak +7.58% bias")
+    log_avg_ratio = sum(interp_prad_buggy(19.0 + (k + 0.5) / (3.0 * 1000.0)) for k in range(1000)) / 1000.0
+    assert_close((log_avg_ratio - 1.0) * 100.0, 5.01, rel_tol=2e-3, msg="Log-avg +5.01% bias")
 
-    return f"1e23: 100x low; 1e16: 100x high; in-range midpoint +{(mid_ratio-1)*100:.2f}%"
+    return f"1e23: 100x low; 1e16: 100x high; in-range peak +{(peak_ratio-1)*100:.2f}% (mid +{(mid_ratio-1)*100:.3f}%, avg +{(log_avg_ratio-1)*100:.2f}%)"
 
 
 def verify_core_002():
@@ -1303,7 +1309,7 @@ def verify_fmhd_002():
     r10 = voronov_ratio(10.0)
     r50 = voronov_ratio(50.0)
     assert_close(1.0 / r1, 1.221e6, rel_tol=1e-2, msg="1 eV -> 1.22e6x too small")
-    assert_close(1.0 / r2, 1351.0, rel_tol=1e-2, msg="2 eV -> 1350x too small")
+    assert_close(1.0 / r2, 1348.0, rel_tol=1e-2, msg="2 eV -> 1348x too small")
     assert_close(1.0 / r5, 22.27, rel_tol=1e-2, msg="5 eV -> 22.3x too small")
     assert_close(1.0 / r10, 5.51, rel_tol=1e-2, msg="10 eV -> 5.51x too small")
     assert_close((r50 - 1.0) * 100.0, -35.2, rel_tol=1e-2, msg="50 eV -> -35.2%")
