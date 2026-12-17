@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `PART-003` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 1 (Critical Near Sputtering Threshold: $+60\%$ D / $+120\%$ T Impact Energy Overestimate)** |
 | **Category** | Plasma–Wall Interaction / Impurity Source (`particles/`) |
-| **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
+| **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
 | **Trigger Conditions** | Fluid-driven wall sputtering (`type = "fluid sputter"`) or wall energy projection (`do_wall_projection = .true.`) with Deuterium (`fluid_Z = -2`) or Tritium (`fluid_Z = -3`) background plasma |
 | **Git Provenance** | [`711d20d35`](https://github.com/iterorganization/JOREK/commit/711d20d35a2fcb1405e3e67e45337cbaf85b12c3) (2025-02-25) |
 
@@ -14,9 +14,9 @@
 
 ## 1. Detailed Bug Description
 
-In JOREK's atomic-element convention ([tools/mod_atomic_elements.f90:L14-L19](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_atomic_elements.f90#L14-L19)), `-1` = electron, `+1` = Hydrogen (H), `-2` = Deuterium (D, ion charge $q = 1$), and `-3` = Tritium (T, ion charge $q = 1$), while positive integers $> 1$ denote impurity atomic numbers $Z$.
+In JOREK's atomic-element convention ([tools/mod_atomic_elements.f90:L14-L19](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_atomic_elements.f90#L14-L19)), `-1` = electron, `+1` = Hydrogen (H), `-2` = Deuterium (D, ion charge $q = 1$), and `-3` = Tritium (T, ion charge $q = 1$), while positive integers $> 1$ denote impurity atomic numbers $Z$.
 
-At [particles/mod_particle_wall_interaction.f90:L1822-L1830](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1822-L1830), the code converts `this%fluid_Z` into ion charge state `q`:
+At [particles/mod_particle_wall_interaction.f90:L1822-L1830](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1822-L1830), the code converts `this%fluid_Z` into ion charge state `q`:
 
 ```fortran
 ! particles/mod_particle_wall_interaction.f90:1822-1831 (BUGGY!)
@@ -30,7 +30,7 @@ case("wall recomb")
 case("fluid sputter")
   yield = fluid_sputtering_yield(this%yield, T_e * K_BOLTZ/EL_CHG, q, 0.d0)
 ```
-And at [L1861-L1863](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1861-L1863), the same wrong `q` is used in incident wall energy flux:
+And at [L1861-L1863](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1861-L1863), the same wrong `q` is used in incident wall energy flux:
 ```fortran
 Gamma_d * this%delta_t * (2.d0 * k_boltz * T_i + 3.d0 * k_boltz * q * T_e)
 ```

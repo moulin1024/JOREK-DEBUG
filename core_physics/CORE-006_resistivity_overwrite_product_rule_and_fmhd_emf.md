@@ -3,19 +3,19 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-006` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`; escalated from `RMHD-TIER3` item 5.1) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`; escalated from `RMHD-TIER3` item 5.1) |
 | **Severity** | **Critical — Tier 1 in Full-MHD `model750` (Spurious Volumetric EMF in Converged RHS); Jacobian Bug in RMHD** |
 | **Category** | Shared Resistivity Derivatives (`models/mod_plasma_functions.f90`) & Full-MHD Induction (`models/model750/`) |
-| **Affected File(s)** | [models/mod_plasma_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), [L1754](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1754), [L1768](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1768), [L1784](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1784) |
+| **Affected File(s)** | [models/mod_plasma_functions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L198-L231); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), [L1754](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1754), [L1768](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1768), [L1784](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1784) |
 | **Affected Models** | Converged PDE RHS in **`model750`** (even for pure D!); Newton Jacobians in **`model600`** and **`model750`** (`model501`/`model502` are **NOT affected** — neither calls `resistivity()`) |
-| **Trigger Conditions** | **DEFAULT-ON in 100% of `model600` and `model750` runs** (`eta_coul_log_dep = .true.` and `eta_T_dependent = .true.` by default in [preset_parameters.f90:L27-L28](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L27-L28)); amplified further when `with_impurities = .true.` |
+| **Trigger Conditions** | **DEFAULT-ON in 100% of `model600` and `model750` runs** (`eta_coul_log_dep = .true.` and `eta_T_dependent = .true.` by default in [preset_parameters.f90:L27-L28](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L27-L28)); amplified further when `with_impurities = .true.` |
 | **Git Provenance** | [`7b97e1087d`](https://github.com/iterorganization/JOREK/commit/7b97e1087d5f0cf67edb5b25225c4b3889ccab91) (2023-07-27 — `L199`) & [`4432c7b6ea`](https://github.com/iterorganization/JOREK/commit/4432c7b6eafea90a95eaf1891af28a923d6239d5) (2023-11-09 — `L218`) in `mod_plasma_functions.f90`; [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) / [`7ae7f462b5`](https://github.com/iterorganization/JOREK/commit/7ae7f462b57d81c572cde4be2fba92c4231ca2f4) (2023) in `model750` |
 
 ---
 
 ## 1. Detailed Bug Description
 
-1. **In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231):**
+1. **In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L198-L231):**
    `eta_T` is overwritten with `eta_T * eta_coef` (`L199`) and `eta_T * lnA / lnA_center` (`L218`) **before** being used as the undifferentiated base resistivity in `deta_dr0`, `deta_drimp0`, and `deta_dT` — AND `deta_dT` is likewise overwritten (`L207`, `L220`) **before** being used in `d2eta_d2T` (`L210`, `L223`, consumed by `model750:2645-2647`)!
    ```fortran
    eta_T       = eta_T * eta_coef                                                ! BUG: mutates eta_T first!
@@ -26,7 +26,7 @@
    eta_T       = eta_T * lnA / lnA_center                                        ! BUG: mutates eta_T again!
    deta_dT     = (deta_dT * lnA + eta_T * dlnA_dT) / lnA_center                  ! Extra factor of lnA/lnA_center!
    ```
-2. **In Full-MHD [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605):**
+2. **In Full-MHD [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1597-L1605):**
    Unlike reduced-MHD (where `deta_dT` enters only Jacobians), Full-MHD integrates $-\int \eta\,\mathbf{v}\cdot(\nabla\times\mathbf{B})\,dV$ by parts directly in the **PDE RHS** (`L1754, L1768, L1784`) using `eta_R, eta_Z, eta_p` — which BOTH uses the buggy `deta_dT` AND completely omits the density-gradient terms `+ deta_drho0 * rho0_{R,Z,p} + deta_drhoimp0 * rhoimp0_{R,Z,p}`!
 
 ---
@@ -57,5 +57,5 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_006`).
 
 ## 5. Fix Proposal
 
-1. In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231), save **both** `eta_base = eta_T` and `deta_dT_base = deta_dT` before mutating `eta_T` and `deta_dT` (or compute `d2eta_d2T` first, then `deta_dT`/`deta_dr*`, then `eta_T`) in both the `with_impurities` (`L199-L212`) and `eta_coul_log_dep` (`L218-L231`) blocks; also add `**2` on `dTe_corr_eV_dT` in `coulomb_log_ei` (`L117, L121`).
-2. In [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), include `+ deta_drho0 * rho0_{R,Z,p} + deta_drhoimp0 * rhoimp0_{R,Z,p}` in `eta_R, eta_Z, eta_p` (`rhoimp0_{R,Z,p}` are zero-initialized at `L1223`, so this is safe with or without impurities; also linearize the $\rho$/$\rho_{\text{imp}}$ terms in `L2645-2648`).
+1. In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L198-L231), save **both** `eta_base = eta_T` and `deta_dT_base = deta_dT` before mutating `eta_T` and `deta_dT` (or compute `d2eta_d2T` first, then `deta_dT`/`deta_dr*`, then `eta_T`) in both the `with_impurities` (`L199-L212`) and `eta_coul_log_dep` (`L218-L231`) blocks; also add `**2` on `dTe_corr_eV_dT` in `coulomb_log_ei` (`L117, L121`).
+2. In [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), include `+ deta_drho0 * rho0_{R,Z,p} + deta_drhoimp0 * rhoimp0_{R,Z,p}` in `eta_R, eta_Z, eta_p` (`rhoimp0_{R,Z,p}` are zero-initialized at `L1223`, so this is safe with or without impurities; also linearize the $\rho$/$\rho_{\text{imp}}$ terms in `L2645-2648`).

@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `NUM-004` |
-| **Status** | **Branched — Fix Ready** (`origin/bugfix/eqdsk-taylor-interpolation`, [`b68551c0a`](https://github.com/moulin1024/JOREK/commit/b68551c0a35f88bec0017e77c194ad41550bef3d)); still open in `upstream/develop` (`e0b2b812d`) |
+| **Status** | **Branched — Fix Ready** (`origin/bugfix/eqdsk-taylor-interpolation`, [`b68551c0a`](https://github.com/moulin1024/JOREK/commit/b68551c0a35f88bec0017e77c194ad41550bef3d)); still open in `upstream/develop` (`963d5790a`) |
 | **Severity** | **Medium (Opt-In GEQDSK Path: $\mathcal{O}(h^2)$ Interior Error & $\mathcal{O}(h)$ Boundary Error in $\psi$)** |
 | **Category** | Equilibrium Grid / GEQDSK Interpolation (`grids/grid_utils/mod_eqdsk_tools.f90`) |
-| **Affected File(s)** | [grids/grid_utils/mod_eqdsk_tools.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L518-L533), [L623-L656](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656) |
-| **Affected Models** | **Opt-in only:** GEQDSK grid generation with `RZ_grid_inside_wall = .true.` (defaults `.false.`, [preset_parameters.f90:L696](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L696); callers `grid_inside_wall.f90:234`, `finish_grid.f90:198`) |
+| **Affected File(s)** | [grids/grid_utils/mod_eqdsk_tools.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L518-L533), [L623-L656](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656) |
+| **Affected Models** | **Opt-in only:** GEQDSK grid generation with `RZ_grid_inside_wall = .true.` (defaults `.false.`, [preset_parameters.f90:L696](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L696); callers `grid_inside_wall.f90:234`, `finish_grid.f90:198`) |
 | **Trigger Conditions** | `RZ_grid_inside_wall = .true.` (Bug A whenever $\psi_{RZ} \neq 0$; Bug B on boundary/corner EQDSK grid points) |
 | **Git Provenance** | [`9e1510423b`](https://github.com/iterorganization/JOREK/commit/9e1510423bf343f0cdef72d1bfffdd4e6076c7df) (2018-07-04) |
 
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-### Bug A: Spurious `0.5` Factor on Mixed Partial Derivative $\Delta R\,\Delta Z\,\psi_{RZ}$ ([mod_eqdsk_tools.f90:L518-L529](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L518-L529))
+### Bug A: Spurious `0.5` Factor on Mixed Partial Derivative $\Delta R\,\Delta Z\,\psi_{RZ}$ ([mod_eqdsk_tools.f90:L518-L529](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L518-L529))
 ```fortran
 ! grids/grid_utils/mod_eqdsk_tools.f90:518-529 (BUGGY on L520, L523, L526, L529!)
 psi =       0.25 * (psi1 + (R_find-xx(i_save-1))   *psi_R1      + (Z_find-yy(j_save-1))   *psi_Z1  &
@@ -24,7 +24,7 @@ psi =       0.25 * (psi1 + (R_find-xx(i_save-1))   *psi_R1      + (Z_find-yy(j_s
 ```
 (repeated identically for all 4 corners `psi1`, `psi2`, `psi3`, `psi4`).
 
-### Bug B: Diverging $\mathcal{O}(1/h)$ Boundary/Corner Stencil for `psi_RZ` ([mod_eqdsk_tools.f90:L623-L656](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656))
+### Bug B: Diverging $\mathcal{O}(1/h)$ Boundary/Corner Stencil for `psi_RZ` ([mod_eqdsk_tools.f90:L623-L656](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656))
 ```fortran
 ! grids/grid_utils/mod_eqdsk_tools.f90:624-631 (BUGGY — computes 1st difference / (dx*dy)!)
 if ( (iR .eq. 1) .and. (iZ .eq. 1) ) then

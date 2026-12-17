@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `PART-004` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Low/Medium — Latent Code Defect (All 3 Defects Real, But No In-Tree Caller Passes Optional `cor`)** |
 | **Category** | Sampling Utility & Kinetic Impurity Initialization (`tools/`, `particles/`) |
-| **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
+| **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
 | **Trigger Conditions** | **Latent in-tree:** `q_coronal` is only entered when optional argument `cor` is passed (`mod_initialiser_functions.f90:865, 1291`). **No in-tree caller passes `cor`** (`mod_particle_group_init.f90:131`, `seed_particles:33`, `test_generalised...:128`), and `sample_discrete` has no other callers. Triggers immediately if any caller wires up `cor` or calls `sample_discrete` with `size(p) >= 3`. |
 | **Git Provenance** | [`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6) (2020-10-08) |
 
@@ -16,7 +16,7 @@
 
 There are **three compounding bugs** when sampling impurity charge states via `q_coronal`:
 
-### Bug A: `sample_discrete` never returns index `1` for `size(p) >= 3` ([tools/mod_sampling.f90:L384-L406](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406))
+### Bug A: `sample_discrete` never returns index `1` for `size(p) >= 3` ([tools/mod_sampling.f90:L384-L406](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_sampling.f90#L384-L406))
 ```fortran
 ! tools/mod_sampling.f90:390-405 (BUGGY!)
 split = u*c(size(p,1))
@@ -36,7 +36,7 @@ do i=1,size(p,1)
 end do
 ```
 
-### Bug B: `q_coronal` passes 0-indexed `q(0:n_Z)` to 1-indexed `sample_discrete` ([mod_initialiser_functions.f90:L1758, L1776](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777))
+### Bug B: `q_coronal` passes 0-indexed `q(0:n_Z)` to 1-indexed `sample_discrete` ([mod_initialiser_functions.f90:L1758, L1776](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777))
 ```fortran
 ! particles/initialisers/mod_initialiser_functions.f90:1758, 1766, 1775-1776 (BUGGY!)
 real*8 :: q(0:cor%n_Z)          ! 0-indexed: q(0)=neutral, q(1)=+1, ..., q(n_Z)=fully stripped
@@ -97,7 +97,7 @@ In Fortran, passing `q(0:n_Z)` to assumed-shape `real*8, intent(in) :: p(:)` res
 -    i_min = lbound(p,1)
 -    i_max = ubound(p,1)
 -    do i=1,size(p,1) ! upper bound on number of steps
-+    if (split .le. c(1)) then
++    if (split .lt. c(1)) then
 +      i_out = 1
 +      return
 +    end if

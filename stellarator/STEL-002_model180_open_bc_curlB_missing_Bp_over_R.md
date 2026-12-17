@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `STEL-002` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Massive Spurious Boundary Current Permanently Baked Into `model183` `S_j`)** |
 | **Category** | Stellarator JOREK3D Equilibrium Initialization (`models/model180/`) |
-| **Affected File(s)** | [models/model180/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model180/mod_boundary_matrix_open.f90#L117-L148) |
+| **Affected File(s)** | [models/model180/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/mod_boundary_matrix_open.f90#L117-L148) |
 | **Affected Models** | `model180` initialization (propagating permanently into `model183` via `j_source`/`S_j` when `init_current_prof = .true.` and `keep_current_prof = .true.`) |
 | **Trigger Conditions** | `bc_natural_open = .true.` in `model180` (enabled in 4 of 6 `model183` regression tests; `w7a_interchange_vpar_183` and `w7a_interchange_2T_vpar_183` set `bc_natural_open = .f.`) |
 | **Git Provenance** | [`ac3790f1c1`](https://github.com/iterorganization/JOREK/commit/ac3790f1c18fb0ea31d7d987c41c9b47975c4a7d) (2021-07-07) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In [models/model180/mod_boundary_matrix_open.f90:L131, L147](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model180/mod_boundary_matrix_open.f90#L131-L147):
+In [models/model180/mod_boundary_matrix_open.f90:L131, L147](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/mod_boundary_matrix_open.f90#L131-L147):
 
 ```fortran
 ! models/model180/mod_boundary_matrix_open.f90:131, 147 (BUGGY!)

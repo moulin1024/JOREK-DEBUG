@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `STEL-001` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Unconditional $-82\text{–}96\%$ Parallel Advection Attenuation, Lost Mirror Force, & Broken Energy Conservation)** |
 | **Category** | Stellarator JOREK3D Code Generator (`models/mod_semianalytical.f90`, `models/model183/`) |
-| **Affected File(s)** | [models/mod_semianalytical.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_semianalytical.f90#L796-L809); [models/model183/mod_equations.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_equations.f90#L209-L227) |
+| **Affected File(s)** | [models/mod_semianalytical.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_semianalytical.f90#L796-L809); [models/model183/mod_equations.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_equations.f90#L209-L227) |
 | **Affected Models** | `model183` (every simulation with `with_vpar = .true.` or `INCLUDE_ADDITIONAL_TERMS`) |
 | **Trigger Conditions** | Unconditional in `model183` whenever `with_vpar = .true.` (active in 4 of 6 W7-A `model183` regtests: `w7a_interchange_vpar_183`, `w7a_interchange_2T_vpar_183`, `w7a_sbc_dirichletT_183`, `w7a_sbc_localT_dT_183`; no W7-X regtests exist in-tree) |
 | **Git Provenance** | [`bdded7fe41`](https://github.com/iterorganization/JOREK/commit/bdded7fe41b19cff09cdbfbb8392e8c20c6ea62c) (2020-01-28) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In [models/mod_semianalytical.f90:L796-L809](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_semianalytical.f90#L796-L809), `gencode` emits `expr%factcode` and `expr%addcode` **without enclosing parentheses**:
+In [models/mod_semianalytical.f90:L796-L809](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_semianalytical.f90#L796-L809), `gencode` emits `expr%factcode` and `expr%addcode` **without enclosing parentheses**:
 
 ```fortran
 ! models/mod_semianalytical.f90:804-809 (BUGGY on L807-808!)
@@ -25,7 +25,7 @@ if (allocated(expr%factcode)) res = expr%factcode // "*" // res
 if (allocated(expr%addcode))  res = res // " + " // expr%addcode   ! BUG: NO PARENTHESES!
 ```
 
-Then in [models/model183/mod_equations.f90:L209, L212, L224, L227](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_equations.f90#L209-L227):
+Then in [models/model183/mod_equations.f90:L209, L212, L224, L227](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_equations.f90#L209-L227):
 ```fortran
 vpar2      = vpar0*vpar0*(Bv2*(1.0 + inprod(Psi0,Psi0)))
 vpar2_vpar = 2.d0*vpar0*vpar*(Bv2*(1.0 + inprod(Psi0,Psi0)))
@@ -82,4 +82,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_stel_001`).
 +    if (allocated(expr%factcode)) res = "(" // expr%factcode // "*" // res // ")"
 +    if (allocated(expr%addcode))  res = "(" // res // " + " // expr%addcode // ")"
 ```
-Also replace `(Bv2*(1.d0 + inprod(Psi0,Psi0)))` with the already-precomputed `B2` in [models/model183/mod_equations.f90:L209, L212, L224, L227](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_equations.f90#L209-L227).
+Also replace `(Bv2*(1.d0 + inprod(Psi0,Psi0)))` with the already-precomputed `B2` in [models/model183/mod_equations.f90:L209, L212, L224, L227](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_equations.f90#L209-L227).

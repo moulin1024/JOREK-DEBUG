@@ -2836,11 +2836,11 @@ def verify_fem_012():
 
 
 def verify_part_014():
-    """PART-014: mod_io_actions polarity inversion & get_filename carry-over, FourD_linear_interp OOB & 1-cell jump."""
-    # 1. Polarity inversion: use_hdf5_access_properties=False -> create_access_plist=True
-    use_props = False
-    create_plist_bug = not use_props
-    assert create_plist_bug is True
+    """PART-014: get_filename carry-over, FourD_linear_interp OOB & 1-cell jump, & double-negated mod_io_actions docstring."""
+    # 1. Double-negated flag: mod_io_actions default False -> not False = True (MPIO enabled), docstring misled test_particle_io
+    use_props_default = False
+    create_plist_kinetic = not use_props_default
+    assert create_plist_kinetic is True
 
     # 2. get_filename carry-over: 2000 steps of dt=0.001 -> t=1.9999999999998905 -> 'part0011.00000000.h5'
     t = 0.0
@@ -2865,7 +2865,735 @@ def verify_part_014():
     up_frac_jmp = math.fmod(dx, h49) / h49
     eff_idx = min_idx_jmp + up_frac_jmp
     assert min_idx_jmp == 4 and up_frac_jmp > 0.999999999999 and abs(eff_idx - 5.0) < 1e-12
-    return f"plist={create_plist_bug}; t=2s->'{fname_bug}'; 4D OOB idx={max_read_idx}>10; floor/mod jump eff_idx={eff_idx:.3f} vs 4.000"
+    return f"t=2s->'{fname_bug}'; 4D OOB idx={max_read_idx}>10; floor/mod jump eff_idx={eff_idx:.3f} vs 4.000; dbl-neg plist={create_plist_kinetic}"
+
+
+# ---------------------------------------------------------------------------
+# Round 8 (Reconciled onto main): Core Tokamak Reduced-MHD Engine Deep Re-Audit
+# (CORE-012, RMHD-021..025; preserving main's RMHD-020)
+# ---------------------------------------------------------------------------
+
+def verify_core_012():
+    """CORE-012: T_raw < T_min bypasses corr_neg_temp (1e24-1e48x transport explosion) & coulomb_log_ei clamp."""
+    T0 = 1.0e-4
+    T1 = 1.0e-8
+    T_min = 1.0e-20  # preset_parameters.f90:292 default
+
+    def corr_neg_temp(T):
+        if T >= T1:
+            return T
+        return T1 * (0.5 + 0.5 * math.exp((T - T1) / (0.5 * T1)))
+
+    T_above = 1.0e-19
+    T_below = 0.0  # any T_raw < T_min = 1e-20 (e.g. slight negative undershoot)
+    Tc_above = corr_neg_temp(T_above)
+    Tc_below = corr_neg_temp(T_below)
+    assert abs(Tc_below / T1 - (0.5 + 0.5 * math.exp(-2.0))) < 1e-12
+
+    # Smooth T_corr values vs buggy T_raw < T_min overwrite
+    eta_smooth = (Tc_above / T0) ** (-1.5)
+    eta_bug = (T_min / T0) ** (-1.5)
+    eta_jump = eta_bug / eta_smooth
+    assert abs(eta_bug - 1.0e24) / 1.0e24 < 1e-12
+    assert eta_jump > 4.2e17
+
+    hres_smooth = (Tc_above / T0) ** (-3.0)
+    hres_bug = (T_min / T0) ** (-3.0)
+    hres_jump = hres_bug / hres_smooth
+    assert abs(hres_bug - 1.0e48) / 1.0e48 < 1e-12
+    assert hres_jump > 1.8e35
+
+    zk_smooth = (Tc_above / T0) ** 2.5
+    zk_bug = (T_min / T0) ** 2.5
+    zk_drop = zk_bug / zk_smooth
+    assert abs(zk_bug - 1.0e-40) / 1.0e-40 < 1e-12
+    assert zk_drop < 5.0e-30
+
+    # Bug 2: coulomb_log_ei ne_cm3 clamp leaves nonzero dlnA_dr0
+    central_density = 1.0
+    ne_cm3_clamped = 1.0e10
+    dne_cm3_dr0 = 1.0e14 * central_density  # 1e20 * 1e-6
+    dlnA_dr0_bug = -0.5 / ne_cm3_clamped * dne_cm3_dr0
+    assert abs(dlnA_dr0_bug - (-5000.0)) < 1e-9
+
+    return (
+        f"T_raw<1e-20 overrides T_corr={Tc_below:.2e}: eta/visco x{eta_jump:.2e} (->1e24), "
+        f"hyper x{hres_jump:.2e} (->1e48), ZKpar x{zk_drop:.2e}; clamped dlnA_dr0={dlnA_dr0_bug:.0f} vs 0"
+    )
+
+
+def verify_rmhd_021():
+    """RMHD-021: model600/501/502 parallel & perpendicular viscous heating violate 2nd Law pointwise + 90-deg phase flip."""
+    # Bug 1: Parallel viscous heating Q_code = -v * v'' vs Q_true = (v')^2 on Gaussian jet v = exp(-x^2/2)
+    par_cool_exact = 2.0 / (math.sqrt(math.pi) * math.e) - math.erfc(1.0)
+    N = 4000
+    L = 10.0
+    dx = L / N
+    xs = [(i + 0.5) * dx for i in range(N)]
+    qpar_true = 2.0 * sum((x * x) * math.exp(-x * x) * dx for x in xs)
+    qpar_code_net = 2.0 * sum((1.0 - x * x) * math.exp(-x * x) * dx for x in xs)
+    dx_p = (L - 1.0) / N
+    qpar_code_neg = 2.0 * sum(
+        ((1.0 + (i + 0.5) * dx_p) ** 2 - 1.0) * math.exp(-((1.0 + (i + 0.5) * dx_p) ** 2)) * dx_p
+        for i in range(N)
+    )
+    assert abs(qpar_code_net - qpar_true) < 1e-10
+    assert abs(qpar_code_neg / qpar_true - par_cool_exact) < 1e-6
+    assert abs(par_cool_exact - 0.25780829) < 1e-6
+    bphi2_iter = 5.3 ** 2  # 28.09x
+
+    # Bug 2: Perpendicular viscous heating Q_code = -u' * w' vs Q_true = w^2 on u = exp(-x^2/2)
+    perp_cool_exact = 2.0 * math.sqrt(3.0) / (math.sqrt(math.pi) * (math.e ** 3)) - math.erfc(math.sqrt(3.0))
+    qperp_true = 2.0 * sum(((x * x - 1.0) ** 2) * math.exp(-x * x) * dx for x in xs)
+    qperp_code_net = 2.0 * sum((x * x * (3.0 - x * x)) * math.exp(-x * x) * dx for x in xs)
+    s3 = math.sqrt(3.0)
+    dx_q = (L - s3) / N
+    qperp_code_neg = 2.0 * sum(
+        ((s3 + (i + 0.5) * dx_q) ** 2)
+        * (((s3 + (i + 0.5) * dx_q) ** 2) - 3.0)
+        * math.exp(-((s3 + (i + 0.5) * dx_q) ** 2))
+        * dx_q
+        for i in range(N)
+    )
+    assert abs(qperp_code_net - qperp_true) < 1e-10
+    assert abs(qperp_code_neg / qperp_true - perp_cool_exact) < 1e-6
+    assert abs(perp_cool_exact - 0.08299847) < 1e-6
+    min_tor_code = min(
+        -(math.cos(p) + 0.5 * math.cos(3.0 * p)) * (-math.cos(p) - 4.5 * math.cos(3.0 * p))
+        for p in [2.0 * math.pi * k / 360.0 for k in range(360)]
+    )
+    assert min_tor_code < -0.85
+
+    return (
+        f"par cooling={par_cool_exact*100:.2f}% (Bphi^2={bphi2_iter:.1f}x missing); "
+        f"perp cooling={perp_cool_exact*100:.2f}% (Q(0)=0 at peak w); tor multi-mode min={min_tor_code:.2f}<0"
+    )
+
+
+def verify_rmhd_022():
+    """RMHD-022: Cylindrical parallel viscosity creates L_z (+4*mu*int(omega)) & is KE-indefinite; hyper-transport R metric."""
+    def eval_cyl_visco(R1, R2, N=2000):
+        h = (R2 - R1) / N
+        dLz_code = 0.0
+        dLz_exact = 0.0
+        int_omega = 0.0
+        dE_code = 0.0
+        dE_exact = 0.0
+        for i in range(N):
+            R = R1 + (i + 0.5) * h
+            t = (R - R1) / (R2 - R1)
+            s = 1.0 / (R2 - R1)
+            om = (t * (1.0 - t)) ** 3
+            om_R = 3.0 * ((t * (1.0 - t)) ** 2) * (1.0 - 2.0 * t) * s
+            dLz_code += -(2.0 * R * om_R) * R * h
+            dLz_exact += 0.0
+            int_omega += om * R * h
+            dE_code += -((2.0 * R * om + R * R * om_R) * om_R) * R * h
+            dE_exact += -(R * R * om_R * om_R) * R * h
+        return dLz_code, dLz_exact, int_omega, dE_code, dE_exact
+
+    dLz_c, dLz_e, int_om, dE_c, dE_e = eval_cyl_visco(1.5, 4.5)  # R2/R1 = 3 (tokamak)
+    assert abs(dLz_c - 4.0 * int_om) / (4.0 * int_om) < 1e-6
+    assert dLz_e == 0.0
+    under_diss_pct = (1.0 - dE_c / dE_e) * 100.0
+    assert 8.0 < under_diss_pct < 20.0
+
+    R1, R2 = 1.0, 30.0
+    L = math.log(R2 / R1)
+    N = 4000
+    h = (R2 - R1) / N
+    dE_hardy = 0.0
+    for i in range(N):
+        R = R1 + (i + 0.5) * h
+        u = math.pi * math.log(R / R1) / L
+        om = math.sin(u) / R
+        om_R = (math.pi / L * math.cos(u) - math.sin(u)) / (R * R)
+        dE_hardy += -(R * R * om_R * om_R - 2.0 * om * om) * R * h
+    assert dE_hardy > 0.0  # strictly anti-diffusive!
+
+    R_iter = 6.2
+    assert abs(R_iter ** 3 - 238.328) < 1e-3
+
+    return (
+        f"dLz_code=+4.000*int(omega) (exact 0); tokamak KE under-diss={under_diss_pct:.1f}%; "
+        f"R2/R1=30 dE={dE_hardy:+.3e}>0 (anti-diffusive); ITER eta_num {R_iter:.1f}x, visco_num {R_iter**3:.1f}x"
+    )
+
+
+def verify_rmhd_023():
+    """RMHD-023: 3D sources evaluated at psi(phi=0) breaking toroidal symmetry + velocity() cosh^4 overflow."""
+    psi0, psi_b, sig, dpsi = 0.95, 0.95, 0.05, 0.05
+    def src(psi):
+        return 0.5 * (1.0 - math.tanh((psi - psi_b) / sig))
+
+    n_plane = 32
+    avg_true_0 = sum(src(psi0 + dpsi * math.cos(2 * math.pi * k / n_plane - 0.0)) for k in range(n_plane)) / n_plane
+    avg_true_pi2 = sum(src(psi0 + dpsi * math.cos(2 * math.pi * k / n_plane - math.pi / 2)) for k in range(n_plane)) / n_plane
+    assert abs(avg_true_0 - avg_true_pi2) < 1e-12
+
+    code_alpha0 = src(psi0 + dpsi * math.cos(0.0))
+    code_alphapi = src(psi0 + dpsi * math.cos(-math.pi))
+    rel_bias_0 = (code_alpha0 - avg_true_0) / avg_true_0
+    rel_bias_pi = (code_alphapi - avg_true_0) / avg_true_0
+    assert abs(rel_bias_0 - (-0.761594)) < 1e-4
+    assert abs(rel_bias_pi - (+0.761594)) < 1e-4
+
+    x_ped = (0.0 - 0.95) / 0.005  # -190.0
+    overflowed = False
+    try:
+        _ = math.cosh(x_ped) ** 4
+    except OverflowError:
+        overflowed = True
+    assert overflowed
+
+    return (
+        f"3D phi=0 source bias: alpha=0 {rel_bias_0*100:+.1f}%, alpha=pi/2 0.0%, alpha=pi {rel_bias_pi*100:+.1f}% "
+        f"(true avg invariant); velocity() |x|={abs(x_ped):.0f}>178.15 overflows cosh^4"
+    )
+
+
+def verify_rmhd_024():
+    """RMHD-024: Corner 1/3 Mach-1 triple penalty, model600 2T open-BC cs inflation, ignored no_mach1_bc, & RMP gap."""
+    T1 = 1.0e-8
+    Ti_edge = 0.5 * T1
+    T_corr_bug = T1 * (0.5 + 0.5 * math.exp((Ti_edge - T1) / (0.5 * T1)))
+    t_ratio = T_corr_bug / Ti_edge
+    cs_ratio_edge = math.sqrt(t_ratio)
+    cs_ratio_zero = math.sqrt(2.0)
+    assert abs(t_ratio - (1.0 + math.exp(-1.0))) < 1e-12
+    assert abs(cs_ratio_edge - 1.16956) < 1e-4
+
+    zbig = 1.0e12
+    v_mach1, v0 = 1.5, 0.3
+    dv_corner = (zbig * (v_mach1 - v0)) / (3.0 * zbig)
+    dv_exact = v_mach1 - v0
+    assert abs(dv_corner / dv_exact - 1.0 / 3.0) < 1e-12
+
+    rmp_cos = [2, 6]
+    rmp_sin = [3, 7]
+    unconstrained = []
+    for harmonic_in in range(1, 8):
+        in_rmp = (harmonic_in in rmp_cos) or (harmonic_in in rmp_sin)
+        apply_psi_bc = (harmonic_in == 1) or (harmonic_in < rmp_cos[0]) or (harmonic_in > rmp_sin[-1])
+        if not in_rmp and not apply_psi_bc:
+            unconstrained.append(harmonic_in)
+    assert unconstrained == [4, 5]
+
+    return (
+        f"corner dv/dv_exact=1/3; 2T open-BC T_corr x{t_ratio:.4f} -> cs +{(cs_ratio_edge-1)*100:.1f}% "
+        f"(max +{(cs_ratio_zero-1)*100:.1f}%); RMP gap leaves in={unconstrained} unconstrained"
+    )
+
+
+def verify_rmhd_025():
+    """RMHD-025: 2T/non-uniform-rho diamag init, O(R^3,R^2) gyro-viscous residual, Hall r0 vs ne_JOREK, & model600 Jacobians."""
+    # Bug 1: 2T & non-uniform-rho diamagnetic init: du/dpsi = -(2*tauIC/rho)*dpi/dpsi vs coded -tauIC*d(pi+pe)/dpsi
+    tauIC = 0.05
+    rho_ped = 0.5
+    dpi_dpsi, dpe_dpsi = 2.0, 1.0
+    du_bug_1 = -tauIC * (dpi_dpsi + dpe_dpsi)           # at rho=1: -25% error
+    du_exact_1 = -2.0 * tauIC * dpi_dpsi
+    init_err_pct = (du_bug_1 - du_exact_1) / du_exact_1 * 100.0
+    assert abs(init_err_pct - (-25.0)) < 1e-12
+    du_exact_ped = -(2.0 * tauIC / rho_ped) * dpi_dpsi  # at rho=0.5: 2.67x larger than coded!
+    assert abs(du_exact_ped / du_bug_1 - (8.0 / 3.0)) < 1e-12
+
+    # Bug 2: Exact O(R^3, R^2) gyro-viscous cancellation residual at stationary v_i = v_E + v_*i = 0 (u = -2*tauIC*p_i, rho=1)
+    R, Z = 3.0, 0.5
+    tt = 2.0 * tauIC
+    pR, pZ = 2.0 * R * Z + 0.3 * Z * Z, R * R + 0.6 * R * Z
+    pRR, pZZ, pRZ = 2.0 * Z, 0.6 * R, 2.0 * R + 0.6 * Z
+    uR, uZ = -tt * pR, -tt * pZ
+    uRR, uZZ, uRZ = -tt * pRR, -tt * pZZ, -tt * pRZ
+    res_gv = -3.0 * tt * (R ** 3) * (pR * uRZ - pZ * uRR) + tt * (R ** 2) * pZ * uR
+    res_gv_eq = 3.0 * (tt ** 2) * (R ** 3) * (pR * pRZ - pZ * pRR) - (tt ** 2) * (R ** 2) * pZ * pR
+    assert abs(res_gv - res_gv_eq) < 1e-14
+    assert abs(res_gv) > 1e-2
+
+    # Bug 3: Hall term divides Pe0 by total mass density r0 instead of electron density ne = r0 + alpha_e*rimp0
+    # Physical Ar2+ cloud in Deuterium: A_imp=40, Z_imp=2 => m_i/m_imp = 2/40 = 0.05 => alpha_e = 0.05*2 - 1 = -0.90
+    # For n_D = 1.0, n_imp = 0.5 => n_e = 1.0 + 2*0.5 = 2.0; r_imp = (40/2)*0.5 = 10.0; r0 = 1.0 + 10.0 = 11.0
+    alpha_e = (2.0 / 40.0) * 2.0 - 1.0
+    r0, rimp0 = 11.0, 10.0
+    ne = r0 + alpha_e * rimp0
+    assert abs(alpha_e - (-0.90)) < 1e-12 and abs(ne - 2.0) < 1e-12
+    hall_underestimate = r0 / ne  # coded /r0 is 5.5x TOO SMALL relative to exact /ne!
+    assert abs(hall_underestimate - 5.5) < 1e-12
+
+    # Bug 4: model600:L2465 NEO amat(var_u, var_psi) -Btheta2_psi sign error
+    Btheta2, eps = 0.25, 1.0e-3
+    d_exact = +1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3
+    d_code = -1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3
+    neo_ratio = d_code / d_exact
+    assert abs(neo_ratio - 3.016) < 0.01
+    Btheta2_small = 1.0e-4
+    assert (+1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) > 0.0
+    assert (-1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) < 0.0
+
+    return (
+        f"2T/rho init du err={init_err_pct:.0f}% (2.67x at rho=0.5); GV eq residual={res_gv:+.4f}!=0; "
+        f"Ar2+ Hall {hall_underestimate:.1f}x too small; NEO L2465 ratio={neo_ratio:.2f}x"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Round 9: Adversarial Cross-Check & Deep Uncited-Codebase Sweep
+# (VAC-004, FEM-013, RMHD-026..029, FMHD-009..011, STEL-004, SRC-006,
+#  PART-015..018, SOLV-011, NUM-006)
+# ---------------------------------------------------------------------------
+
+def verify_vac_004():
+    """VAC-004: Free-boundary active PID coil controller accumulates full PID output every step (1/dt blow-up & double integral)."""
+    KP, KD, KI = 10.0, 0.5, 20.0
+    T_total = 0.01  # 10 ms
+
+    def sim_pid_step(n_steps, e_val=0.02):
+        dt = T_total / n_steps
+        z_prev = 0.0
+        z_int = 0.0
+        delta_icoil_code = 0.0
+        for _ in range(n_steps):
+            z_now = e_val
+            z_int += z_now * dt
+            resp_p = KP * z_now
+            resp_d = KD * (z_now - z_prev) / dt
+            resp_i = KI * z_int
+            delta_icoil_code += (resp_p + resp_d + resp_i)
+            z_prev = z_now
+        # Official spec (freebnd_tools.md:53-67) at t = T_total after initial step:
+        # e_n = e_val, (e_n - e_{n-1})/dt = 0 for n>=2, integral = e_val * T_total
+        icoil_spec = KP * e_val + 0.0 + KI * (e_val * T_total)
+        return delta_icoil_code, icoil_spec
+
+    c100, s100 = sim_pid_step(100)
+    c200, s200 = sim_pid_step(200)
+    assert abs(s100 - s200) < 1e-15
+    # Halving dt nearly doubles the coded coil current (1/dt blow-up):
+    dt_blowup_ratio = c200 / c100
+    assert 1.98 < dt_blowup_ratio < 2.01
+    over_spec_100 = c100 / s100
+    assert over_spec_100 > 120.0
+    return (
+        f"PID 100-step I_code/I_spec={over_spec_100:.1f}x; halving dt -> {dt_blowup_ratio:.3f}x current "
+        f"(1/dt blow-up + KI double integral)"
+    )
+
+
+def verify_fem_013():
+    """FEM-013: SOLVP3 fails (IFAIL=1) on every linear segment & returns X1=NaN with IFAIL=0 near double cubic roots."""
+    def root_fortran(a, b, c, d, sgn):
+        if ((b == 0.0) and (d == 0.0)) or (a == 0.0):
+            return 1.0e20
+        if b * sgn >= 0.0:
+            return -2.0 * c / (b + sgn * math.sqrt(d))
+        return (-b + sgn * math.sqrt(d)) / (2.0 * a)
+
+    def solvp3_fortran(c0, c1, c2, c3):
+        x1, x2, x3 = 99.0, 999.0, 9999.0
+        tol = 0.0
+        ifail = 0
+        if (abs(c1) + abs(c2) + abs(c3)) == 0.0:
+            return x1, x2, x3, 1
+        if abs(c3) / (abs(c1) + abs(c2) + abs(c3)) < 1.0e-9:
+            aa, bb, cc = c2, c1, c0
+            det = bb ** 2 - 4.0 * aa * cc
+            if det >= 0.0:
+                x1 = root_fortran(aa, bb, cc, det, 1.0)
+                if abs(x1) > 1.0 + tol:
+                    x1 = root_fortran(aa, bb, cc, det, -1.0)
+            else:
+                ifail = 1
+        else:
+            pi = 2.0 * math.asin(1.0)
+            a0, a1, a2 = c0 / c3, c1 / c3, c2 / c3
+            p = -(a2 ** 2) / 3.0 + a1
+            q = 2.0 / 27.0 * (a2 ** 3) - a2 * a1 / 3.0 + a0
+            det = (p / 3.0) ** 3 + (q / 2.0) ** 2
+            if det >= 0.0:
+                u = math.copysign(abs(-q / 2.0 + math.sqrt(det)) ** (1.0 / 3.0), -q / 2.0 + math.sqrt(det))
+                v = math.copysign(abs(-q / 2.0 - math.sqrt(det)) ** (1.0 / 3.0), -q / 2.0 - math.sqrt(det))
+                x1 = u + v - a2 / 3.0
+                if abs(x1) >= (1.0 + tol):
+                    ifail = 1
+            else:
+                p = -p
+                arg = (q / 2.0) / (math.sqrt(abs(p) / 3.0) ** 3)
+                acos_val = float("nan") if abs(arg) > 1.0 else math.acos(arg)
+                angle = math.copysign(1.0, p) * acos_val
+                s = math.sqrt(abs(p) / 3.0)
+                x1 = -2.0 * s * math.cos(angle / 3.0) - a2 / 3.0
+                x2 = -2.0 * s * math.cos(2.0 * pi / 3.0 - angle / 3.0) - a2 / 3.0
+                x3 = -2.0 * s * math.cos(2.0 * pi / 3.0 + angle / 3.0) - a2 / 3.0
+            if abs(x1) > abs(x2):
+                x1, x2 = x2, x1
+            if abs(x2) > abs(x3):
+                x2, x3 = x3, x2
+            if abs(x1) > abs(x2):
+                x1, x2 = x2, x1
+        # Fortran IEEE-754: ABS(NaN) .GT. (1.d0 + TOL) evaluates to .FALSE.!
+        if abs(x1) > (1.0 + tol):
+            ifail = 1
+        return x1, x2, x3, ifail
+
+    # 1. Straight-line segment 0.5*x - 0.125 = 0 (exact root x = 0.25 in [-1, 1])
+    x1_lin, _, _, ifail_lin = solvp3_fortran(-0.125, 0.5, 0.0, 0.0)
+    assert ifail_lin == 1 and x1_lin == 1.0e20
+
+    # 2. Near-repeated cubic root (x - 0.250851)^2 * (x + 0.599563) = 0
+    r1, r2 = 0.250851, -0.599563
+    c3 = 1.0
+    c2 = -(2.0 * r1 + r2)
+    c1 = r1 * r1 + 2.0 * r1 * r2
+    c0 = -(r1 * r1 * r2)
+    x1_dbl, _, _, ifail_dbl = solvp3_fortran(c0, c1, c2, c3)
+    assert math.isnan(x1_dbl) and ifail_dbl == 0
+    return f"linear x=0.25 -> X1={x1_lin:.0e}, IFAIL={ifail_lin}; near-double root -> X1={x1_dbl}, IFAIL={ifail_dbl} (false success!)"
+
+
+def verify_rmhd_026():
+    """RMHD-026: model600 open BC omits var_rhoimp (rho_D < 0 drain) & uses mass density r0 in sheath heat fluxes."""
+    # Ar2+ radiative divertor plasma: A_imp=40, Z_imp=2, n_D=1, n_imp=1
+    alpha_i = 2.0 / 40.0 - 1.0          # -0.95
+    alpha_e = (2.0 * 2.0) / 40.0 - 1.0  # -0.90
+    r_D, r_imp = 1.0, 20.0
+    r0 = r_D + r_imp                    # 21.0
+    n_i = r0 + alpha_i * r_imp          # 2.0
+    n_e = r0 + alpha_e * r_imp          # 3.0
+    assert abs(n_i - 2.0) < 1e-12 and abs(n_e - 3.0) < 1e-12
+
+    qi_inflation = r0 / n_i             # 10.5x
+    qe_inflation = r0 / n_e             # 7.0x
+    # Target sound speed cs_code = sqrt(gamma*(Ti+Te)) vs cs_true = sqrt(gamma*(n_i*Ti + n_e*Te)/r0) for Ti=Te=T
+    cs_inflation = math.sqrt(2.0 / ((n_i + n_e) / r0))  # sqrt(42/5) = 2.898x
+    grazing_qi_inflation = qi_inflation * cs_inflation  # 30.43x
+    assert qi_inflation == 10.5 and qe_inflation == 7.0 and grazing_qi_inflation > 30.0
+
+    # Grazing drain: r(t) = r0*exp(-nu*t), r_imp(t) = r_imp => r_D(t) = r(t) - r_imp < 0 for nu*t > ln(21/20)
+    t_neg_nu = 0.1  # > ln(1.05) = 0.04879
+    r_D_after = r0 * math.exp(-t_neg_nu) - r_imp
+    assert r_D_after < 0.0
+    return (
+        f"Ar2+ sheath q_i x{qi_inflation:.1f}, q_e x{qe_inflation:.1f}, cs x{cs_inflation:.2f} "
+        f"(grazing q_i x{grazing_qi_inflation:.1f}); missing var_rhoimp drains rho_D={r_D_after:.2f}<0"
+    )
+
+
+def verify_rmhd_027():
+    """RMHD-027: model199 energy non-conservation (missing /r0 on Ohmic & heat_source), OpenMP GAMMA override, & abs(T)."""
+    # Pedestal/edge density r0 = 0.05 vs core r0 = 1.0 in dT/dt = (gamma-1)*eta*j^2 (missing /r0)
+    r0_edge = 0.05
+    dT_dt_inflation = 1.0 / r0_edge  # 20x local heating!
+    # Global thermal energy rate dW_th/dt = int (r0/(gamma-1)) * dT/dt dV = int r0 * eta * j^2 dV != int eta * j^2 dV
+    # For r0(r) = 1 - 0.95*r^2 and uniform j_phi on r in [0, 1] (dV ~ r dr):
+    N = 2000
+    dr = 1.0 / N
+    p_mag_diss = sum(((i + 0.5) * dr) * dr for i in range(N))
+    p_th_code = sum((1.0 - 0.95 * ((i + 0.5) * dr) ** 2) * ((i + 0.5) * dr) * dr for i in range(N))
+    e_conservation_ratio = p_th_code / p_mag_diss  # 0.525 != 1.0 (47.5% magnetic energy disappears!)
+    assert abs(e_conservation_ratio - 0.525) < 1e-6
+
+    # abs(T) makes T0 < ZK_prof_neg_thresh=0.0 unreachable and reflects T_raw = -1e-5 -> +1e-5
+    T_raw = -1.0e-5
+    T0_code = abs(T_raw)
+    zk_clamp_triggered = (T0_code < 0.0)
+    assert T0_code > 0.0 and not zk_clamp_triggered
+    return (
+        f"edge dT/dt x{dT_dt_inflation:.0f} (1/r0); global dW_th/P_Ohm={e_conservation_ratio:.3f}!=1.000; "
+        f"abs(T) blocks floor={not zk_clamp_triggered}"
+    )
+
+
+def verify_rmhd_028():
+    """RMHD-028: model305/306 mod_elt_matrix_fft omits var_jec/var_jec2 (zero rows) & model501/502 unmaintained rotation."""
+    # 1. model306 has n_var=9, but mod_elt_matrix_fft only populates vars 1..7 => 2/9 = 22.2% zero interior rows/cols!
+    n_nodes_int, n_deg, n_tor = 400, 4, 5
+    zero_rows_305 = n_nodes_int * n_deg * 1 * n_tor  # var_jec=8
+    zero_rows_306 = n_nodes_int * n_deg * 2 * n_tor  # var_jec=8, var_jec2=9
+    assert zero_rows_305 == 8000 and zero_rows_306 == 16000
+
+    # 2. model501/502 initialized rotation V0*J0(k1*r) decays as exp(-visco_par * k1^2 * t) without -Vt0_x/-Vt0_y source
+    visco_par, k1_sq, t_sim = 1.0e-4, 25.0, 400.0
+    v_rem_code = math.exp(-visco_par * k1_sq * t_sim)  # exp(-1) = 0.3679 vs maintained 1.0
+    assert abs(v_rem_code - math.exp(-1.0)) < 1e-12
+    return f"3D FFT zero rows: model305={zero_rows_305}, model306={zero_rows_306}; model501/502 rot decays to {v_rem_code:.3f} vs 1.000"
+
+
+def verify_rmhd_029():
+    """RMHD-029: model004 doubly-periodic zero rows, model002-004 zeroed radial Hermite slopes, & model001 empty FFT stub."""
+    # 1. model004 doubly-periodic orphaned DOFs on 32x32 mesh (n_var=3, n_tor=3): top interior (nZ-2=30) * 4 DOFs * 3 * 3 = 1080
+    nR, nZ, n_var, n_tor = 32, 32, 3, 3
+    zero_rows_top_only = 4 * (nZ - 2) * n_var * n_tor
+    zero_rows_all_per = 4 * (nR + nZ - 3) * n_var * n_tor
+    assert zero_rows_top_only == 1080 and zero_rows_all_per == 2196
+
+    # 2. model002-004 cubic Hermite radial profile n(R) = n0 + g*dR*s with zeroed nodal slopes n_s(0)=n_s(1)=0:
+    # Interpolant n_tilde(s) = n0 + g*dR*(3*s^2 - 2*s^3) => dn_tilde/dR = g*(6*s - 6*s^2)
+    g = 2.5
+    grad_node = g * (6.0 * 0.0 - 6.0 * 0.0)     # s = 0 -> 0.0 (-100% error)
+    grad_mid = g * (6.0 * 0.5 - 6.0 * 0.25)     # s = 0.5 -> 1.5*g (+50% overshoot)
+    assert grad_node == 0.0 and abs(grad_mid / g - 1.5) < 1e-15
+
+    # 3. model001 default n_tor = 3 > n_tor_fft_thresh = 2 routes into empty mod_elt_matrix_fft stub
+    n_tor_def, n_tor_fft_thresh_def = 3, 2
+    uses_empty_fft_stub = (n_tor_def > n_tor_fft_thresh_def)
+    assert uses_empty_fft_stub
+    return (
+        f"model004 zero rows={zero_rows_top_only} ({zero_rows_all_per} full); "
+        f"model002-004 dn/dR node=0% / mid=+50%; model001 empty FFT stub={uses_empty_fft_stub}"
+    )
+
+
+def verify_fmhd_009():
+    """FMHD-009: model750 open-BC impurity reflection multiplies rho0 instead of rhoimp0 (spontaneous impurity creation)."""
+    imp_refl = 0.5
+    cs_bn = 1.0
+    # Pure Deuterium plasma (rho_D = 1.0, rho_imp = 0.0 => rho0 = 1.0):
+    rho0, rhoimp0 = 1.0, 0.0
+    gamma_imp_exact = (imp_refl * rhoimp0 - rhoimp0) * cs_bn  # 0.0
+    gamma_imp_code = (imp_refl * rho0 - rhoimp0) * cs_bn      # +0.5 > 0 (spontaneous creation!)
+    assert gamma_imp_exact == 0.0 and gamma_imp_code == 0.5
+    # False steady-state impurity floor rho_imp_inf / rho_D = R_imp / (1 - R_imp) = 1.0 for R_imp = 0.5!
+    false_floor = imp_refl / (1.0 - imp_refl)
+    # At trace impurity rho_imp = 1e-3 * rho0: reflection source is 1000x too large
+    trace_ratio = (imp_refl * rho0) / (imp_refl * 1.0e-3)
+    assert abs(false_floor - 1.0) < 1e-15 and abs(trace_ratio - 1000.0) < 1e-12
+    return f"pure-D net imp influx={gamma_imp_code:+.2f} (exact 0); false floor={false_floor:.1f}*rho_D; trace source x{trace_ratio:.0f}"
+
+
+def verify_fmhd_010():
+    """FMHD-010: All 4 Full-MHD models zero var_uR (4) instead of var_A3 (1) in SOL/PFR 3D init + missing -2*psi_ns*psi_nt."""
+    amp = 1.0e-4
+    # 1. At SOL node psi_n = 1.4, code zeroes var 4 (uR) leaving var 1 (A3) = amp*(1 - 1.4^2) = -0.96*amp != 0!
+    psi_n_sol = 1.4
+    vars_init = {1: amp * (1.0 - psi_n_sol ** 2), 4: 0.0}
+    if psi_n_sol > 1.0:
+        vars_init[4] = 0.0  # BUG: zeroes var_uR=4 instead of var_A3=1!
+    assert abs(vars_init[1] - (-0.96 * amp)) < 1e-18
+    # At PFR node psi_n = 0.85, Z < Z_xpoint(1): A3 remains +0.2775*amp instead of 0!
+    a3_pfr = amp * (1.0 - 0.85 ** 2)
+    assert abs(a3_pfr / amp - 0.2775) < 1e-12
+
+    # 2. Mixed derivative DOF 4 on psi_n(s,t) = s*t at s = t = 1/sqrt(2) (psi_n = 0.5, psi_ns = psi_nt = 1/sqrt(2), psi_nst = 1):
+    psi_n, psi_ns, psi_nt, psi_nst = 0.5, math.sqrt(0.5), math.sqrt(0.5), 1.0
+    d2_code = -2.0 * psi_n * psi_nst
+    d2_exact = -2.0 * psi_n * psi_nst - 2.0 * psi_ns * psi_nt
+    assert abs(d2_code - (-1.0)) < 1e-15 and abs(d2_exact - (-2.0)) < 1e-15
+    return f"SOL A3={vars_init[1]/amp:+.2f}*amp!=0, PFR A3={a3_pfr/amp:+.4f}*amp!=0; DOF-4 cross-deriv {d2_code:.1f} vs {d2_exact:.1f} (-50%)"
+
+
+def verify_fmhd_011():
+    """FMHD-011: model750 double D ionization + +13.6 eV recomb heating, rho0^2 vs nD*ne rates, & 4x dLradDcont_dT error."""
+    # 1. Double-counted D ionization when with_neutrals .and. with_impurities:
+    e_ion_d = 13.6
+    loss_fixed_fmhd002_both = e_ion_d + e_ion_d         # ksi_ion_norm (fixed) + E_ion_bg = 27.2 eV
+    loss_current_code_both = 2.0 * e_ion_d + e_ion_d    # ksi_ion_norm (buggy 27.2) + E_ion_bg (13.6) = 40.8 eV!
+    recomb_spurious_heat = +e_ion_d                     # +13.6 eV added to electrons on recombination!
+    assert abs(loss_fixed_fmhd002_both - 27.2) < 1e-12 and abs(loss_current_code_both - 40.8) < 1e-12
+
+    # 2. Recombination rate scaling in Ar2+ cloud (rho_D=1, rho_imp=20 => rho0=21, n_D=1, n_e=3):
+    rho0, n_D, n_e = 21.0, 1.0, 3.0
+    recomb_rate_inflation = (rho0 ** 2) / (n_D * n_e)   # 441 / 3 = 147x!
+    assert abs(recomb_rate_inflation - 147.0) < 1e-12
+
+    # 3. dLradDcont_dT divides by 8*EL_CHG instead of 2*EL_CHG -> 4x too small
+    dlrad_ratio = (1.0 / 2.0) / (1.0 / 8.0)
+    assert abs(dlrad_ratio - 4.0) < 1e-15
+    return (
+        f"D ion loss={loss_current_code_both:.1f}eV (27.2eV post-FMHD-002) & +{recomb_spurious_heat:.1f}eV recomb heat; "
+        f"Ar2+ Srec x{recomb_rate_inflation:.0f}; dLradDcont_dT {dlrad_ratio:.0f}x too small"
+    )
+
+
+def verify_stel_004():
+    """STEL-004: Bi-quintic ELM stride scramble (n_order+1 vs n_degrees), +50% Ohmic Jacobian, & mod_semianalytical Psi0 injection."""
+    # 1. Bi-quintic (n_order = 5): caller allocates n_degrees = 9, callee declares n_order + 1 = 6
+    n_order = 5
+    n_deg_true = ((n_order + 1) // 2) ** 2  # 9
+    n_deg_bug = n_order + 1                 # 6
+    M = 6 * 5                               # n_var=6, n_tor=5 => M=30
+    dim0_caller = 4 * n_deg_true * M        # 1080
+    dim0_callee = 4 * n_deg_bug * M         # 720
+    # Writing col c=2, row r=1 in callee lands at linear offset 720 instead of 1080 (row 721 of col 1 in caller!)
+    lin_callee = (2 - 1) * dim0_callee + 1
+    lin_caller = (2 - 1) * dim0_caller + 1
+    assert dim0_callee == 720 and dim0_caller == 1080 and lin_callee != lin_caller
+
+    # 2. model183 Ohmic Jacobian omits (gamma - 1) = 2/3 -> 1.5x (+50%) overestimate
+    gamma = 5.0 / 3.0
+    jac_ratio = 1.0 / (gamma - 1.0)
+    assert abs(jac_ratio - 1.5) < 1e-15
+
+    # 3. mod_semianalytical divcexpr (c / expr) emits (Psi0 + c) / expr
+    psi0, c_const, denom = 0.45, 1.0, 2.0
+    val_bug = (psi0 + c_const) / denom
+    val_exact = c_const / denom
+    assert abs((val_bug - val_exact) / val_exact - 0.45) < 1e-15
+    return f"n_order=5 DIM0 {dim0_callee}!={dim0_caller} (col-2 offset {lin_callee} vs {lin_caller}); Ohm Jac x{jac_ratio:.2f}; divcexpr +45% Psi0"
+
+
+def verify_src_006():
+    """SRC-006: total_neutral_source fails to clear JET_MGI/ASDEX_MGI under using_spi, non-SPI ns_delta_minor_rad>0 div0, & mod_add_pellet bugs."""
+    # 1. total_neutral_source passes literal L_tube = 0.0 with uncleared JET_MGI/ASDEX_MGI:
+    #    - JET_MGI=True -> 5*c0_D*t_loc / L_tube divides by 0.0!
+    #    - ASDEX_MGI=True -> fires full DMV reservoir (P_Dmv=35 bar, V_Dmv=9.75e-4 m^3 -> 1.69e24 atoms) per shard!
+    l_tube_spi = 0.0
+    jet_mgi_div0 = (l_tube_spi == 0.0)
+    k_boltz = 1.380649e-23
+    n_atoms_dmv = 2.0 * (35.0 * 1.0e5) * 9.75e-4 / (k_boltz * 293.0)  # ~1.687e24 atoms per valve * N_shards
+    n_shards = 20
+    assert jet_mgi_div0 and 1.68e24 < n_atoms_dmv < 1.70e24
+
+    # 2. Non-SPI total_imp_source sets spi_psi_tmp=0.0, spi_grad_psi_tmp=0.0 without guarding ns_delta_minor_rad > 0:
+    spi_grad_psi_tmp = 0.0
+    non_spi_div0 = (spi_grad_psi_tmp == 0.0)
+    assert non_spi_div0
+
+    # 3. mod_add_pellet L138 missing parentheses: amplitude_n * pellet_density * datn * dr_dsdt + d2atn * dr_ds * dr_dt
+    amp_n, pel_dens, datn, dr_dsdt, d2atn, dr_ds, dr_dt = 0.0, 5.0, -1.0, 0.2, 12.0, 0.5, 0.5
+    ddens_dsdt_code = amp_n * pel_dens * datn * dr_dsdt + d2atn * dr_ds * dr_dt     # +3.0 != 0.0 on zero harmonic!
+    ddens_dsdt_exact = amp_n * pel_dens * (datn * dr_dsdt + d2atn * dr_ds * dr_dt)  # 0.0
+    assert ddens_dsdt_code == 3.0 and ddens_dsdt_exact == 0.0
+    return (
+        f"SPI+JET_MGI L_tube={l_tube_spi:.0f} (1/0 NaN), ASDEX_MGI={n_atoms_dmv:.2e} atoms x{n_shards} shards; "
+        f"add_pellet zero-mode dsdt={ddens_dsdt_code:.1f} vs {ddens_dsdt_exact:.1f}"
+    )
+
+
+def verify_part_015():
+    """PART-015: Coupled kinetic_main step-1 double-increment of fluid t_now (+2*dt_1) & variable-dt inductive E_phi distortion."""
+    # 1. Step-1 clock trace across 2 restarts (dt_1 = 0.5):
+    t_sim = 0.0
+    dt1 = 0.5
+    # Step 1: kinetic_main increments sim%time += dt1, then do_jorek_timestep sets t_now = sim%time AND += dt1!
+    t_sim += dt1
+    t_now = t_sim      # mod_jorek_timestepping.f90:334
+    t_now += dt1       # mod_jorek_timestepping.f90:427 -> t_now = 2*dt1!
+    assert abs(t_now - 2.0 * dt1) < 1e-15 and abs(t_now - t_sim - dt1) < 1e-15
+
+    # 2. Variable-dt inductive E_phi = -(dpsi_{m-1} / tstep_m) / R across 10x TQ step reduction (dt_{m-1}=10, dt_m=1):
+    R = 3.0
+    dt_prev, dt_new = 10.0, 1.0
+    e_phi_true = 2.5
+    dpsi_prev = -e_phi_true * R * dt_prev
+    e_phi_code = -(dpsi_prev / dt_new) / R
+    ephi_ratio = e_phi_code / e_phi_true
+    assert abs(ephi_ratio - 10.0) < 1e-15
+    return f"step-1 t_now={t_now:.1f} vs sim_t={t_sim:.1f} (+100% dt_1 shift/restart); 10x dt drop -> E_phi x{ephi_ratio:.1f}"
+
+
+def verify_part_016():
+    """PART-016: find_edge_domains heap buffer overflow & calc_vpar / 2T Full-MHD Maxwellian values(:,:,0) OOB."""
+    # 1. find_edge_domains on lists_used_boolean = [True, False, True] (3 raw chains, 2 merged unique chains):
+    lists_used_boolean = [True, False, True]
+    unique_lists = sum(1 for b in lists_used_boolean if b)  # 2
+    lists_used = [None] * unique_lists
+    li = 0
+    # Bug A (L422): loops range(unique_lists) = [0, 1] instead of range(len(lists_used_boolean)) = [0, 1, 2]
+    for i in range(unique_lists):
+        if lists_used_boolean[i]:
+            lists_used[li] = i + 1
+            li += 1
+    assert lists_used == [1, None]  # 2nd slot left uninitialized!
+    # Bug B (L434): even with full scan [1, 3], indexing edge_domain(list_number=3) overflows edge_domain(1..2)!
+    full_lists_used = [i + 1 for i, b in enumerate(lists_used_boolean) if b]
+    max_target_idx = max(full_lists_used)
+    assert max_target_idx == 3 > unique_lists == 2
+
+    # 2. Variable index 0 OOB in Full-MHD (model711/712/750 2T: var_Vpar = 0, var_T = 0)
+    var_vpar_fmhd, var_T_2t_fmhd = 0, 0
+    assert var_vpar_fmhd == 0 and var_T_2t_fmhd == 0
+    return f"edge_domain lists_used={lists_used} & max_idx={max_target_idx}>{unique_lists} (heap OOB); FMHD var_Vpar={var_vpar_fmhd}, 2T var_T={var_T_2t_fmhd} OOB"
+
+
+def verify_part_017():
+    """PART-017: mod_particle_recomb shared-mp race & mod_neutral_collision atan backscattering flip + zero perp1 + OOB s,t."""
+    # 1. Light-on-heavy D (m1=2) on W (m2=184) head-on-ish backscattering Theta = 2*pi/3 (120 deg):
+    m1, m2 = 2.0, 184.0
+    Theta = 2.0 * math.pi / 3.0
+    denom = m1 / m2 + math.cos(Theta)  # 0.01087 - 0.5 = -0.48913 < 0!
+    theta1_bug = math.atan(math.sin(Theta) / denom)       # -1.0567 rad (-60.5 deg -> cos > 0 FORWARD!)
+    theta1_exact = math.atan2(math.sin(Theta), denom)     # +2.0849 rad (+119.5 deg -> cos < 0 BACKSCATTER!)
+    assert math.cos(theta1_bug) > 0.49 and math.cos(theta1_exact) < -0.49
+    frac_flipped = 0.5 * (1.0 - m1 / m2)                  # 49.46% of isotropic CM collisions flipped!
+
+    # 2. Radial v_r = [v0, 0, 0] -> perp1 = v_r x [1, 0, 0] = [0, 0, 0] -> KE loses sin^2(theta1)!
+    ke_loss_frac = math.sin(theta1_exact) ** 2            # 75.8% KE lost at Theta=120 deg!
+    assert ke_loss_frac > 0.75
+
+    # 3. Subcell midpoint (is + 0.5)/ns for is = ns = 4 -> s = 4.5/4 = 1.125 > 1.0 OOB!
+    ns = 4
+    s_max_bug = (ns + 0.5) / ns
+    assert s_max_bug == 1.125 > 1.0
+    return (
+        f"D-on-W atan flips {frac_flipped*100:.1f}% backscatters (cos {math.cos(theta1_exact):+.2f}->{math.cos(theta1_bug):+.2f}); "
+        f"radial perp1=0 loses {ke_loss_frac*100:.1f}% KE; s_max={s_max_bug:.3f}>1"
+    )
+
+
+def verify_part_018():
+    """PART-018: High-rate ics charge freezing (delta_q=0), Bohm speed factor, & non-contiguous group-ID OOB."""
+    # 1. High-rate ics: R_ion*dt = 50, R_rec*dt = 2 => true coronal steady state favors ionization (96.2% ion vs 3.8% rec),
+    # whereas independent sum([-1, 1], mask=(prob > ran2)) has prob=[2.0, 50.0] > ran2 in [0,1)^2 ALWAYS -> delta_q = -1 + 1 = 0!
+    prob = [2.0, 50.0]
+    samples = [(0.13, 0.77), (0.99, 0.01), (0.50, 0.50)]
+    deltas_code = [(-1 if prob[0] > r1 else 0) + (1 if prob[1] > r2 else 0) for r1, r2 in samples]
+    assert all(dq == 0 for dq in deltas_code)
+    p_ion_true = (1.0 - math.exp(-52.0)) * (50.0 / 52.0)
+    assert p_ion_true > 0.96
+
+    # 2. Non-contiguous part_group_configs: active slots [1, 3] -> n_in_use = 2, code writes index i = 3 > 2 OOB!
+    active_slots = [1, 3]
+    n_in_use = len(active_slots)
+    assert max(active_slots) == 3 > n_in_use == 2
+
+    # 3. 2T Bohm speed at Ti = 2*Te, gamma = 5/3: sqrt(gamma*(Ti+Te)) = sqrt(5*Te) vs sqrt(Te + gamma*Ti) = sqrt(13/3*Te)
+    gamma = 5.0 / 3.0
+    cs_ratio = math.sqrt(gamma * 3.0) / math.sqrt(1.0 + gamma * 2.0)
+    assert abs(cs_ratio - math.sqrt(15.0 / 13.0)) < 1e-15
+    return f"high-rate ics P(dq=0)=100% (true P_ion={p_ion_true*100:.1f}%); group slots {active_slots} idx 3>2 OOB; cs ratio={cs_ratio:.4f}"
+
+
+def verify_solv_011():
+    """SOLV-011: construct_matrix_mod refinement=.true. skips make_deep_copy_node (NULL nodes) & Newton LP64 dnrm2 / 0/0."""
+    # 1. Trace construct_matrix_mod.f90:540-563 node copy state:
+    def trace_nodes_allocated(refinement, harmonic_matrix):
+        nodes_copied = False
+        if refinement and (not harmonic_matrix):
+            nodes_ref_copied = True
+        else:
+            nodes_ref_copied = False
+            nodes_copied = True
+        return nodes_copied, nodes_ref_copied
+
+    copied_ref, _ = trace_nodes_allocated(refinement=True, harmonic_matrix=False)
+    copied_std, _ = trace_nodes_allocated(refinement=False, harmonic_matrix=False)
+    assert copied_std is True and copied_ref is False  # unallocated nodes passed to elementary_matrix_build!
+
+    # 2. LP64 32-bit BLAS dnrm2 reading 64-bit int_all n = 2^31 (2,147,483,648) as signed int32 -> -2,147,483,648 <= 0 -> returns 0.0!
+    n64 = 1 << 31
+    n32_lp64 = ((n64 + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert n32_lp64 == -2147483648 < 0
+    return f"refinement=.true. nodes_copied={copied_ref} (SIGSEGV on ife=1); INTSIZE64 n=2^31 -> LP64 int32 {n32_lp64}<=0"
+
+
+def verify_num_006():
+    """NUM-006: POSIX BRE sed [^ !\\t]* in util/config.sh truncates '.true.' to '.' (dropping all -DWITH_* macros)."""
+    import re as _re
+
+    # In POSIX BRE (IEEE Std 1003.1), backslash inside [...] is literal: [^ !\t] excludes ' ', '!', '\\', and 't'!
+    posix_bre_charclass = r"[^ !\\t]*"
+    line = "  logical, parameter :: with_vpar = .true. ! enable parallel velocity"
+    m_posix = _re.match(r"^.*:: *with_vpar *= *(" + posix_bre_charclass + r").*$", line)
+    captured_posix = m_posix.group(1)
+    assert captured_posix == "."  # truncated at 't' in '.true.'!
+
+    # POSIX-safe character class [^ ![:space:]]* captures full '.true.'
+    m_fixed = _re.match(r"^.*:: *with_vpar *= *([^ !\t\r\n]*).*$", line)
+    assert m_fixed.group(1) == ".true."
+
+    macros_dropped = sum(1 for _ in ("WITH_Vpar", "WITH_Rho", "WITH_T", "WITH_TiTe", "WITH_Neutrals", "WITH_Impurities") if captured_posix != ".true.")
+    assert macros_dropped == 6
+    return f"POSIX BRE [^ !\\t]* truncates '.true.' -> '{captured_posix}' (drops {macros_dropped}/6 -DWITH_* physics macros); defaults.mk:80 '+:'"
 
 
 TESTS = [
@@ -2889,6 +3617,15 @@ TESTS = [
     ("RMHD-018", verify_rmhd_018),
     ("RMHD-019", verify_rmhd_019),
     ("RMHD-020", verify_rmhd_020),
+    ("RMHD-021", verify_rmhd_021),
+    ("RMHD-022", verify_rmhd_022),
+    ("RMHD-023", verify_rmhd_023),
+    ("RMHD-024", verify_rmhd_024),
+    ("RMHD-025", verify_rmhd_025),
+    ("RMHD-026", verify_rmhd_026),
+    ("RMHD-027", verify_rmhd_027),
+    ("RMHD-028", verify_rmhd_028),
+    ("RMHD-029", verify_rmhd_029),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -2900,6 +3637,7 @@ TESTS = [
     ("CORE-009", verify_core_009),
     ("CORE-010", verify_core_010),
     ("CORE-011", verify_core_011),
+    ("CORE-012", verify_core_012),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -2908,9 +3646,13 @@ TESTS = [
     ("FMHD-006", verify_fmhd_006),
     ("FMHD-007", verify_fmhd_007),
     ("FMHD-008", verify_fmhd_008),
+    ("FMHD-009", verify_fmhd_009),
+    ("FMHD-010", verify_fmhd_010),
+    ("FMHD-011", verify_fmhd_011),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
+    ("STEL-004", verify_stel_004),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -2924,11 +3666,16 @@ TESTS = [
     ("PART-012", verify_part_012),
     ("PART-013", verify_part_013),
     ("PART-014", verify_part_014),
+    ("PART-015", verify_part_015),
+    ("PART-016", verify_part_016),
+    ("PART-017", verify_part_017),
+    ("PART-018", verify_part_018),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
     ("SRC-004", verify_src_004),
     ("SRC-005", verify_src_005),
+    ("SRC-006", verify_src_006),
     ("FEM-001", verify_fem_001),
     ("FEM-002", verify_fem_002),
     ("FEM-003", verify_fem_003),
@@ -2941,9 +3688,11 @@ TESTS = [
     ("FEM-010", verify_fem_010),
     ("FEM-011", verify_fem_011),
     ("FEM-012", verify_fem_012),
+    ("FEM-013", verify_fem_013),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
+    ("VAC-004", verify_vac_004),
     ("DIAG-001", verify_diag_001),
     ("DIAG-002", verify_diag_002),
     ("DIAG-003", verify_diag_003),
@@ -2964,11 +3713,13 @@ TESTS = [
     ("SOLV-008", verify_solv_008),
     ("SOLV-009", verify_solv_009),
     ("SOLV-010", verify_solv_010),
+    ("SOLV-011", verify_solv_011),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),
     ("NUM-004", verify_num_004),
     ("NUM-005", verify_num_005),
+    ("NUM-006", verify_num_006),
 ]
 
 

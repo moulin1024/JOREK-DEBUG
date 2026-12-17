@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-005` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Silent $2\pi = +528\%$ Loop-Voltage / Ohmic-Drive Overestimate)** |
 | **Category** | Boundary Conditions — Toroidal Loop Voltage (`models/model600/`, `models/model183/`) |
-| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L97-L108) |
+| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L97-L108) |
 | **Affected Models** | `model600`, `model183` |
 | **Trigger Conditions** | **Opt-in** `loop_voltage /= 0.d0` (default `0.d0`, `preset_parameters.f90:387`) with fixed-boundary $n=0$ $\psi$ (`.not. is_freebound(1, var_psi)`) |
 | **Git Provenance** | **[`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654)** (**2024-02-01** — removed `/(2.d0*PI)` from [`7feb436e`](https://github.com/iterorganization/JOREK/commit/7feb436e00cbbbfc6a15e9ba8e666ef1e0073bde) in `model600`; [`c445e08a52`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) in Aug 2025 only renamed `MASS_PROTON`); copied to `model183` in [`90415cdd`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) (2026-05-07) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In both [models/model600/mod_boundary_conditions.f90:L355-L366](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L355-L366) and [models/model183/mod_boundary_conditions.f90:L97-L108](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L97-L108), the boundary poloidal-flux ramp driving a prescribed toroidal loop voltage $V_{\text{loop}}$ (in Volts) is implemented as:
+In both [models/model600/mod_boundary_conditions.f90:L355-L366](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L355-L366) and [models/model183/mod_boundary_conditions.f90:L97-L108](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L97-L108), the boundary poloidal-flux ramp driving a prescribed toroidal loop voltage $V_{\text{loop}}$ (in Volts) is implemented as:
 
 ```fortran
 ! models/model600/mod_boundary_conditions.f90:359-363 (BUGGY: missing / (2.d0 * PI)!)
@@ -69,4 +69,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_005`).
 +                          RHS_loc, ZBIG*(loop_voltage/(2.d0*PI)*sqrt(MU_ZERO*central_density*central_mass*ATOMIC_MASS_UNIT*1.d20))* tstep, &
                            a_mat%i_tor_min, a_mat%i_tor_max)
 ```
-Apply the identical `/ (2.d0 * PI)` fix to [models/model183/mod_boundary_conditions.f90:L105](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L105) **AND add `PI` to `use constants, only: PI, MU_ZERO, ATOMIC_MASS_UNIT` at [L40](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L40)** (otherwise `model183` will fail to compile under `implicit none`!).
+Apply the identical `/ (2.d0 * PI)` fix to [models/model183/mod_boundary_conditions.f90:L105](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L105) **AND add `PI` to `use constants, only: PI, MU_ZERO, ATOMIC_MASS_UNIT` at [L40](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L40)** (otherwise `model183` will fail to compile under `implicit none`!).

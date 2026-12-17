@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `PART-002` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 1 (Silent Converged-Physics Transport Bias)** |
 | **Category** | Kinetic Neutral–Neutral Collisions (`particles/`) |
-| **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721)) |
+| **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L721)) |
 | **Trigger Conditions** | Kinetic neutral simulations with neutral–neutral elastic collisions enabled |
 | **Git Provenance** | [`96b763947`](https://github.com/iterorganization/JOREK/commit/96b76394746d90e88cb2591e2d0c0495e13a08ca) (**2024-12-16**, already had `PI - 2*asin(RN(2))`); [`24e5d8aef`](https://github.com/iterorganization/JOREK/commit/24e5d8aef12d31b03191cf9deda1a802c95d577f) (2025-05-27) only renamed `RN(2)` to `RN(4)` |
 
@@ -14,7 +14,7 @@
 
 ## 1. Detailed Bug Description
 
-In [particles/mod_neutral_collision.f90:L395](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395), the Variable Hard Sphere (VHS) center-of-mass polar deflection angle $\Theta \in [0, \pi]$ is sampled from uniform random number $U = \texttt{RN(4)} \in [0, 1]$ as:
+In [particles/mod_neutral_collision.f90:L395](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L395), the Variable Hard Sphere (VHS) center-of-mass polar deflection angle $\Theta \in [0, \pi]$ is sampled from uniform random number $U = \texttt{RN(4)} \in [0, 1]$ as:
 
 ```fortran
 ! particles/mod_neutral_collision.f90:395-396 (BUGGY: missing sqrt!)
@@ -22,7 +22,7 @@ Theta = PI - 2*asin(RN(4))
 alpha = TWOPI*RN(5)
 ```
 
-*(Also at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721): checks `abs(dp(1))` three times instead of `dp(1), dp(2), dp(3)` in a momentum-conservation diagnostic check.)*
+*(Also at [L721](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_neutral_collision.f90#L721): checks `abs(dp(1))` three times instead of `dp(1), dp(2), dp(3)` in a momentum-conservation diagnostic check.)*
 
 ---
 

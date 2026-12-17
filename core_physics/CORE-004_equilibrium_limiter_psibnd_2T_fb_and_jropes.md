@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-004` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 1 (Collapses Non-Zero-Offset Limiter Equilibria; Distorts 2T Free-Boundary $\beta_p$)** |
 | **Category** | Grad-Shafranov Equilibrium Solver (`models/equilibrium.f90`, `models/element_matrix_GS_perturbation.f90`) |
-| **Affected File(s)** | [models/equilibrium.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L203), [L263-L289](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L263-L289), [L309-L315](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L309-L315), [L400-L427](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L400-L427), [L522-L552](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L522-L552); [models/element_matrix_GS_perturbation.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_GS_perturbation.f90#L132-L142), [L170-L177](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_GS_perturbation.f90#L170-L177) |
+| **Affected File(s)** | [models/equilibrium.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L203), [L263-L289](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L263-L289), [L309-L315](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L309-L315), [L400-L427](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L400-L427), [L522-L552](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L522-L552); [models/element_matrix_GS_perturbation.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_perturbation.f90#L132-L142), [L170-L177](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_perturbation.f90#L170-L177) |
 | **Affected Models** | All tokamak MHD models using `equilibrium()` |
 | **Trigger Conditions** | **Bug A:** `xpoint = .false.` with $\psi_{\text{lim}} > 0$ ($\psi_{\text{axis}} < \psi_{\text{lim}}$) or $\psi_{\text{lim}} < 0$ ($\psi_{\text{axis}} > \psi_{\text{lim}}$). **Bug B:** `with_TiTe = .true.`, `freeboundary_equil = .true.`, analytical $T_i/T_e$ with `newton_GS_freebnd = .false.` (default `.true.`) OR `cte_current_FB_fact > -1.d90`. **Bug C:** Opt-in `n_jropes > 0` (default `0`) |
 | **Git Provenance** | [`247fa18c41`](https://github.com/iterorganization/JOREK/commit/247fa18c4188222eebff691cb2250ae264443073) (2018-12-21 — Bug A); [`a75380f5aa`](https://github.com/iterorganization/JOREK/commit/a75380f5aa82c3360d993945a04b3fcd4321bdbe) (2021-01-11 — Bug B); [`9f9e67ba7c`](https://github.com/iterorganization/JOREK/commit/9f9e67ba7c520254397f6892f27fea20237f51d3) (2021-11-08 — Bug C) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-### Bug A: Limiter `psi_bnd` Clamped Against Hardcoded `0.d0` ([equilibrium.f90:L263, L279-L289](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L263-L289) & [L400, L416-L427](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L400-L427))
+### Bug A: Limiter `psi_bnd` Clamped Against Hardcoded `0.d0` ([equilibrium.f90:L263, L279-L289](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L263-L289) & [L400, L416-L427](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L400-L427))
 ```fortran
 ES%psi_bnd = 0.d0
 if (xpoint2) then ... endif
@@ -28,10 +28,10 @@ if (.not. xpoint2) then
 endif
 ```
 
-### Bug B: 2T Analytical Free-Boundary Current Feedback Never Scales `Ti_0, Ti_1, Te_0, Te_1` ([equilibrium.f90:L203, L309-L315](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L309-L315))
+### Bug B: 2T Analytical Free-Boundary Current Feedback Never Scales `Ti_0, Ti_1, Te_0, Te_1` ([equilibrium.f90:L203, L309-L315](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L309-L315))
 `FF_0`, `FF_1`, `T_0`, `T_1` are scaled by `current_FB_fact`, while `temperature_i.f90` and `temperature_e.f90` (analytical profiles) read `Ti_0, Ti_1, Te_0, Te_1` — leaving $p'$ unscaled relative to $FF'$!
 
-### Bug C: Current-Rope (`n_jropes`) GS RHS Overwrite vs. Addition & $0/0$ NaN ([element_matrix_GS_perturbation.f90:L170-L177](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_GS_perturbation.f90#L170-L177) & [equilibrium.f90:L522-L552](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/equilibrium.f90#L522-L552))
+### Bug C: Current-Rope (`n_jropes`) GS RHS Overwrite vs. Addition & $0/0$ NaN ([element_matrix_GS_perturbation.f90:L170-L177](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_perturbation.f90#L170-L177) & [equilibrium.f90:L522-L552](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L522-L552))
 - `element_matrix_GS_perturbation.f90:174` assigns `rhs_ij = current_jropes(nj) * ...` (overwriting background $FF'/R - R p'$ and earlier ropes), while `equilibrium.f90:552` **adds** `+ zjz` to nodal `values(1,1,3)`, violating $\Delta^*\psi = j$ at $t=0$.
 - `equilibrium.f90:523` divides by `rr = sqrt((R-R_j)^2 + (Z-Z_j)^2)`, producing `0/0 = NaN` if a node sits on the rope center.
 - `element_matrix_GS_perturbation.f90:132-142` retains an obsolete `fact_private = -1.d0` Jacobian sign flip and `psi_norm = 2.d0 - psi_norm` reflection after `density`/`temperature`/`ffprime` removed reflection (Jacobian-only; RHS unaffected). *(Bonus: `communication/broadcast_phys.f90:1698-1699` unpacks `Z_jropes` twice and never unpacks `w_jropes` on non-root MPI ranks!)*

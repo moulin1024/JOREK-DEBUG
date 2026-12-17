@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `FEM-003` |
-| **Status** | Open (Confirmed in `upstream/develop` [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
-| **Severity** | **Critical — Tier 1 (`LIVE DEFAULT` Broken Bi-Quintic $C^2$/$G^2$ Continuity, Singular Axis Matrix, & Zeroed Quintic Mach-1 Terms Across 12 Models)** |
+| **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Severity** | **Critical — Tier 1 (Compile-Time Opt-In `n_order >= 5`: Broken Bi-Quintic $C^2$/$G^2$ Continuity, Singular Axis Matrix, & Zeroed Quintic Mach-1 Terms Across 12 Models)** |
 | **Category** | High-Order Bi-Quintic FEM Geometry & BCs (`grids/mod_grid_conversions.f90`, `grids/mod_fix_axis_nodes.f90`, `models/*/mod_boundary_conditions.f90`) |
-| **Affected File(s)** | [grids/mod_grid_conversions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/mod_grid_conversions.f90#L42-L68); [grids/mod_fix_axis_nodes.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/mod_fix_axis_nodes.f90#L45-L68); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model303/mod_boundary_conditions.f90#L387-L427); [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L393-L432) *(identical in `model305/306/307/401/500/502/710/711/712/750`)* |
+| **Affected File(s)** | [grids/mod_grid_conversions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/mod_grid_conversions.f90#L42-L68); [grids/mod_fix_axis_nodes.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/mod_fix_axis_nodes.f90#L45-L68); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model303/mod_boundary_conditions.f90#L387-L427); [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L393-L432) *(identical in `model305/306/307/401/500/502/710/711/712/750`)* |
 | **Affected Models** | **All JOREK models** with `n_order >= 5` (Bug 3 spans 12 tokamak models) |
-| **Trigger Conditions** | **Live Default** in all bi-quintic (`n_order >= 5`) runs on non-uniform grids (Bug 1), with `fix_axis_nodes = .true.` (Bug 2), or on open field lines (Bug 3) |
-| **Git Provenance** | Bi-quintic FEM infrastructure & Mach-1 boundary conditions ([`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
+| **Trigger Conditions** | **Compile-Time Opt-In (`n_order >= 5`, default `n_order = 3` in `data_structure.f90:17`):** Every bi-quintic run on non-uniform grids (Bug 1), with `fix_axis_nodes = .true.` (Bug 2), or on open field lines (Bug 3) |
+| **Git Provenance** | Bi-quintic FEM infrastructure & Mach-1 boundary conditions ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
 
 ---
 

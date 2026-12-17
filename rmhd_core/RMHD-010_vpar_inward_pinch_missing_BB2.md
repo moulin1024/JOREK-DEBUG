@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-010` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 2 (Dimensionally Wrong; Off by $B^2 \sim 4\text{–}36\times$)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_vpar`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1766-L1770) (+ Jacobians [L3007-L3008](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3007-L3008), [L3143-L3144](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3143-L3144)) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1766-L1770) (+ Jacobians [L3007-L3008](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3007-L3008), [L3143-L3144](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3143-L3144)) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | **Opt-in:** `with_vpar = .true.` and non-zero inward particle pinch (`V_prof_pinch /= 0`, defaults to `0`) |
 | **Git Provenance** | [`7c9342e9f8`](https://github.com/iterorganization/JOREK/commit/7c9342e9f84c2e2ff751779b74efcf3848a066bf) (2026-03-09, *"first go at adding V_pinch to momentum equation too"*) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In `model600`, an inward radial density pinch $\mathbf{v}_{\text{pinch}} = -V_{\text{pinch}}\frac{\nabla\psi}{|\nabla\psi|}$ is added to `var_rho` ([L1687](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1687)) and coupled to `var_vpar` at [L1766-L1770](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1766-L1770):
+In `model600`, an inward radial density pinch $\mathbf{v}_{\text{pinch}} = -V_{\text{pinch}}\frac{\nabla\psi}{|\nabla\psi|}$ is added to `var_rho` ([L1687](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1687)) and coupled to `var_vpar` at [L1766-L1770](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1766-L1770):
 
 ```fortran
 ! models/model600/mod_elt_matrix_fft.f90:1766-1770 (BUGGY: missing * BB2!)
@@ -44,13 +44,13 @@ Because `L1768-L1770` omits `* BB2`, its units are $[\rho \cdot v \cdot \texttt{
 - At $B = 5.3\,\text{T}$ (ITER): **$28.1\times$ too small**.
 
 ### 2.2 Subtle Interaction with Conservative Mode (`fact_conservative_u = 1`)
-Notice also what happens in conservative form (`fact_conservative_u = 1`): `var_rho` adds $-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}})$ to $\partial_t\rho$, so the conservative LHS $\partial_t(\rho v_\parallel) B^2 = \rho B^2 \partial_t v_\parallel + v_\parallel B^2 \partial_t\rho$ gets an uncompensated $+v_\parallel B^2 (-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}}))$ unless the **conservative** pinch flux $-\nabla\cdot(\rho v_\parallel \mathbf{v}_{\text{pinch}}) B^2$ (integrated by parts just like `var_rho` [L1687](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1687)!) is added to `var_vpar`!
+Notice also what happens in conservative form (`fact_conservative_u = 1`): `var_rho` adds $-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}})$ to $\partial_t\rho$, so the conservative LHS $\partial_t(\rho v_\parallel) B^2 = \rho B^2 \partial_t v_\parallel + v_\parallel B^2 \partial_t\rho$ gets an uncompensated $+v_\parallel B^2 (-\nabla\cdot(\rho\mathbf{v}_{\text{pinch}}))$ unless the **conservative** pinch flux $-\nabla\cdot(\rho v_\parallel \mathbf{v}_{\text{pinch}}) B^2$ (integrated by parts just like `var_rho` [L1687](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1687)!) is added to `var_vpar`!
 - In conservative form (`fact_conservative_u = 1`), adding $-\nabla\cdot(\rho v_\parallel \mathbf{v}_{\text{pinch}}) B^2$:
   - Weak form (holding $B^2$ outside or inside): `- V_prof_pinch / sqrt(psi_grad2) * (v_x * ps0_x + v_y * ps0_y) * r0 * vpar0 * BB2 * BigR * xjac * tstep`
   - Conserves the pinch flux contribution to $\int \rho v_\parallel B^2 dV$ identically (test function $v = 1 \implies \nabla v = 0$; total momentum conservation also depends on the inertia convention in `RMHD-004`).
 - In non-conservative form (`fact_conservative_u = 0`), adding $-\rho B^2 \mathbf{v}_{\text{pinch}}\cdot\nabla v_\parallel$ requires `* BB2`!
 
-*(Also note the Jacobian sign at [L3007](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3007) and [L3143](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3143): `amat` must have the **negative** of $\partial(\text{rhs})/\partial x$, i.e. **`- V_prof_pinch`** instead of **`+ V_prof_pinch`** — both `L3007` and `L3143` have the **wrong sign** `+` on top of missing `* BB2`!)*
+*(Also note the Jacobian sign at [L3007](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3007) and [L3143](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3143): `amat` must have the **negative** of $\partial(\text{rhs})/\partial x$, i.e. **`- V_prof_pinch`** instead of **`+ V_prof_pinch`** — both `L3007` and `L3143` have the **wrong sign** `+` on top of missing `* BB2`!)*
 
 ---
 

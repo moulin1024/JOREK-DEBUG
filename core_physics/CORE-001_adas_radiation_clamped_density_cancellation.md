@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-001` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+5\text{–}7.6\%$ Bias Everywhere)** |
 | **Category** | Shared ADAS Impurity Radiation (`models/mod_impurity.f90`, `tools/mod_coronal.f90`) |
-| **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L203-L217) (dead `radiation_function` at [L160-L172](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L160-L172); `nimp_bg(1)` guard at [L37](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L37)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L84) |
+| **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L203-L217) (dead `radiation_function` at [L160-L172](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L160-L172); `nimp_bg(1)` guard at [L37](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L37)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_interp_splinear.f90#L84) |
 | **Affected Models** | **100% of ADAS fluid-impurity models** (`model500`, `model501`, `model502`, `model600`, `model750` — none upper-clamps `ne_SI`) + `jorek2vtk`, `mod_integrals3D`, `new_diag` |
 | **Trigger Conditions** | Unconditional whenever OpenADAS coronal impurity radiation is active (`with_impurities = .true.` or `nimp_bg > 0` with `use_imp_adas = .true.`). *(Note: low-$n_e < 10^{18}$ divergence is blocked by default because `ne_SI_min = 1.d18` in `preset_parameters.f90:289` guards all callers unless overridden.)* |
 | **Git Provenance** | [`26c514e2f`](https://github.com/iterorganization/JOREK/commit/26c514e2f51451fb3d67eb8ff2c7e582159ebe4d) (2020-11-15 — introduced `radiation_function_linear`; `Lrad = rad/(10.0**density)` in dead `radiation_function` dates to [`b2554a26c`](https://github.com/iterorganization/JOREK/commit/b2554a26c23505f42374ff7a1127f353bd7faac9), 2018-05-25) |
@@ -15,10 +15,10 @@
 
 ## 1. Detailed Bug Description
 
-In [tools/mod_coronal.f90:L155-L157, L188](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_coronal.f90#L155-L157), the coronal equilibrium table builds a 10-point grid in $x = \log_{10}(n_e\,[\text{m}^{-3}]) \in [18, 21]$ ($\Delta x = 1/3$) and stores the **density-multiplied** radiated power per impurity ion:
+In [tools/mod_coronal.f90:L155-L157, L188](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L155-L157), the coronal equilibrium table builds a 10-point grid in $x = \log_{10}(n_e\,[\text{m}^{-3}]) \in [18, 21]$ ($\Delta x = 1/3$) and stores the **density-multiplied** radiated power per impurity ion:
 $$\texttt{cor\%Prad}(m, k) = 10^{x_m} L_{\text{rad}}(10^{x_m}, T_k).$$
 
-At runtime, [models/mod_impurity.f90:L203-L204](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_impurity.f90#L203-L204) interpolates `cor%Prad` via `L2Dinterp` (which **clamps** `xx = min(max(density, 18.d0), 21.d0)` at [mod_interp_splinear.f90:L84](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_interp_splinear.f90#L84)) and then divides by the **unclamped** `10.0**density`:
+At runtime, [models/mod_impurity.f90:L203-L204](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L203-L204) interpolates `cor%Prad` via `L2Dinterp` (which **clamps** `xx = min(max(density, 18.d0), 21.d0)` at [mod_interp_splinear.f90:L84](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_interp_splinear.f90#L84)) and then divides by the **unclamped** `10.0**density`:
 
 ```fortran
 ! models/mod_impurity.f90:203-217 (BUGGY on L204!)
@@ -30,7 +30,7 @@ if (present(dLrad_dT)) then
 end if
 ```
 
-*(Note: `models/mod_impurity.f90:37` — and 6 identical call-site guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3255`, `jorek2_IDS.f90:129`, `kinetic_main.f90:162` — check only `nimp_bg(1) > 0` instead of `any(nimp_bg(1:n_adas) > 0)`, crashing if species 1 is zero and species $\ge 2$ is nonzero. Separately, `radiation_function` at `L160-172` has the same `/ 10**density` bug plus `dLrad_dTe` typo at `L172`, but is **dead code** with 0 active callers in the repository.)*
+*(Note: `models/mod_impurity.f90:37` — and 6 identical call-site guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3256`, `jorek2_IDS.f90:129`, `kinetic_main.f90:162` — check only `nimp_bg(1) > 0` instead of `any(nimp_bg(1:n_adas) > 0)`, crashing if species 1 is zero and species $\ge 2$ is nonzero. Separately, `radiation_function` at `L160-172` has the same `/ 10**density` bug plus `dLrad_dTe` typo at `L172`, but is **dead code** with 0 active callers in the repository.)*
 
 ---
 
@@ -112,4 +112,4 @@ Compute `Lrad` directly from `dot_product(p, rad_p)` (the exact same `p`, `PRB`,
 +    Lrad = dot_product(p, rad_p)
 +    if (present(dLrad_dT)) dLrad_dT = dot_product(p_Te,rad_p) + dot_product(p,drad_dT)
 ```
-*(Also update all 6 call-site `nimp_bg(1) > 0.d0` guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3255`, `jorek2_IDS.f90:129`, and `kinetic_main.f90:162` to `any(nimp_bg(1:n_adas) > 0.d0)`; for even faster diagnostic calls when `dLrad_dT` is omitted, alternatively store `cor%Lrad` directly without multiplying by `10**x` in `tools/mod_coronal.f90:188`.)*
+*(Also update all 6 call-site `nimp_bg(1) > 0.d0` guards in `jorek2_main.f90:273`, `jorek2vtk.f90:235`, `exec_commands.f90:206, 3256`, `jorek2_IDS.f90:129`, and `kinetic_main.f90:162` to `any(nimp_bg(1:n_adas) > 0.d0)`; for even faster diagnostic calls when `dLrad_dT` is omitted, alternatively store `cor%Lrad` directly without multiplying by `10**x` in `tools/mod_coronal.f90:188`.)*

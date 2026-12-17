@@ -5,7 +5,7 @@ This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-saf
 ---
 
 ## 1. `d2Z_imp_dT2` Zeroed Everywhere in Plasma (`model600`)
-- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5405-L5410) (commits [`c444587fd4`](https://github.com/iterorganization/JOREK/commit/c444587fd4aca22a8f896bc19e96a34fd38adde3), [`0e964354fa`](https://github.com/iterorganization/JOREK/commit/0e964354faac0991e7b12906949e794938594338), Mar 2025).
+- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5405-L5410) (commits [`c444587fd4`](https://github.com/iterorganization/JOREK/commit/c444587fd4aca22a8f896bc19e96a34fd38adde3), [`0e964354fa`](https://github.com/iterorganization/JOREK/commit/0e964354faac0991e7b12906949e794938594338), Mar 2025).
 - **Bug:**
   ```fortran
   d2Z_imp_dT2 = d2Z_imp_dT2 * (EL_CHG / K_BOLTZ)**2.
@@ -26,19 +26,19 @@ This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-saf
 ---
 
 ## 2. Unsupported `with_rho = .false.` Configuration Across `model600`
-- **Location:** [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L232-L235), [L343](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L343), [L419-L430](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L419-L430) (and similarly in `mod_elt_matrix_fft.f90:L1654, L2736+`).
+- **Location:** [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L232-L235), [L343](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L343), [L419-L430](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L419-L430) (and similarly in `mod_elt_matrix_fft.f90:L1654, L2736+`).
 - **Note:** `with_rho` defaults to `.true.`; `with_rho = .false.` (`var_rho = 0`) is unsupported across all of `model600`, not only in the open-boundary file. Guarding or explicitly aborting on `.not. with_rho` is recommended.
 
 ---
 
 ## 3. *(Style Only — Not a Bug)* Implicit `SAVE` on `fact_conservative_u` (`model600`)
-- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L205), [L279](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L279).
+- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L205), [L279](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L279).
 - **Assessment:** Although `real*8 :: fact_conservative_u = 1.d0` gives implicit `SAVE`, `tauIC` never changes during a run in `model600` and every OpenMP thread writes the same value. No state leaks — style hygiene only.
 
 ---
 
 ## 4. `get_terms` Diagnostic Factor Tagging (`model600`)
-- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2041-L2043), [L2072](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2072), [L2182-L2183](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2182-L2183).
+- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2041-L2043), [L2072](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2072), [L2182-L2183](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2182-L2183).
 - **Details (diagnostic-only):**
   - `L2182-L2183`: parallel compression `- v * rimp0 * (B.grad vpar)` is tagged with `factor(var_rhoimp, 3)` (`ExB` advection) instead of `factor(var_rhoimp, 4)` (compression, as at `L2179`).
   - `L2072`: `implicit_heat_source` in 1T `var_T` uses `factor(var_T, 20)`, colliding with perpendicular viscous heating (`L2041-L2043`, also `factor(var_T, 20)`) during `get_terms` diagnostics (2T uses distinct indices `Ti,13` / `Te,19`).
@@ -47,18 +47,18 @@ This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-saf
 ---
 
 ## 5. Confirmed Jacobian-Only Bugs (Degrade Newton Convergence, Do NOT Bias Converged RHS)
-1. **[models/mod_plasma_functions.f90:L117, L121, L199-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L117-L231)** *(Escalated to [CORE-006](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) — Jacobian-only in RMHD, but Tier-1 RHS physics bug in Full-MHD `model750`)*:
+1. **[models/mod_plasma_functions.f90:L117, L121, L199-L231](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L117-L231)** *(Escalated to [CORE-006](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) — Jacobian-only in RMHD, but Tier-1 RHS physics bug in Full-MHD `model750`)*:
    - `resistivity()` overwrites `eta_T = eta_T * eta_coef` (`L199`) and `eta_T = eta_T * lnA / lnA_center` (`L218`) *before* using `eta_T` in the product-rule derivatives `deta_dr0`, `deta_drimp0`, `deta_dT`, `d2eta_d2T` (multiplying the derivative second terms by an extra `eta_coef` or `lnA/lnA_center`).
    - `coulomb_log_ei()` omits `**2` on `dTe_corr_eV_dT` in `d2lnA_dT2` (`L117`, `L121`).
    - **Fix:** Save `eta_T_prev = eta_T` (and `deta_dT_prev = deta_dT`) before updating `eta_T`, and square `dTe_corr_eV_dT**2` at `L117`/`L121`.
-2. **[models/model600/mod_elt_matrix_fft.f90:L5763, L5806](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5763-L5806):**
+2. **[models/model600/mod_elt_matrix_fft.f90:L5763, L5806](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5763-L5806):**
    - `L5763`: `dLrad_imp_bg_dT = dLrad_imp_bg_dT * dT0_corr_dT` identically zeroes `dfrad_bg_dT` when `with_TiTe = .true.` (since `dT0_corr_dT = 0` at `L627`). Fix: use `dT_or_Te_corr_dT` (`radiation_function_linear` already applies the 1T $\div 2$).
    - `L5806`: `dLrad_dT = dLrad_dT * m_i_over_m_imp * dTe0_corr_dT` divides by 2 a second time in 1T mode (`dTe0_corr_dT = dT0_corr_dT / 2` at `L707`). Fix: use `dT_or_Te_corr_dT`.
-3. **[models/model600/mod_elt_matrix_fft.f90:L3140-L3188](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3140-L3188):**
+3. **[models/model600/mod_elt_matrix_fft.f90:L3140-L3188](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3140-L3188):**
    - Toroidal derivative `Bgrad_vpar_vpar_n` is omitted from `amat_n`/`amat_kn` for `visco_par_par` (defaults to `0`), leaving the toroidal part of `visco_par_par` explicit for $n > 0$.
-4. **[models/model600/mod_boundary_matrix_open.f90:L386-L394](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L386-L394):**
+4. **[models/model600/mod_boundary_matrix_open.f90:L386-L394](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L386-L394):**
    - `element_size_perp` omits the `+3` sign flip on edge `1-2`, AND `psi_t` is assigned to the tangent column `(k, l2)` rather than the perpendicular DOF column, corrupting `gradvpardotn` in `amat(var_Ti/T, var_vpar)` when `visco_par_heating /= 0` (note `l3` is unused). *(Verified mathematically: in the RHS at `L150-L174`, any sign/scaling factor on `element_size_perp` cancels identically in `ps0_x/y`, `vpar0_x/y`, and `normal`!)*
-5. **[models/model500/mod_boundary_matrix_open.f90:L347, L349](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_matrix_open.f90#L347-L349):**
+5. **[models/model500/mod_boundary_matrix_open.f90:L347, L349](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L347-L349):**
    - Extra `* tstep` in `amat_85` and `amat_86` (`... * tstep * c_angle * theta * tstep`).
-6. **[models/model711/712/750/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_boundary_matrix_open.f90#L552-L573) *(Full-MHD Jacobian Sign Error — Understated!)*:**
+6. **[models/model711/712/750/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_boundary_matrix_open.f90#L552-L573) *(Full-MHD Jacobian Sign Error — Understated!)*:**
    - Two-temperature sheath Jacobians use single-fluid `gamma_sheath - 1` (`+3.5`) instead of `gamma_sheath_i - 1` (`-1.11` with default `gamma_sheath_i = -0.111`) and `gamma_sheath_e - 1` — giving the `Ti` Jacobian the **opposite sign** (not merely wrong scale), destabilizing implicit time-stepping on 2T Full-MHD open boundaries!

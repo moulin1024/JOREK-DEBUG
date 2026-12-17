@@ -3,19 +3,19 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `PART-010` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Every Stellarator Particle Has Reversed $\mathbf{E}\times\mathbf{B}$ Drift & Uncancelled $2\times$ Spurious $E_\parallel$)** |
 | **Category** | Kinetic Field Evaluation (`particles/mod_fields.f90`, `particles/mod_fields_linear.f90`) |
-| **Affected File(s)** | [particles/mod_fields.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields.f90#L128-L156), [L182-L199](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields.f90#L182-L199), [L446](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields.f90#L446), [L534](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields.f90#L534); [particles/mod_fields_linear.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields_linear.f90#L85-L89), [L296-L304](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields_linear.f90#L296-L304), [L492](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields_linear.f90#L492), [L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields_linear.f90#L570); [particles/diagnostics/mod_particle_diagnostics.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/diagnostics/mod_particle_diagnostics.f90#L518) |
+| **Affected File(s)** | [particles/mod_fields.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields.f90#L128-L156), [L182-L199](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields.f90#L182-L199), [L446](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields.f90#L446), [L534](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields.f90#L534); [particles/mod_fields_linear.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields_linear.f90#L85-L89), [L296-L304](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields_linear.f90#L296-L304), [L492](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields_linear.f90#L492), [L570](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields_linear.f90#L570); [particles/diagnostics/mod_particle_diagnostics.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/diagnostics/mod_particle_diagnostics.f90#L518) |
 | **Affected Models** | **Live Production:** All `STELLARATOR_MODEL` (`model180`, `model183`) particle runs; CX fluid velocity (`calc_vvector`); Full-MHD particle diagnostics (`calc_EBpsiU`); time-dependent particle tracking with `stop_at_end = .false.` |
 | **Trigger Conditions** | **Live Default** for all `STELLARATOR_MODEL` kinetic particle simulations (`calc_EBpsiU`); **Live** for CX reactions (`mod_particle_evolution.f90:423`), Full-MHD particles, and `stop_at_end = .false.` |
-| **Git Provenance** | `STELLARATOR_MODEL` field extension in `mod_fields.f90` ([`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
+| **Git Provenance** | `STELLARATOR_MODEL` field extension in `mod_fields.f90` ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
 
 ---
 
 ## 1. Detailed Bug Descriptions & Mathematical Proofs
 
-### 1.1 Opposite Sign of Electrostatic Field $\mathbf{E}_{\text{es}}$ in `STELLARATOR_MODEL` `calc_EBpsiU` ([particles/mod_fields.f90:L182-L190](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields.f90#L182-L190))
+### 1.1 Opposite Sign of Electrostatic Field $\mathbf{E}_{\text{es}}$ in `STELLARATOR_MODEL` `calc_EBpsiU` ([particles/mod_fields.f90:L182-L190](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields.f90#L182-L190))
 ```fortran
 #if STELLARATOR_MODEL
   chi = get_chi(R,Z,phi,fields%node_list,fields%element_list,i_elm,st(1),st(2))
@@ -39,7 +39,7 @@ Since $\mathbf{B}\cdot\nabla\chi = B_v^2$, Faraday's law $\mathbf{E} = \mathbf{E
 - **`fullmhd` `calc_EBpsiU` (`L128-156`):** Leaves `intent(out)` `psi` and `U` completely uninitialized (corrupting $P_\phi$, $\psi_n$, and total energy in diagnostics/projections) and ignores `flag_zero_dpsidt`.
 - **`calc_NjTj` (`L446`):** Uses raw `P(3)` (`var_rhoimp`) without `max(P(3), 0.d0)`, allowing negative impurity densities from FEM Gibbs oscillations.
 
-### 1.3 `mod_fields_linear.f90`: `stop_at_end = .false.` Inflates $E_\phi$ by Restart Stride $N$ + MPI Deadlock ([L85-L89, L296, L492, L570](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_fields_linear.f90#L492))
+### 1.3 `mod_fields_linear.f90`: `stop_at_end = .false.` Inflates $E_\phi$ by Restart Stride $N$ + MPI Deadlock ([L85-L89, L296, L492, L570](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_fields_linear.f90#L492))
 When `stop_at_end = .false.` reaches the final restart file, `L492` flips `f%static = .true.` while `node%deltas` still holds the $N$-step difference `values(t_next) - values(t_prev)`. Subsequent `do_interp_PRZ_1/2` calls (`L88, L570`) then divide that $N$-step delta by `dt = 1/t_jorek` (single fluid step), inflating $E_\phi = -\partial_t\psi/R$ by the restart stride **$N$ ($10\text{–}100\times$!)**. Additionally, `last_file_before_time` (`L296`) returns inside `if (my_id == 0)` before `MPI_Bcast` at `L304` $\implies$ MPI deadlock.
 
 ---

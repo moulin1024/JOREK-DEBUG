@@ -2,7 +2,7 @@
   "schema_version": 1,
   "jorek_upstream_repo": "iterorganization/JOREK",
   "jorek_branch": "develop",
-  "baseline_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+  "baseline_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
   "baseline_date": "2026-12-17",
   "core_watch_files": [
     "models/model600/mod_elt_matrix_fft.f90",
@@ -74,7 +74,21 @@
     "communication/mod_import_gvec.f90",
     "communication/export_helena.f90",
     "diagnostics/hdf5_io_module.f90",
-    "particles/mod_io_actions.f90"
+    "particles/mod_io_actions.f90",
+    "models/preset_parameters.f90",
+    "models/model600/initial_conditions.f90",
+    "models/model303/mod_boundary_conditions.f90",
+    "models/model199/mod_elt_matrix_fft.f90",
+    "models/mod_neutral_source.f90",
+    "particles/kinetic_main.f90",
+    "particles/mod_fields_linear.f90",
+    "particles/mod_edge_domain.f90",
+    "particles/mod_particle_recomb.f90",
+    "core/mod_jorek_timestepping.f90",
+    "solvers/solvP3.f90",
+    "solvers/mod_sparse.f90",
+    "util/config.sh",
+    "defaults.mk"
   ],
   "bugs": {
     "RMHD-001": {
@@ -82,7 +96,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -91,7 +105,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -100,7 +114,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -109,7 +123,7 @@
       "status": "open",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -118,7 +132,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -127,7 +141,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -136,7 +150,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -145,7 +159,7 @@
       "status": "open",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -154,7 +168,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -163,7 +177,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -172,7 +186,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -181,7 +195,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -190,7 +204,7 @@
       "status": "open",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -199,7 +213,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -208,7 +222,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -217,7 +231,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -226,7 +240,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -235,7 +249,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -244,7 +258,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -253,7 +267,88 @@
       "status": "open",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-021": {
+      "doc": "rmhd_core/RMHD-021_model600_viscous_heating_second_law_violation.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-022": {
+      "doc": "rmhd_core/RMHD-022_cylindrical_parallel_viscosity_angular_momentum_and_hyper_metric.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-023": {
+      "doc": "rmhd_core/RMHD-023_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-024": {
+      "doc": "rmhd_core/RMHD-024_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-025": {
+      "doc": "rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-026": {
+      "doc": "rmhd_core/RMHD-026_model600_open_bc_missing_rhoimp_and_mass_density_sheath_heatflux.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-027": {
+      "doc": "rmhd_core/RMHD-027_model199_ohmic_energy_nonconservation_omp_gamma_race_and_abs_temp.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-028": {
+      "doc": "rmhd_core/RMHD-028_model305_306_fft_missing_eccd_equations_and_model501_502_rotation_decay.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-029": {
+      "doc": "rmhd_core/RMHD-029_slab_models_001_004_periodic_singular_matrix_zero_radial_hermite_and_fft_stub.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -262,7 +357,7 @@
       "status": "open",
       "severity": "low-medium",
       "tier": 3,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -271,7 +366,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -280,7 +375,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -289,7 +384,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -298,7 +393,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -307,7 +402,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -316,7 +411,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -325,7 +420,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -334,7 +429,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -343,7 +438,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -352,7 +447,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -361,7 +456,16 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-012": {
+      "doc": "core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -370,7 +474,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -379,7 +483,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -388,7 +492,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -397,7 +501,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -406,7 +510,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -415,7 +519,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -424,7 +528,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -433,7 +537,34 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-009": {
+      "doc": "full_mhd/FMHD-009_model750_open_bc_rho0_spontaneous_impurity_creation.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-010": {
+      "doc": "full_mhd/FMHD-010_all_fullmhd_3d_init_unzeroed_sol_pfr_perturbation_and_omp_races.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-011": {
+      "doc": "full_mhd/FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -442,7 +573,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -451,7 +582,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -460,7 +591,16 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-004": {
+      "doc": "stellarator/STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -469,7 +609,7 @@
       "status": "fixed_in_pr",
       "severity": "medium-high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/pcg32-jump-ahead",
       "pr": "https://github.com/iterorganization/JOREK/pull/90",
       "fix_sha": "0facf48fbdeeeea68489a1ee39aa705044e4245e"
@@ -479,7 +619,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -488,7 +628,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -497,7 +637,7 @@
       "status": "open",
       "severity": "low-medium",
       "tier": 3,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -506,7 +646,7 @@
       "status": "open",
       "severity": "medium-high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -515,7 +655,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -524,7 +664,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -533,7 +673,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -542,7 +682,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -551,7 +691,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -560,7 +700,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -569,7 +709,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -578,7 +718,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -587,7 +727,43 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-015": {
+      "doc": "particles_and_rng/PART-015_kinetic_main_step1_double_tnow_and_variable_dt_inductive_ephi.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-016": {
+      "doc": "particles_and_rng/PART-016_edge_domain_heap_overflow_and_var_zero_oob_in_calc_vpar_and_maxwell.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-017": {
+      "doc": "particles_and_rng/PART-017_recomb_openmp_mp_race_and_neutral_collision_perp_basis_atan_and_oob.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-018": {
+      "doc": "particles_and_rng/PART-018_ics_high_rate_charge_freezing_missing_ion_segfault_raw_ne_sputter_and_sticky_hb.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -596,7 +772,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -605,7 +781,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -614,7 +790,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -623,7 +799,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -632,7 +808,16 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SRC-006": {
+      "doc": "sources_and_injection/SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -641,7 +826,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -650,7 +835,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -659,7 +844,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -668,7 +853,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -677,7 +862,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -686,7 +871,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -695,7 +880,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -704,7 +889,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -713,7 +898,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -722,7 +907,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -731,7 +916,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -740,7 +925,16 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-013": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-013_solvp3_linear_segment_failure_and_acos_nan_false_success.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -749,7 +943,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -758,7 +952,7 @@
       "status": "branched",
       "severity": "low",
       "tier": 3,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/vacuum-matmul-row-offset",
       "pr": null,
       "fix_sha": "0c40b14c945f764e3f4ac41d632b7ceb815a20e1"
@@ -768,7 +962,16 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "VAC-004": {
+      "doc": "fem_vacuum_and_diagnostics/VAC-004_active_pid_feedback_coil_controller_dt_blowup_and_double_integral.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -777,7 +980,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -786,7 +989,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -795,7 +998,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -804,7 +1007,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -813,7 +1016,7 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -822,7 +1025,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -831,7 +1034,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -840,7 +1043,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -849,7 +1052,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -858,7 +1061,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -867,7 +1070,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -876,7 +1079,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -885,7 +1088,7 @@
       "status": "open",
       "severity": "high",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -894,7 +1097,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -903,7 +1106,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -912,7 +1115,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -921,7 +1124,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -930,7 +1133,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -939,7 +1142,7 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -948,7 +1151,16 @@
       "status": "open",
       "severity": "critical",
       "tier": 1,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-011": {
+      "doc": "solvers_and_timestepping/SOLV-011_construct_matrix_refinement_null_sigsegv_newton_int64_blas_and_sticky_verbose.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
     },
@@ -968,7 +1180,7 @@
       "status": "branched",
       "severity": "low",
       "tier": 3,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/quicksort-two-element-array",
       "pr": null,
       "fix_sha": "3f382f341b7a3a14a3e4fd42cf509ad200f97470"
@@ -978,7 +1190,7 @@
       "status": "branched",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/2d-bilinear-interpolation",
       "pr": null,
       "fix_sha": "ec5d833444a06a67247f6306831dd58dee65578f"
@@ -988,7 +1200,7 @@
       "status": "branched",
       "severity": "medium",
       "tier": 2,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/eqdsk-taylor-interpolation",
       "pr": null,
       "fix_sha": "b68551c0a35f88bec0017e77c194ad41550bef3d"
@@ -998,10 +1210,19 @@
       "status": "branched",
       "severity": "low-medium",
       "tier": 3,
-      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/my-fft-bounds-and-precision",
       "pr": null,
       "fix_sha": "d2b98e481d0a8b464fe6c06525987c1ca9615ec0"
+    },
+    "NUM-006": {
+      "doc": "tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
     }
   }
 }

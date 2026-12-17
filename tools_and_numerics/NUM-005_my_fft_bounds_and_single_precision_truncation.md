@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `NUM-005` |
-| **Status** | **Branched — Fix Ready** (`origin/bugfix/my-fft-bounds-and-precision`, [`d2b98e481`](https://github.com/moulin1024/JOREK/commit/d2b98e481d0a8b464fe6c06525987c1ca9615ec0)); still open in `upstream/develop` (`e0b2b812d`) |
+| **Status** | **Branched — Fix Ready** (`origin/bugfix/my-fft-bounds-and-precision`, [`d2b98e481`](https://github.com/moulin1024/JOREK/commit/d2b98e481d0a8b464fe6c06525987c1ca9615ec0)); still open in `upstream/develop` (`963d5790a`) |
 | **Severity** | **Low/Medium — Latent Portability Hazard & Standard UB (Not Active in Any Shipped JOREK Build)** |
 | **Category** | Toroidal FFT Assembly Wrappers (`models/*/mod_elt_matrix_fft.f90`, `model333/mod_elm_apply_fft.f90`, `particles/diagnostics/`) |
-| **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333/mod_elm_apply_fft.f90`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
+| **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333/mod_elm_apply_fft.f90`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
 | **Affected Models** | Only compiled when `USE_FFTW` is **off**; **latent** under all shipped JOREK `Make.inc` / `defaults.mk` configurations |
 | **Trigger Conditions** | **Latent in shipped builds:** Every shipped GNU `Make.inc` sets `-fdefault-real-8` and Intel `defaults.mk:90` sets `-r8`. Only triggers if built with `USE_FFTW` off AND **without** real-8 promotion (which causes both single-precision truncation and `SIGFPE` on `real(8)->complex(4)` sNaN conversion under `DEBUG=1`), or under Intel `DEBUG=1` `-check uninit` |
 | **Git Provenance** | [`9f59147b99`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) (2021-03-23 in `model600`; legacy pattern across all 21 copies) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-Across all 21 copies of `my_fft` (e.g., [models/model600/mod_elt_matrix_fft.f90:L5831-L5837](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5831-L5837)):
+Across all 21 copies of `my_fft` (e.g., [models/model600/mod_elt_matrix_fft.f90:L5831-L5837](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5831-L5837)):
 
 ```fortran
 ! models/model600/mod_elt_matrix_fft.f90:5831-5837 (BUGGY on L5835-L5836!)

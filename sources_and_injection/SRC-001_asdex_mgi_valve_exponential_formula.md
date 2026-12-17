@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `SRC-001` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 1 (Silent +18.8% to +72.5% Rate Jump & +15.8% to +42.0% Gas Inventory Error in Active Code)** |
 | **Category** | Massive Gas Injection (MGI) Source Term (`models/`) |
-| **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
+| **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` (`model401` does not call MGI source routines) |
 | **Trigger Conditions** | `ASDEX_MGI = .true.` (unaffected: `JET_MGI` and constant-rate `ns_amplitude`) |
 | **Git Provenance** | [`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) (2015-03-18) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In both [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L136-L142), the ASDEX Upgrade Disruption Mitigation Valve (DMV) outflow rate is modeled in two phases: linear valve opening ($0 \le t < \Delta t_{\text{open}}$) and fully open exponential reservoir depletion ($t \ge \Delta t_{\text{open}}$):
+In both [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L235-L247) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L136-L142), the ASDEX Upgrade Disruption Mitigation Valve (DMV) outflow rate is modeled in two phases: linear valve opening ($0 \le t < \Delta t_{\text{open}}$) and fully open exponential reservoir depletion ($t \ge \Delta t_{\text{open}}$):
 
 ```fortran
 ! models/mod_injection_source.f90:235-247 (BUGGY on L243; identical bug at mod_neutral_source.f90:140)
@@ -89,4 +89,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_src_001`).
  
            ns_dNinj_dt = - prof_temp*gam*V_Dmv*1.d3*P_Dmv*N_barlitre
 ```
-Apply the identical fix to [models/mod_neutral_source.f90:L140](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L140).
+Apply the identical fix to [models/mod_neutral_source.f90:L140](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L140).

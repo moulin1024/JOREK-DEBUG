@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-005` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Field-Alignment & Energy-Advection Typo)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`) |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2013) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2013) |
 | **Affected Models** | `model600` ONLY (1T impurity branch) |
 | **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` (and `with_vpar = .true.`) |
 | **Git Provenance** | [`98367df1cd`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) (2022-02-18, *"Finished the implementation of the rhs terms (hopefully)"*) |
@@ -18,7 +18,7 @@
 In single-temperature (`with_TiTe = .false.`) mode with fluid impurities (`with_impurities = .true.`), the total thermal pressure is $p = (\rho + \alpha_{\text{imp}}(T)\rho_{\text{imp}})T$, so its directional derivative is:
 $$\mathbf{v}\cdot\nabla p = (\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}})(\mathbf{v}\cdot\nabla T) + T\,\mathbf{v}\cdot\nabla\rho + \alpha_{\text{imp}} T\,\mathbf{v}\cdot\nabla\rho_{\text{imp}}.$$
 
-Look at the three advection terms of `var_T` in [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2004-L2015):
+Look at the three advection terms of `var_T` in [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2004-L2015):
 
 ```fortran
 ! L2004 (ExB advection of T): CORRECT (uses rimp0)
@@ -31,7 +31,7 @@ Look at the three advection terms of `var_T` in [models/model600/mod_elt_matrix_
 - v * (r0 + rn0*alpha_imp_bis) * Vpar0 * (T0_s * ps0_t - T0_t * ps0_s) * tstep
 ```
 
-This is a classic copy-paste carryover from legacy `model501`, where variable `rn0` stored the **impurity** density, whereas in `model600` `rn0` is the **fluid neutral** density (`= 0.d0` when `with_neutrals = .false.`) and `rimp0` is the impurity density! (Notice the Jacobian at [L4020](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4020), [L4223](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4223), [L4321](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4321), [L4433](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L4433) DOES use `rimp0`, making the RHS and Jacobian inconsistent as well!)
+This is a classic copy-paste carryover from legacy `model501`, where variable `rn0` stored the **impurity** density, whereas in `model600` `rn0` is the **fluid neutral** density (`= 0.d0` when `with_neutrals = .false.`) and `rimp0` is the impurity density! (Notice the Jacobian at [L4020](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4020), [L4223](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4223), [L4321](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4321), [L4433](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4433) DOES use `rimp0`, making the RHS and Jacobian inconsistent as well!)
 
 ---
 

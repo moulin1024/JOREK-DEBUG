@@ -3,17 +3,17 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `DIAG-001` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High (Diagnostics Only — Underlying MHD State Unaffected)** |
 | **Category** | Postprocessing & Live Diagnostics (`diagnostics/`, `models/domains.f90`) |
-| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_integrals3D.f90#L1981); [diagnostics/mod_energy3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/domains.f90#L78-L86) |
+| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D.f90#L1981); [diagnostics/mod_energy3D.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/domains.f90#L78-L86) |
 | **Git Provenance** | [`f37a63e3c`](https://github.com/iterorganization/JOREK/commit/f37a63e3c146eb5d69490c8d5771908d6ace236c) (2011, `domains`), [`e96b0ca17`](https://github.com/iterorganization/JOREK/commit/e96b0ca17ce168ed56d987b96f82f9d205bd7747) (2014, `Mach_pol`), [`9515b7407`](https://github.com/iterorganization/JOREK/commit/9515b74077629d34d1ef268c5ff0a010de0867ca) (2019, `Bnorm`), [`e2a439232`](https://github.com/iterorganization/JOREK/commit/e2a439232c3f014e3c77224e99b1b60bed7ba03f) (2020, `B_R/B_Z`), [`f8249b389`](https://github.com/iterorganization/JOREK/commit/f8249b38915019d415149efcd6ef938647f84d01) (2021, `mod_energy3D`) |
 
 ---
 
 ## 1. Detailed Bug Descriptions & Mathematical Proofs
 
-### 1.1 Dimensionally Wrong `B_R`, `B_Z` (Corrupts `curvat_*`, `gradPdotCurv`) in `new_diag` ([mod_expression.f90:L1297-L1302, L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1338))
+### 1.1 Dimensionally Wrong `B_R`, `B_Z` (Corrupts `curvat_*`, `gradPdotCurv`) in `new_diag` ([mod_expression.f90:L1297-L1302, L1336-L1337](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1297-L1338))
 ```fortran
 ! Reduced-MHD (L1336-1337) and Full-MHD (L1297-1298, where Btot isn't even computed until L1302!!):
 B_R = ( BR_R + BZ_R + Bp_R ) / Btot   ! BUG: missing BR*, BZ*, Btor*!
@@ -23,7 +23,7 @@ B_Z = ( BR_Z + BZ_Z + Bp_Z ) / Btot   ! BUG: missing BR*, BZ*, Btor*!
 $$\frac{\partial |\mathbf{B}|}{\partial R} = \frac{B_R \partial_R B_R + B_Z \partial_R B_Z + B_\phi \partial_R B_\phi}{|\mathbf{B}|}, \qquad \frac{\partial |\mathbf{B}|}{\partial Z} = \frac{B_R \partial_Z B_R + B_Z \partial_Z B_Z + B_\phi \partial_Z B_\phi}{|\mathbf{B}|}.$$
 Omitting the factors `BR`, `BZ`, `Btor` in the numerator makes `B_R` and `B_Z` **dimensionally wrong** ($[\text{m}^{-1}]$ instead of $[\text{T}/\text{m}]$, off by a factor of $1/|\mathbf{B}|$ and missing the signs of $B_R, B_Z, B_\phi$!). In Full-MHD (`L1297–L1298`), it also reads stale/uninitialized `Btot` computed 4 lines later at `L1302`! Directly corrupts magnetic curvature `curvat_R/Z/phi` and interchange drive `gradPdotCurv` in `jorek2_postproc`.
 
-### 1.2 `Mach_pol` Computed 2 Lines Before `Vtheta` ([mod_expression.f90:L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497))
+### 1.2 `Mach_pol` Computed 2 Lines Before `Vtheta` ([mod_expression.f90:L1494-L1497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1494-L1497))
 ```fortran
 Mach_par = Vpar0 / Vsound          ! L1493
 Mach_pol = Vtheta / Vsound         ! L1494: BUG — Vtheta is initialized to 0 at L1472, so Mach_pol is ALWAYS 0!

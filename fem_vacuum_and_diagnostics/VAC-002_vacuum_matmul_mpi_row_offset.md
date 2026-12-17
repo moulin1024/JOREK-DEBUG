@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `VAC-002` |
-| **Status** | **Branched — Fix Ready** (`origin/bugfix/vacuum-matmul-row-offset`, [`0c40b14c9`](https://github.com/moulin1024/JOREK/commit/0c40b14c945f764e3f4ac41d632b7ceb815a20e1)); still open in `upstream/develop` (`e0b2b812d`) |
+| **Status** | **Branched — Fix Ready** (`origin/bugfix/vacuum-matmul-row-offset`, [`0c40b14c9`](https://github.com/moulin1024/JOREK/commit/0c40b14c945f764e3f4ac41d632b7ceb815a20e1)); still open in `upstream/develop` (`963d5790a`) |
 | **Severity** | **Low — Latent Code Defect (Wrong Row-Offset Expression, But All Current Callers Have $M = N$)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Matrix Assembly (`vacuum/vacuum_response.f90`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1022-L1030) (cf. correct `my_id*mat1%step` at [L1068](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1068)) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1022-L1030) (cf. correct `my_id*mat1%step` at [L1068](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1068)) |
 | **Affected Models** | Latent in `vacuum_response.f90` (no current production call path triggers it) |
 | **Trigger Conditions** | **Latent in-tree:** Multi-MPI (`ntasks > 1`) call to the `(distributed × distributed → non-distributed)` branch with `mat1%dim(1) /= mat2%dim(2)`. Both current callers (`L2965`, `L2977`) multiply `sr%a_ey` (`nd_bez × n_w`) by `(n_w × n_dof_starwall)` with `n_dof_starwall == sr%nd_bez` (`L1151`), so `M = N` and `mat1%step == mat2%step` today |
 | **Git Provenance** | [`b81bfc10b3`](https://github.com/iterorganization/JOREK/commit/b81bfc10b3b98f7e6ff49829c7be0342c78016e5) (2017-11-28) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In [vacuum/vacuum_response.f90:L1022-L1030](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1022-L1030), the distributed × distributed → non-distributed matrix multiplication branch computes $C = A \cdot B$ (`mat1` $\times$ `mat2`), where `mat1` ($M \times K$) is distributed **row-wise** (`mat1%step = M / ntasks`) and `mat2` ($K \times N$) is distributed **column-wise** (`mat2%step = N / ntasks`):
+In [vacuum/vacuum_response.f90:L1022-L1030](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1022-L1030), the distributed × distributed → non-distributed matrix multiplication branch computes $C = A \cdot B$ (`mat1` $\times$ `mat2`), where `mat1` ($M \times K$) is distributed **row-wise** (`mat1%step = M / ntasks`) and `mat2` ($K \times N$) is distributed **column-wise** (`mat2%step = N / ntasks`):
 
 ```fortran
 ! vacuum/vacuum_response.f90:1022-1029 (BUGGY on L1025!)
@@ -26,7 +26,7 @@ do z = 1, size(mat1%loc_mat,1)
     mat_out(glob_index_i + z, glob_index_j + k) = ...
 ```
 
-Compare with the adjacent branch at [L1068](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1068), which correctly sets `glob_index_i = my_id*mat1%step`.
+Compare with the adjacent branch at [L1068](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1068), which correctly sets `glob_index_i = my_id*mat1%step`.
 
 ---
 

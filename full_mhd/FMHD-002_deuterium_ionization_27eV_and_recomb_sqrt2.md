@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-002` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **Critical — Tier 1 (Orders-of-Magnitude Wrong D Ionization & $+41.4\%$ Recombination Error)** |
 | **Category** | Full-MHD Neutral Atomic Physics (`models/model712/`, `models/model750/`) |
-| **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1196-L1244); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) |
+| **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1244); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) |
 | **Affected Models** | `model712`, `model750` (both 1T and 2T!) |
 | **Trigger Conditions** | Unconditional whenever `with_neutrals = .true.` (default in both models) |
 | **Git Provenance** | [`0ead5e868`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) (2020-10-10 in `model712`), copied to `model750` in [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In both [models/model750/mod_elt_matrix_fft.f90:L4867-L4914](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) and [models/model712/mod_elt_matrix_fft.f90:L1196-L1244](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1196-L1244), single-$T$ `model500` formulas (where $T_0 = T_e + T_i = 2 T_e$) were copied directly and divided by **`Te0`** (already $T_e$, NOT $2 T_e$, even in 1T `model750` where `Te0 = T0 / 2.d0` at `L1138, 1154`!):
+In both [models/model750/mod_elt_matrix_fft.f90:L4867-L4914](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) and [models/model712/mod_elt_matrix_fft.f90:L1196-L1244](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1244), single-$T$ `model500` formulas (where $T_0 = T_e + T_i = 2 T_e$) were copied directly and divided by **`Te0`** (already $T_e$, NOT $2 T_e$, even in 1T `model750` where `Te0 = T0 / 2.d0` at `L1138, 1154`!):
 
 ```fortran
 ! models/model750/mod_elt_matrix_fft.f90:4867-4914 (BUGGY on L4875, L4913-4914; identical in model712!)

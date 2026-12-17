@@ -3,19 +3,19 @@
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-011` |
-| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
 | **Severity** | **High — Tier 2 (Breaks $E\times B$ + Diamagnetic Viscous Equilibrium Cancellation by $R^2$)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1594-L1596) vs. [L1573-L1575](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1573-L1575) and [L1159-L1168](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1159-L1168), [L1180-L1185](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1180-L1185) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1594-L1596) vs. [L1573-L1575](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1573-L1575) and [L1159-L1168](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1159-L1168), [L1180-L1185](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1180-L1185) |
 | **Affected Models** | `model600` ONLY (`model303` and `model500` use `BigR**1` + `T0_x/y` consistently!) |
-| **Trigger Conditions** | **Opt-in** `Wdia = .true.` (defaults `.false.`, `preset_parameters.f90:526`) with `tauIC /= 0`; `R^2` mismatch occurs whenever default `visco_old_setup = .false.` ([L54](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L54)); `Ti0_x/y` bug occurs whenever `visco_T_dependent = .true.` |
+| **Trigger Conditions** | **Opt-in** `Wdia = .true.` (defaults `.false.`, `preset_parameters.f90:526`) with `tauIC /= 0`; `R^2` mismatch occurs whenever default `visco_old_setup = .false.` ([L54](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L54)); `Ti0_x/y` bug occurs whenever `visco_T_dependent = .true.` |
 | **Git Provenance** | [`9f59147b9`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) (2021-03-23, `model600` creation; [`a690c33963`](https://github.com/iterorganization/JOREK/commit/a690c339631fd626fefd2a4fcd338e5f3ad518a1) in 2021-12 only added `factor()` diagnostic indices) |
 
 ---
 
 ## 1. Detailed Bug Description
 
-In `model600`, `W_dia` is defined at [L1180-L1182](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1180-L1182) as the diamagnetic toroidal vorticity $\omega^*$:
+In `model600`, `W_dia` is defined at [L1180-L1182](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1180-L1182) as the diamagnetic toroidal vorticity $\omega^*$:
 ```fortran
 W_dia = + tauIC*2. /r0_corr    * (Pi0_xx + Pi0_x/bigR + Pi0_yy) &
         - tauIC*2. /r0_corr**2 * (r0_x*Pi0_x + r0_y*Pi0_y)
@@ -52,7 +52,7 @@ $$= +\int \left[ R^{k-1}\frac{d\mu}{dT_{\text{ref}}}(\nabla T_{\text{ref}}\cdot\
   - Because `L1595-L1596` keeps `BigR**1`, `W_dia` viscosity is smaller than `w0` viscosity by **$R^2$** ($\sim 9\times$ at JET $R=3\,\text{m}$, $\sim 38\times$ at ITER $R=6.2\,\text{m}$), leaving an uncompensated spurious viscous force in force-balanced diamagnetic equilibria!
 
 ### 2.3 Bug 2 — Wrong Temperature Gradient `Ti0_x/y` Paired with `dvisco_dT`
-At [L1167](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1167), `viscosity()` computes $\mu(T_{\text{or\_Te}})$ and `dvisco_dT` $= d\mu / dT_{\text{or\_Te}}$:
+At [L1167](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1167), `viscosity()` computes $\mu(T_{\text{or\_Te}})$ and `dvisco_dT` $= d\mu / dT_{\text{or\_Te}}$:
 - In **1T mode (`with_TiTe = .false.`)**: $T_{\text{or\_Te}} = T_0$, while $T_{i0} = T_0 / 2$. Thus `dvisco_dT * grad(Ti0)` $= \frac{1}{2}\nabla\mu$ — **off by a factor of 2**!
 - In **2T mode (`with_TiTe = .true.`)**: $T_{\text{or\_Te}} = T_{e0}$, so `dvisco_dT` $= d\mu/dT_{e0}$, yet `L1595` computes $\frac{d\mu}{dT_e}\nabla T_i \neq \nabla\mu(T_e)$ — **wrong species gradient**!
 
