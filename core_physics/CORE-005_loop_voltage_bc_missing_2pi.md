@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_boundary_conditions.f90#L97-L108) |
 | **Affected Models** | `model600`, `model183` |
 | **Trigger Conditions** | **Opt-in** `loop_voltage /= 0.d0` (default `0.d0`, `preset_parameters.f90:387`) with fixed-boundary $n=0$ $\psi$ (`.not. is_freebound(1, var_psi)`) |
-| **Git Provenance** | **`29f7a92e18`** (**2024-02-01**, Lovepreet Singh — removed `/(2.d0*PI)` from `7feb436e` in `model600`; `c445e08a52` in Aug 2025 only renamed `MASS_PROTON`); copied to `model183` in `90415cdd` (2026-05-07) |
+| **Git Provenance** | **[`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654)** (**2024-02-01** — removed `/(2.d0*PI)` from [`7feb436e`](https://github.com/iterorganization/JOREK/commit/7feb436e00cbbbfc6a15e9ba8e666ef1e0073bde) in `model600`; [`c445e08a52`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) in Aug 2025 only renamed `MASS_PROTON`); copied to `model183` in [`90415cdd`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) (2026-05-07) |
 
 ---
 

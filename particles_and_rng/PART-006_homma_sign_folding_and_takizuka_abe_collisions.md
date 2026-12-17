@@ -9,7 +9,7 @@
 | **Affected File(s)** | [particles/mod_collisions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_collisions.f90#L62-L77), [L339-L341](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_collisions.f90#L339-L341) |
 | **Affected Models** | Kinetic impurity (`ics`) & binary Coulomb collision simulations (`use_kin_bg_collisions = .true.`, Homma2012/2013/2020) |
 | **Trigger Conditions** | **Bug A:** Any Homma thermal-force collision run where $|\alpha(w)| > 1$ (e.g. SOL/pedestal heat flux, default `homma2020_alpha = 1.5`). **Bug B:** Large-angle Takizuka–Abe collisions ($D_u \Delta t \ge 1$, routine for high-$Z$ impurities in divertor/SOL) & $v_\perp < 10^{-14}$ with $v_3 < 0$ |
-| **Git Provenance** | `b173b5757a` (2025-03-05, George Su) |
+| **Git Provenance** | [`b173b5757a`](https://github.com/iterorganization/JOREK/commit/b173b5757a47055c18cb23fb426b1c613b50dac7) (2025-03-05) |
 
 ---
 

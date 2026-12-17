@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1690) (Jacobians `L4580-4581`, `L4636`, `L4652` already include the term) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | `use_sc = .true.`, `with_impurities = .true.`, `D_par_imp_sc_num /= 0`, `n_tor > 1` (3D) |
-| **Git Provenance** | `601553233` (2022-02-16, Di Hu — omission already present before `8c5cb44886` renamed `D_prof_par_imp` to `D_par_local_imp` in April 2025) |
+| **Git Provenance** | `601553233` (2022-02-16 — omission already present before [`8c5cb44886`](https://github.com/iterorganization/JOREK/commit/8c5cb4488657f54137e62ac148d70067a76f9df7) renamed `D_prof_par_imp` to `D_par_local_imp` in April 2025) |
 
 ---
 

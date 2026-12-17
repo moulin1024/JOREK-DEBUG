@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1758), [L1772](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1772), [L1786](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1786), [L2833](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L2833), [L2908](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L2908), [L2985](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L2985) |
 | **Affected Models** | `model750` ONLY (`model710`, `model711`, `model712` all use the correct `-` sign) |
 | **Trigger Conditions** | `eta_num > 0` in `model750` |
-| **Git Provenance** | `1b7814be13` (2023-02-09, Ashish Bhole) |
+| **Git Provenance** | [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09) |
 
 ---
 

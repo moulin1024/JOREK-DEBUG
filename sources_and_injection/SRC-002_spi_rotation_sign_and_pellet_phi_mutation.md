@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/pellet_module.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L837-L842), [L883-L896](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L883-L896) (`init_spi_pellets`); [L66-L68, L83, L95, L99](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L66-L99) (`pellet_source2`) |
 | **Affected Models** | **Bug A:** `model500`, `model501`, `model502`, `model600`, `model712`, `model750`. **Bug B (`pellet_source2`):** `model500`, `model600`, `model712`, `model750` (`model501`/`502` do not call `pellet_source2`) |
 | **Trigger Conditions** | **Bug A:** Any SPI run with non-zero toroidal injector inclination (`spi_Vel_RxZref /= 0`); unaffected if purely radial (`spi_Vel_RxZref == 0`). **Bug B:** `use_pellet = .true.` (`pellet_amplitude > 0` or `pellet_particles > 0`) combined with MGI/SPI in the same run |
-| **Git Provenance** | `fad2d5949` (2019-08-24, D. Hu — SPI rotation); `0a65531be` (2020-04-09, D. Hu — `pellet_source2`) |
+| **Git Provenance** | [`fad2d5949`](https://github.com/iterorganization/JOREK/commit/fad2d5949292807556b73b53754d17a7f97cece5) (2019-08-24 — SPI rotation); [`0a65531be`](https://github.com/iterorganization/JOREK/commit/0a65531be458b097af976b7ca0c248a3660144f3) (2020-04-09 — `pellet_source2`) |
 
 ---
 

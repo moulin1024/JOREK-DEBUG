@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2013) |
 | **Affected Models** | `model600` ONLY (1T impurity branch) |
 | **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` (and `with_vpar = .true.`) |
-| **Git Provenance** | `98367df1cd` (2022-02-18, Di Hu — *"Finished the implementation of the rhs terms (hopefully)"*) |
+| **Git Provenance** | [`98367df1cd`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) (2022-02-18, *"Finished the implementation of the rhs terms (hopefully)"*) |
 
 ---
 

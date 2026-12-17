@@ -8,7 +8,7 @@
 | **Category** | Sampling Utility & Kinetic Impurity Initialization (`tools/`, `particles/`) |
 | **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
 | **Trigger Conditions** | **Latent in-tree:** `q_coronal` is only entered when optional argument `cor` is passed (`mod_initialiser_functions.f90:865, 1291`). **No in-tree caller passes `cor`** (`mod_particle_group_init.f90:131`, `seed_particles:33`, `test_generalised...:128`), and `sample_discrete` has no other callers. Triggers immediately if any caller wires up `cor` or calls `sample_discrete` with `size(p) >= 3`. |
-| **Git Provenance** | `88f871fd0` (2020-10-08, G. Huijsmans) |
+| **Git Provenance** | [`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6) (2020-10-08) |
 
 ---
 

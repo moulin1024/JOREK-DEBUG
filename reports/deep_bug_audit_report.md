@@ -1,6 +1,6 @@
 # Deep Bug Audit of JOREK (`/home/moulin/Workspace/JOREK`)
 
-Audit date: 2026-12-17 (based on `upstream/develop` `e0b2b812d`).  
+Audit date: 2026-12-17 (based on `upstream/develop` [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)).  
 Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged], `mod_pcg32*.f90` [PR #90], `mod_quicksort.f90`, `L2Dinterp` in `mod_interp_splinear.f90` + SOFT bilinear, `mod_eqdsk_tools.f90`, `vacuum_response.f90` `matrix_multiplication` row offset, and `my_fft`).
 
 ---
@@ -140,7 +140,7 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
 ### Category A — Bugs Capable of Silently Altering Converged Physics Results
 
 #### A1. PCG32 MPI Superblock `jump_ahead` Overlap (`tools/mod_pcg32.f90`, `mod_pcg32_rng.f90`, PR #90) + `find_theta_psi` Missing `(u2 - u1)`
-- **Introduced:** `2018-04-17` (`11f59184c`, D. van Vugt); `tae_loop.f90` using `pcg32_rng()` merged `2020-10-08` (`88f871fd0`); `pcg32_rng()` currently hardcoded for `'maxwell'` and `'experimental'` in `particles/initialisers/mod_particle_group_init.f90:132,149`; `find_theta_psi` bug introduced `2016-12-15` (`6ba660980`).
+- **Introduced:** `2018-04-17` ([`11f59184c`](https://github.com/iterorganization/JOREK/commit/11f59184c0bfa4250548b8e43947c4490cc78e07)); `tae_loop.f90` using `pcg32_rng()` merged `2020-10-08` ([`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6)); `pcg32_rng()` currently hardcoded for `'maxwell'` and `'experimental'` in `particles/initialisers/mod_particle_group_init.f90:132,149`; `find_theta_psi` bug introduced `2016-12-15` ([`6ba660980`](https://github.com/iterorganization/JOREK/commit/6ba6609804eb02c92b446290bf8edf04d3729b05)).
 - **Physical effect:** In multi-MPI kinetic/hybrid particle initialization with `pcg32_rng()`, ranks share ~78%+ exact duplicate scalar draws (~48.6% bit-for-bit duplicate 8D particle-trial vectors on 4 ranks), collapsing effective Monte Carlo marker statistics across MPI ranks (higher statistical noise / duplicated initial phase-space markers; linear growth rates may still agree if per-rank marker count was sufficiently large).
 - **Potentially affected publications (`2020–2026`, multi-MPI hybrid kinetic-MHD / EP runs using `pcg32_rng()`):**
   - T. J. Bogaarts et al., *"Development and application of a hybrid MHD-kinetic model in JOREK"*, *Phys. Plasmas* **29** (2022) — ITPA TAE hybrid kinetic-MHD benchmarks (`particles/examples/tae_loop.f90_dep` and `tae_phase_space_project.f90_dep` directly call `initialise_particles_maxwell*` with `pcg32_rng()`).
@@ -148,7 +148,7 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
   - *Not affected:* Studies initialized with `sobseq_rng()` (e.g., D. C. van Vugt et al., *Phys. Plasmas* **26** (2019), `W_example.f90_dep`) or time-evolution RNGs via `setup_shared_rngs`.
 
 #### A2. ASDEX Upgrade DMV MGI Time-Evolution Formula `exp(-dt_open/(2*gam))` (`models/mod_injection_source.f90:243`, `models/mod_neutral_source.f90:140`)
-- **Introduced:** `2015-03-18` (`08043628c`, A. Fil) and propagated into `model500`, `model501`, `model502`, `model401`, `model600`, `model712`, `model750`.
+- **Introduced:** `2015-03-18` ([`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd)) and propagated into `model500`, `model501`, `model502`, `model401`, `model600`, `model712`, `model750`.
 - **Trigger condition:** Only active when `ASDEX_MGI = .true.` (does **not** affect `JET_MGI` or constant-rate `ns_amplitude`).
 - **Physical effect:** At `t = dt_open` (`1.0 ms` in `mod_injection_source.f90`, `1.5 ms` in `mod_neutral_source.f90`), replacing `exp(-dt_open * gam / 2)` with `exp(-dt_open / (2 * gam))` causes an unphysical upward discontinuity of **+20% to +83%** in gas injection rate and violates DMV reservoir particle conservation by the same factor.
 - **Potentially affected publications (`2015–2026`, ASDEX Upgrade MGI studies using `ASDEX_MGI = .true.`):**
@@ -156,7 +156,7 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
   - *Not affected:* JET MGI studies (e.g., A. Fil et al., *Phys. Plasmas* **22** (2015)) using `JET_MGI`.
 
 #### A3. Shattered Pellet Injection (SPI) Velocity Rotation Sign Error (`models/pellet_module.f90:893-895`) & `pellet_source2` Mutating `phi` (`L68, 83`)
-- **Introduced:** `2019-08-24` (`fad2d5949`, D. Hu) for SPI rotation; `2020-04-09` (`0a65531be`, D. Hu) for `pellet_source2`.
+- **Introduced:** `2019-08-24` ([`fad2d5949`](https://github.com/iterorganization/JOREK/commit/fad2d5949292807556b73b53754d17a7f97cece5)) for SPI rotation; `2020-04-09` ([`0a65531be`](https://github.com/iterorganization/JOREK/commit/0a65531be458b097af976b7ca0c248a3660144f3)) for `pellet_source2`.
 - **Trigger condition:**
   - `spi_Vel_RxZ_tmp` (`- cos(spi_rotation_02)` instead of `+`): **unaffected** for purely radial SPI (`spi_Vel_RxZref == 0`, where `cos(spi_rotation_02) = 0`), but **flips the sign of toroidal shard velocity** and breaks velocity-magnitude conservation whenever an injector has a non-zero toroidal inclination (`spi_Vel_RxZref /= 0`).
   - `pellet_source2` mutating `phi`: **only** triggered when `use_pellet = .true.` is combined with MGI/SPI in the same run (`model500/600/712/750`), mirroring $\phi \in (\pi, 2\pi)$ to $2\pi - \phi$.
@@ -167,10 +167,10 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
 
 #### A4. Kinetic Neutral VHS Collisions (+33.3% Momentum Transfer), Fluid D/T Sputtering ($q=2,3$), Kinetic Impurity `imp_P_rad`, & `sample_discrete` Bin-1 Bug
 - **Introduced:**
-  - `particles/mod_neutral_collision.f90:395` (`Theta = PI - 2*asin(RN(4))` missing `sqrt`): `2025-05-27` (`24e5d8aef`, D. Maris).
-  - `particles/mod_particle_wall_interaction.f90:1825` (`q = min(abs(this%fluid_Z), 4)` turning D `Z=-2` into $q=2$ and T `Z=-3` into $q=3$): `2025-02-25` (`711d20d35`, D. Maris).
-  - `particles/mod_particle_evolution.f90:112,670` (`imp_P_rad` divided by timestep twice, off by $1/\Delta t_{\text{part}}$): `2025-03-07` (`521ee734a`, G. Su).
-  - `tools/mod_sampling.f90:390-405` (`sample_discrete` bin 1 unreachable, breaking `q_coronal` for $q=0$): `2020-10-08` (`88f871fd0`, G. Huijsmans).
+  - `particles/mod_neutral_collision.f90:395` (`Theta = PI - 2*asin(RN(4))` missing `sqrt`): `2025-05-27` ([`24e5d8aef`](https://github.com/iterorganization/JOREK/commit/24e5d8aef12d31b03191cf9deda1a802c95d577f)).
+  - `particles/mod_particle_wall_interaction.f90:1825` (`q = min(abs(this%fluid_Z), 4)` turning D `Z=-2` into $q=2$ and T `Z=-3` into $q=3$): `2025-02-25` ([`711d20d35`](https://github.com/iterorganization/JOREK/commit/711d20d35a2fcb1405e3e67e45337cbaf85b12c3)).
+  - `particles/mod_particle_evolution.f90:112,670` (`imp_P_rad` divided by timestep twice, off by $1/\Delta t_{\text{part}}$): `2025-03-07` ([`521ee734a`](https://github.com/iterorganization/JOREK/commit/521ee734aee5bed6c1a20051c589266800b9a452)).
+  - `tools/mod_sampling.f90:390-405` (`sample_discrete` bin 1 unreachable, breaking `q_coronal` for $q=0$): `2020-10-08` ([`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6)).
 - **Physical effect:** +33.3% bias in neutral-neutral momentum-transfer cross section (and -20% in viscosity cross section); orders-of-magnitude overestimate of near-threshold D/T-on-W sputtering yields and +60–120% overestimate of diagnostic incident wall heat flux; $10^6\text{–}10^9\times$ error in `ics` projected impurity radiation diagnostic; inability to sample neutral/lowest charge state $q=0$ in `q_coronal`.
 - **Potentially affected publications:**
   - **2025–2026 studies & preprints (NOT older 2019–2024 papers like van Vugt 2019 or Korving 2023/2024!):**
@@ -181,21 +181,21 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
 
 #### A5. Stellarator JOREK3D Open-Boundary `zj` BC, Particle-Tracing Coordinate Derivatives, & `energy3d` Mode Energies
 - **Introduced:**
-  - `models/model183/mod_boundary_matrix_open.f90:348-349` (missing `/BigR`): `2021-09-22` (`15a2469ea`, N. Nikulsin).
-  - `diagnostics/mod_energy3D.f90:99` (`get_chi(..., i=5)`): `2021-07-01` (`f8249b389`, N. Nikulsin).
-  - `elements/mod_interp.f90:554,570,644-645` (`dHZ_coord` inverted sign, `R_tphi`/`Z_tphi` using `H_s`): `2024-09-28` / `2024-10-09` (`bbcfb5617`, `e3dae8e85`, R. Ramasamy).
-  - `models/mod_chi.f90:531` (`get_chi_corr_ext(0,1,1) = B_p(3)`): `2026-05-07` (`192b82eec`, E. Waagaard).
+  - `models/model183/mod_boundary_matrix_open.f90:348-349` (missing `/BigR`): `2021-09-22` ([`15a2469ea`](https://github.com/iterorganization/JOREK/commit/15a2469ea54be3387c2b5281a27e4c143bfae52f)).
+  - `diagnostics/mod_energy3D.f90:99` (`get_chi(..., i=5)`): `2021-07-01` ([`f8249b389`](https://github.com/iterorganization/JOREK/commit/f8249b38915019d415149efcd6ef938647f84d01)).
+  - `elements/mod_interp.f90:554,570,644-645` (`dHZ_coord` inverted sign, `R_tphi`/`Z_tphi` using `H_s`): `2024-09-28` / `2024-10-09` ([`bbcfb5617`](https://github.com/iterorganization/JOREK/commit/bbcfb56176152adc7d2b0732f2d419b54d3d76bb), [`e3dae8e85`](https://github.com/iterorganization/JOREK/commit/e3dae8e85c1b9e76b409987bdecdcb80b34fc110)).
+  - `models/mod_chi.f90:531` (`get_chi_corr_ext(0,1,1) = B_p(3)`): `2026-05-07` ([`192b82eec`](https://github.com/iterorganization/JOREK/commit/192b82eec26a7ef423d2acbc4b46f4496387ce8d)).
 - **Potentially affected publications:**
   - R. Ramasamy et al., *"Nonlinear MHD modeling of soft $\beta$ limits in W7-AS"*, *Nucl. Fusion* **64**, 086030 (2024) and R. Ramasamy et al., *"A comparison of low-n Mercier unstable Wendelstein stellarators and quasi-interchange modes in tokamaks"*, *J. Plasma Phys.* **91**, E119 (2025) — **specifically** `energy3d` (`W_mag`/`W_kin`) mode-family diagnostics **if** compiled without `USE_DOMM` (i.e., using GVEC `get_chi_corr`), and any post-Oct-2024 stellarator particle tracing using `interp_PRZP_1`/`2`.
   - Any open-boundary (`bc_natural_open = .true.`) stellarator divertor simulation using `model183` (`2022–2026`).
   - *Not affected:* Fixed-boundary Dirichlet Dommaschk-potential (`USE_DOMM`) benchmarks such as W7-A in N. Nikulsin et al., *Phys. Plasmas* **29**, 063901 (2022).
 
 #### A6. Free-Boundary Active PF Coil Clamping (`vacuum/vacuum_response.f90:2492-2497`) & Vacuum Field Postprocessing (`vacuum/mod_vacuum_fields.f90:706-707`)
-- **Introduced:** `2020-11-18` (`9059e01c8`, N. Schwarz) for coil clamping; `2024-08-14` (`990f95de0`, F. J. Artola) for `vacuum_plasma_fields`.
+- **Introduced:** `2020-11-18` ([`9059e01c8`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896)) for coil clamping; `2024-08-14` ([`990f95de0`](https://github.com/iterorganization/JOREK/commit/990f95de02b504b9a883b430d80e01b342a3d4a0)) for `vacuum_plasma_fields`.
 - **Potentially affected publications:** Free-boundary active vertical-position control / VDE mitigation studies (e.g., M. Hoelzl et al., *Nucl. Fusion* **61**, 065001 (2021); N. Schwarz et al., *Nucl. Fusion* **63**, 126016 (2023); F. J. Artola et al., *Plasma Phys. Control. Fusion* **66**, 055015 (2024)) **only if** active coil current limits `I_coils_max` were actually hit during a run (otherwise the branch never executes), plus any post-Aug-2024 vacuum-region synthetic magnetic diagnostics computed via `vacuum_plasma_fields`.
 
 #### A7. Hermite–Birkhoff Field Time-Derivative Bug (`particles/mod_fields_hermite_birkhoff.f90:234`) & Relativistic GC Gyroperiod Floor (`mod_gc_relativistic.f90:220`)
-- **Introduced:** `2020-02-21` (`582c11a72`, E. Nardon) for gyroperiod floor; `mod_fields_hermite_birkhoff.f90` for `P_ttime`.
+- **Introduced:** `2020-02-21` ([`582c11a72`](https://github.com/iterorganization/JOREK/commit/582c11a726a7de2df010fe0022609a0ccb3e24d2)) for gyroperiod floor; `mod_fields_hermite_birkhoff.f90` for `P_ttime`.
 - **Potentially affected publications:** Relativistic guiding-center runaway-electron studies (`2020–2026`, e.g., K. Särkimäki et al., *Nucl. Fusion* **62** (2022) and follow-up RE studies) **only if** Hermite–Birkhoff time interpolation (`P_ttime` → $\partial_t\mathbf{b}$) was enabled rather than linear field interpolation. *(Note: `mod_ccoll_relativistic.f90` is only invoked by `test_bump.f90` and `ccoll_generate_L0L1.f90`, not production RE pushers; C. Sommariva et al., *Nucl. Fusion* **58** (2018) used the volume-preserving full-orbit pusher, not `runge_kutta_fixed_dt`.)*
 
 ---

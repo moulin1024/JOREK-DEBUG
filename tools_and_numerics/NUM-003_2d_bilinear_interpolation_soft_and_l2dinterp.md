@@ -9,7 +9,7 @@
 | **Affected File(s)** | [particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/postprocessors/utils/generate_particle_restart_from_SOFT.f90#L968-L975) *(Note: `tools/mod_interp_splinear.f90:L92` is cosmetic consistency only, not a bug; the real `mod_interp_splinear.f90` bug is `L2D2interp_grad` `L182`, tracked in [FEM-001](../fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md))* |
 | **Affected Models** | Standalone SOFT runaway-electron particle restart utility (`generate_particle_restart_from_SOFT`) |
 | **Trigger Conditions** | Unconditional in `bilinear_interp_cartesian` whenever the field varies in both `pos_1` and `pos_2` |
-| **Git Provenance** | `383d7d1323` (2023-04-05, C. Sommariva — SOFT) |
+| **Git Provenance** | [`383d7d1323`](https://github.com/iterorganization/JOREK/commit/383d7d13230c6ff7e0197874012ed4a9f49fbf59) (2023-04-05 — SOFT) |
 
 ---
 

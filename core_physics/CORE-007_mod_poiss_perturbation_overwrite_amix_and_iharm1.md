@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/mod_poiss.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_poiss.f90#L231), [L785-L815](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_poiss.f90#L785-L815); [models/element_matrix_poisson.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_poisson.f90#L93); [models/element_matrix_poisson_inverse.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_poisson_inverse.f90#L90); [models/element_matrix_GS_inverse.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/element_matrix_GS_inverse.f90#L90); [models/model600/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initial_conditions.f90#L264-L296) (and 12 sibling RMHD models) |
 | **Affected Models** | All JOREK models (`mod_poiss.f90`); 13 RMHD models (`002, 003, 004, 303, 305, 306, 307, 333, 401, 500, 501, 502, 600`) for hardcoded `i_harm = 1` |
 | **Trigger Conditions** | **Live Default:** 3D RMHD `n_tor > 1` perturbation init (`u_{n>0} = 0` while `w_{n>0} /= 0`) & `n_tor = 2, tauIC /= 0`. **Live Opt-In:** Any run with `amix > 0` (widely used in high-$\beta$ runs & 5 regtests) combined with `n_order >= 5`, `forceSDN`, or `tauIC /= 0` |
-| **Git Provenance** | Legacy `mod_poiss` & RMHD `initial_conditions` (`e0b2b812d`) |
+| **Git Provenance** | Legacy `mod_poiss` & RMHD `initial_conditions` ([`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
 
 ---
 

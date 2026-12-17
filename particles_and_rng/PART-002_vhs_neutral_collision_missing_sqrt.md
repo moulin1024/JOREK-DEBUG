@@ -8,7 +8,7 @@
 | **Category** | Kinetic Neutral–Neutral Collisions (`particles/`) |
 | **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721)) |
 | **Trigger Conditions** | Kinetic neutral simulations with neutral–neutral elastic collisions enabled |
-| **Git Provenance** | `96b763947` (**2024-12-16**, already had `PI - 2*asin(RN(2))`); `24e5d8aef` (2025-05-27, Daniel Maris) only renamed `RN(2)` to `RN(4)` |
+| **Git Provenance** | [`96b763947`](https://github.com/iterorganization/JOREK/commit/96b76394746d90e88cb2591e2d0c0495e13a08ca) (**2024-12-16**, already had `PI - 2*asin(RN(2))`); [`24e5d8aef`](https://github.com/iterorganization/JOREK/commit/24e5d8aef12d31b03191cf9deda1a802c95d577f) (2025-05-27) only renamed `RN(2)` to `RN(4)` |
 
 ---
 

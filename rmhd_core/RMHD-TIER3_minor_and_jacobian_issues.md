@@ -5,7 +5,7 @@ This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-saf
 ---
 
 ## 1. `d2Z_imp_dT2` Zeroed Everywhere in Plasma (`model600`)
-- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5405-L5410) (commits `c444587fd4`, `0e964354fa`, Mar 2025).
+- **Location:** [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5405-L5410) (commits [`c444587fd4`](https://github.com/iterorganization/JOREK/commit/c444587fd4aca22a8f896bc19e96a34fd38adde3), [`0e964354fa`](https://github.com/iterorganization/JOREK/commit/0e964354faac0991e7b12906949e794938594338), Mar 2025).
 - **Bug:**
   ```fortran
   d2Z_imp_dT2 = d2Z_imp_dT2 * (EL_CHG / K_BOLTZ)**2.

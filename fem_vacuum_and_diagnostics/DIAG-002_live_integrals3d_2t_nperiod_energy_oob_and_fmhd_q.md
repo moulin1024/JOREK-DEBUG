@@ -9,7 +9,7 @@
 | **Affected File(s)** | [diagnostics/integrals_3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/integrals_3D.f90#L128), [L302-L387](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/integrals_3D.f90#L302-L387), [L463-L531](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/integrals_3D.f90#L463-L531); [diagnostics/energy.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/energy.f90#L80-L82); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/determine_q_profile.f90#L90-L105) |
 | **Affected Models** | **LIVE SIMULATIONS:** All 2T (`WITH_TiTe`), `n_period > 1`, `with_rho = .false.` / `model001–004`, and Full-MHD (`model710–750`) runs |
 | **Trigger Conditions** | **Live Default** during `jorek2_main` time stepping (`core/mod_jorek_timestepping.f90:378, 446`, `models/pellet_module.f90:152`, `models/mod_neutral_source.f90:326`, `models/mod_bootstrap_functions.f90:734`, `models/equilibrium.f90:700`) |
-| **Git Provenance** | Legacy core diagnostics (`e0b2b812d`) |
+| **Git Provenance** | Legacy core diagnostics ([`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
 
 ---
 

@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5604-L5635) |
 | **Affected Models** | **BUG 1:** `model600` ONLY (`model183`, `model401`, `model712`, `model750` include `* r0_corr`/`* rho0_corr`). **BUG 2 ($\ln\Lambda$):** family-wide across `model401`, `model600`, `model712`, `model750` (only `model183` has the $T_e \ge 10\,\text{eV}$ branch). |
 | **Trigger Conditions** | `with_TiTe = .true.`, `with_impurities = .false.`, `thermalization = .true.` (**default** in [models/preset_parameters.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L875)) |
-| **Git Provenance** | **Regression:** `4966f0253` (2021-04-16, *"Fixed for the rest of the models"*) added `* r0_corr` to `model600`, then merge `e749632028` (2022-02-09, Di Hu — *"Merge remote-tracking branch 'origin/develop' into feature/model600-with-impurities"*) dropped it again. |
+| **Git Provenance** | **Regression:** [`4966f0253`](https://github.com/iterorganization/JOREK/commit/4966f0253c83dc7b2e3d455ac5e751c93ea8d628) (2021-04-16, *"Fixed for the rest of the models"*) added `* r0_corr` to `model600`, then merge [`e749632028`](https://github.com/iterorganization/JOREK/commit/e7496320284c73047e8658d968956e46f329e70f) (2022-02-09, *"Merge remote-tracking branch 'origin/develop' into feature/model600-with-impurities"*) dropped it again. |
 
 ---
 

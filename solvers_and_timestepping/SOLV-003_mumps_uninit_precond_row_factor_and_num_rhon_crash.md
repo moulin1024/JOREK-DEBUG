@@ -9,7 +9,7 @@
 | **Affected File(s)** | [solvers/mod_mumps.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/solvers/mod_mumps.f90#L17-L87); [solvers/mod_preconditioner.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/solvers/mod_preconditioner.f90#L55-L58), [L132-L135](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/solvers/mod_preconditioner.f90#L132-L135); [models/derive_num_profiles.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/derive_num_profiles.f90#L13-L62); [communication/broadcast_num_profiles.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/broadcast_num_profiles.f90#L48-L62) |
 | **Affected Models** | All JOREK models using `use_mumps = .true.`, `autodistribute_modes = .false.`, or `rhon_file /= 'none'` |
 | **Trigger Conditions** | **Live Opt-In:** `use_mumps = .true.` (Bug 1); `autodistribute_modes = .false.` with non-uniform `weights_per_family` (Bug 2); `rhon_file /= 'none'` (Bug 3, guaranteed crash on both 1 rank and $N_{\text{MPI}} > 1$!) |
-| **Git Provenance** | `mod_mumps`, `mod_preconditioner`, & `num_rhon` profile pipeline (`e0b2b812d`) |
+| **Git Provenance** | `mod_mumps`, `mod_preconditioner`, & `num_rhon` profile pipeline ([`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
 
 ---
 

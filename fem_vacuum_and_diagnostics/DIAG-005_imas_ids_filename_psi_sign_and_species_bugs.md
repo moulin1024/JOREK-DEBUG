@@ -9,7 +9,7 @@
 | **Affected File(s)** | [communication/IMAS/jorek2_IDS.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/jorek2_IDS.f90#L218-L226), [L245](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/jorek2_IDS.f90#L245), [L319](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/jorek2_IDS.f90#L319); [communication/IMAS/mod_jorek2IMAS.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/mod_jorek2IMAS.f90#L544), [L1307-L1344](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/mod_jorek2IMAS.f90#L1307-L1344), [L1674-L1696](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/mod_jorek2IMAS.f90#L1674-L1696), [L2315-L2320](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/communication/IMAS/mod_jorek2IMAS.f90#L2315-L2320) |
 | **Affected Models** | IMAS IDS exporter `jorek2_IDS` (**Utility / IMAS only** — not called during `jorek2_main`) |
 | **Trigger Conditions** | Exporting IMAS IDSs (`rad_only_projections_h5=.true.`, equilibrium/wall IDSs, vacuum field extension, or multi-species impurities with `index_main_imp > 1`) |
-| **Git Provenance** | IMAS exporter (`communication/IMAS/`, `e0b2b812d`) |
+| **Git Provenance** | IMAS exporter (`communication/IMAS/`, [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)) |
 
 ---
 

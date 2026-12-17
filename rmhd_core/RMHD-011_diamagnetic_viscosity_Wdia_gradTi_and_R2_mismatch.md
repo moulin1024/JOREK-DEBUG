@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1594-L1596) vs. [L1573-L1575](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1573-L1575) and [L1159-L1168](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1159-L1168), [L1180-L1185](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1180-L1185) |
 | **Affected Models** | `model600` ONLY (`model303` and `model500` use `BigR**1` + `T0_x/y` consistently!) |
 | **Trigger Conditions** | **Opt-in** `Wdia = .true.` (defaults `.false.`, `preset_parameters.f90:526`) with `tauIC /= 0`; `R^2` mismatch occurs whenever default `visco_old_setup = .false.` ([L54](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L54)); `Ti0_x/y` bug occurs whenever `visco_T_dependent = .true.` |
-| **Git Provenance** | `9f59147b9` (2021-03-23, `model600` creation; `a690c33963` in 2021-12 only added `factor()` diagnostic indices) |
+| **Git Provenance** | [`9f59147b9`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) (2021-03-23, `model600` creation; [`a690c33963`](https://github.com/iterorganization/JOREK/commit/a690c339631fd626fefd2a4fcd338e5f3ad518a1) in 2021-12 only added `factor()` diagnostic indices) |
 
 ---
 

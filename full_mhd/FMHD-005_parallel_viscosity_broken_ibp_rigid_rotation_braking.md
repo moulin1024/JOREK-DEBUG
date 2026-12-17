@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model710/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model710/mod_elt_matrix_fft.f90#L1494-L1503); [models/model711/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model711/mod_elt_matrix_fft.f90#L1327-L1336); [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1512-L1523); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1844-L1853), [L1699-L1706](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1699-L1706) |
 | **Affected Models** | **All 4 Full-MHD models** (`model710`, `model711`, `model712`, `model750`) |
 | **Trigger Conditions** | Unconditional whenever `visco > 0` |
-| **Git Provenance** | `1b7814be13` (2023-02-09, Ashish Bhole in `model750`; inherited from `model712`) |
+| **Git Provenance** | [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09 in `model750`; inherited from `model712`) |
 
 ---
 

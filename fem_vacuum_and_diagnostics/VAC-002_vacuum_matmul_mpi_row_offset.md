@@ -9,7 +9,7 @@
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1022-L1030) (cf. correct `my_id*mat1%step` at [L1068](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L1068)) |
 | **Affected Models** | Latent in `vacuum_response.f90` (no current production call path triggers it) |
 | **Trigger Conditions** | **Latent in-tree:** Multi-MPI (`ntasks > 1`) call to the `(distributed × distributed → non-distributed)` branch with `mat1%dim(1) /= mat2%dim(2)`. Both current callers (`L2965`, `L2977`) multiply `sr%a_ey` (`nd_bez × n_w`) by `(n_w × n_dof_starwall)` with `n_dof_starwall == sr%nd_bez` (`L1151`), so `M = N` and `mat1%step == mat2%step` today |
-| **Git Provenance** | `b81bfc10b3` (2017-11-28, Serhiy Mochalskyy) |
+| **Git Provenance** | [`b81bfc10b3`](https://github.com/iterorganization/JOREK/commit/b81bfc10b3b98f7e6ff49829c7be0342c78016e5) (2017-11-28) |
 
 ---
 

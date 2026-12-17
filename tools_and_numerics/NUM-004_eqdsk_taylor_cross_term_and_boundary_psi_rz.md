@@ -9,7 +9,7 @@
 | **Affected File(s)** | [grids/grid_utils/mod_eqdsk_tools.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L518-L533), [L623-L656](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/grids/grid_utils/mod_eqdsk_tools.f90#L623-L656) |
 | **Affected Models** | **Opt-in only:** GEQDSK grid generation with `RZ_grid_inside_wall = .true.` (defaults `.false.`, [preset_parameters.f90:L696](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L696); callers `grid_inside_wall.f90:234`, `finish_grid.f90:198`) |
 | **Trigger Conditions** | `RZ_grid_inside_wall = .true.` (Bug A whenever $\psi_{RZ} \neq 0$; Bug B on boundary/corner EQDSK grid points) |
-| **Git Provenance** | `9e1510423b` (2018-07-04, Stanislas Pamela) |
+| **Git Provenance** | [`9e1510423b`](https://github.com/iterorganization/JOREK/commit/9e1510423bf343f0cdef72d1bfffdd4e6076c7df) (2018-07-04) |
 
 ---
 

@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1483-L1490), [L5209-L5210](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5209-L5210), [L5242](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5242), [L5255](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5255), [L5282-L5304](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5282-L5304) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | **Opt-in:** requires `use_sc = .true.` (default `.false.`, `preset_parameters.f90:34`), `add_sources_in_sc = .true.` (default `.false.`, `:318`), and `with_impurities = .true.` (secondary SC bugs trigger whenever `use_sc = .true.` + `with_impurities = .true.`) |
-| **Git Provenance** | `0096d08bf4` (2023-03-20, Ashish Bhole — *"extending shock-capturing scheme for impurities"*) |
+| **Git Provenance** | [`0096d08bf4`](https://github.com/iterorganization/JOREK/commit/0096d08bf480c6700530d671195565bfbf66dc15) (2023-03-20, *"extending shock-capturing scheme for impurities"*) |
 
 ---
 

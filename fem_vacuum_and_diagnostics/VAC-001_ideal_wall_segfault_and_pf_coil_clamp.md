@@ -8,7 +8,7 @@
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Coupling (`vacuum/`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2935-L3001), [L432](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L432); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/mod_vacuum_fields.f90#L700-L709) |
 | **Trigger Conditions** | **Bug A:** Free-boundary PF active feedback coil hitting `I_coils_max(i)`. **Bug B:** `freeboundary = .true.` with `resistive_wall = .false.` (ideal wall). **Bug C:** Vacuum-region synthetic diagnostics (`vacuum_plasma_fields`) |
-| **Git Provenance** | `9059e01c8` (2020-11-18, N. Schwarz — coil clamp); `990f95de0` (2024-08-14, F. J. Artola — `vacuum_plasma_fields`) |
+| **Git Provenance** | [`9059e01c8`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) (2020-11-18 — coil clamp); [`990f95de0`](https://github.com/iterorganization/JOREK/commit/990f95de02b504b9a883b430d80e01b342a3d4a0) (2024-08-14 — `vacuum_plasma_fields`) |
 
 ---
 

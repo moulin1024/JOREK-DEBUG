@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5662-L5692) |
 | **Affected Models** | `model600` 1T impurity mode ONLY (`model501` is unaffected; `model750` is **not affected** — `alpha_e_bis` is never read in `models/model750/` and `model750` has a separate `dTe0_corr_dT` bug tracked in [FMHD-003](../full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md)) |
 | **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` |
-| **Git Provenance** | `a80db6d7d2` (2022-03-17, Di Hu — *"Simplified and corrected the calculation of the impurity charge state terms"*) |
+| **Git Provenance** | [`a80db6d7d2`](https://github.com/iterorganization/JOREK/commit/a80db6d7d2dc731ba0c7e45d854d4c0618d3b402) (2022-03-17, *"Simplified and corrected the calculation of the impurity charge state terms"*) |
 
 ---
 

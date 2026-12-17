@@ -9,7 +9,7 @@
 | **Affected File(s)** | [tools/mod_quicksort.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L7-L15) |
 | **Affected Models** | Only caller in-tree is `mpi_minmeanmedmax` ([particles/mod_event.f90:L571](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_event.f90#L571)) |
 | **Trigger Conditions** | Calling `quicksort(a)` with `size(a) == 2` and `a(1) > a(2)` (in-tree: running with exactly 2 MPI ranks) |
-| **Git Provenance** | `390fd57e20` (2018-04-17, Daan van Vugt) |
+| **Git Provenance** | [`390fd57e20`](https://github.com/iterorganization/JOREK/commit/390fd57e202066673958858323d1a5f8f577b2aa) (2018-04-17) |
 
 ---
 

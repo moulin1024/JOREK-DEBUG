@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` (`model401` does not call MGI source routines) |
 | **Trigger Conditions** | `ASDEX_MGI = .true.` (unaffected: `JET_MGI` and constant-rate `ns_amplitude`) |
-| **Git Provenance** | `08043628c` (2015-03-18, A. Fil) |
+| **Git Provenance** | [`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) (2015-03-18) |
 
 ---
 

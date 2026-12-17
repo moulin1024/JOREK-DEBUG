@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1766-L1770) (+ Jacobians [L3007-L3008](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3007-L3008), [L3143-L3144](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L3143-L3144)) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | **Opt-in:** `with_vpar = .true.` and non-zero inward particle pinch (`V_prof_pinch /= 0`, defaults to `0`) |
-| **Git Provenance** | `7c9342e9f8` (2026-03-09, Mate Szucs — *"first go at adding V_pinch to momentum equation too"*) |
+| **Git Provenance** | [`7c9342e9f8`](https://github.com/iterorganization/JOREK/commit/7c9342e9f84c2e2ff751779b74efcf3848a066bf) (2026-03-09, *"first go at adding V_pinch to momentum equation too"*) |
 
 ---
 

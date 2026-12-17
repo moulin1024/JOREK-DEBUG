@@ -9,7 +9,7 @@
 | **Affected File(s)** | `<path/to/file.f90:Lstart-Lend>` |
 | **Affected Models** | `<model list>` |
 | **Trigger Conditions** | `<exact namelist flags / compilation macros / physical regimes>` |
-| **Git Provenance** | `<commit-sha>` (`<YYYY-MM-DD>`, `<author>`) |
+| **Git Provenance** | [`<commit-sha>`](https://github.com/iterorganization/JOREK/commit/<full-sha>) (`<YYYY-MM-DD>`) |
 
 ---
 

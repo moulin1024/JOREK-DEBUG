@@ -8,7 +8,7 @@
 | **Category** | Plasma–Wall Interaction / Impurity Source (`particles/`) |
 | **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
 | **Trigger Conditions** | Fluid-driven wall sputtering (`type = "fluid sputter"`) or wall energy projection (`do_wall_projection = .true.`) with Deuterium (`fluid_Z = -2`) or Tritium (`fluid_Z = -3`) background plasma |
-| **Git Provenance** | `711d20d35` (2025-02-25, Daniel Maris) |
+| **Git Provenance** | [`711d20d35`](https://github.com/iterorganization/JOREK/commit/711d20d35a2fcb1405e3e67e45337cbaf85b12c3) (2025-02-25) |
 
 ---
 

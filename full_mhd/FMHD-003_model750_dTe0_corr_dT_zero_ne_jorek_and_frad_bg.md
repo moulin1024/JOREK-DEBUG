@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1048), [L1071](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1071), [L1138-L1168](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1138-L1168), [L1516-L1543](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1516-L1543), [L1952-L1966](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1952-L1966), [L5073-L5154](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L5073-L5154) |
 | **Affected Models** | `model750` (RHS & Jacobian); note `model712:L868, L891` also hardcodes `dTi0_corr_dT = dTe0_corr_dT = 0.d0` (Jacobian-only impact in `model712`, which has no impurities) |
 | **Trigger Conditions** | **Bug A:** 100% of `model750` impurity runs (`with_impurities = .true.`, both 1T & 2T). **Bug B:** 1T `with_impurities = .true.`. **Bug C:** `with_neutrals = .true.` with `nimp_bg(1) > 0` |
-| **Git Provenance** | `1b7814be13` (2023-02-09, Ashish Bhole) |
+| **Git Provenance** | [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09) |
 
 ---
 

@@ -9,7 +9,7 @@
 | **Affected File(s)** | All **21** copies of `my_fft`, e.g. [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5835-L5837) (`model002`, `003`, `004`, `180`, `183`, `199`, `303`, `305`, `306`, `307`, `333/mod_elm_apply_fft.f90`, `401`, `500`, `501`, `502`, `600`, `710`, `711`, `712`, `750`, and `particles/diagnostics/mod_coupled_projection.f90`) |
 | **Affected Models** | Only compiled when `USE_FFTW` is **off**; **latent** under all shipped JOREK `Make.inc` / `defaults.mk` configurations |
 | **Trigger Conditions** | **Latent in shipped builds:** Every shipped GNU `Make.inc` sets `-fdefault-real-8` and Intel `defaults.mk:90` sets `-r8`. Only triggers if built with `USE_FFTW` off AND **without** real-8 promotion (which causes both single-precision truncation and `SIGFPE` on `real(8)->complex(4)` sNaN conversion under `DEBUG=1`), or under Intel `DEBUG=1` `-check uninit` |
-| **Git Provenance** | `9f59147b99` (2021-03-23, M. Hoelzl in `model600`; legacy pattern across all 21 copies) |
+| **Git Provenance** | [`9f59147b99`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) (2021-03-23 in `model600`; legacy pattern across all 21 copies) |
 
 ---
 

@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L102-L128), [L162](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L162), [L208-L258](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L208-L258), [L404-L431](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L404-L431); [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L95), [L127-L147](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L127-L147) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model750` *(distinct from `SRC-001`'s `exp(-dt/(2*gam))` bug)* |
 | **Trigger Conditions** | **Live Opt-In:** `JET_MGI = .true.` or `ASDEX_MGI = .true.` with $\text{D}_2$ (`mol_atom = 2`); `drift_distance /= 0` with non-SPI MGI |
-| **Git Provenance** | `c445e08a52` (`mol_atom`), `3e6ab4e32f` (`spi_vol_tmp_drift`) |
+| **Git Provenance** | [`c445e08a52`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) (`mol_atom`), [`3e6ab4e32f`](https://github.com/iterorganization/JOREK/commit/3e6ab4e32f3adb0237bd257ba1897ae6e60bffe5) (`spi_vol_tmp_drift`) |
 
 ---
 
