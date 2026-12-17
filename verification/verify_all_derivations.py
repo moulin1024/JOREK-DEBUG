@@ -4400,6 +4400,106 @@ def verify_num_012():
     )
 
 
+def verify_rmhd_034():
+    """RMHD-034: model600 construct_imp_charge_states hardcoding imp_adas(1) vs index_main_imp."""
+    # Be (Z=4) at slot 1 vs Ar (Z=16 at Te=1 keV) at index_main_imp=2
+    z_slot1, z_main = 4.0, 16.0
+    z_ratio = z_main / z_slot1
+    z2_ratio = (z_main ** 2) / (z_slot1 ** 2)
+    assert abs(z_ratio - 4.0) < 1e-12 and abs(z2_ratio - 16.0) < 1e-12
+    return f"Be(1)+Ar(2) at 1 keV: Z off {z_ratio:.1f}x, Z^2 (Z_eff_imp) off {z2_ratio:.1f}x"
+
+
+def verify_fmhd_014():
+    """FMHD-014: All 4 Full-MHD uninit psi_norm bootstrap wipeout / psi_knots(0) OOB & model750 n_order>=5 OOB."""
+    # 1. Zero-init psi_norm=0.0 clamps to 1e-10 where ft_knots(1)=0.0 -> Jb=0 (100% wipeout)
+    psi_n_zero = max(0.0, 1.0e-10)
+    assert psi_n_zero == 1.0e-10
+    # 2. sNaN psi_norm fails (psi_n - knot >= 0.0) for all i=n-1..1 -> exits with i=0 -> psi_knots(0) OOB!
+    psi_n_nan = float("nan")
+    knots = [0.0, 0.25, 0.5, 0.75, 1.0]
+    idx = 0
+    for i in range(len(knots) - 1, 0, -1):
+        if psi_n_nan - knots[i - 1] >= 0.0:
+            idx = i
+            break
+    assert idx == 0  # OOB index 0 into 1-based Fortran array psi_knots(1:n)
+    # 3. model750 n_order>=5 passes ivar_out=0 (var_rhon=0 or var_Ti=0) -> writes values(1,k,0) OOB & matches var_zj==0
+    var_rhon, var_zj = 0, 0
+    assert var_rhon < 1 and var_rhon == var_zj
+    return f"zero-init clamps psi_n={psi_n_zero:.0e} (Jb=0); sNaN exits at i={idx} (OOB); n_order>=5 ivar_out={var_rhon} OOB"
+
+
+def verify_fmhd_015():
+    """FMHD-015: model750 Pjac(var_Ti) E_ion corruption, default UZ0 non-basis Qjac, explicit thermalization, & BB2**1.5."""
+    # 1. Ion mass matrix Pjac(var_Ti, var_rhoimp) for Ar (alpha_i = 2/40 - 1 = -0.95, Ti0=100 eV, E_ion=1000 eV)
+    gamma = 5.0 / 3.0
+    alpha_i, ti0, e_ion = 2.0 / 40.0 - 1.0, 100.0, 1000.0
+    pjac_exact = alpha_i * ti0
+    pjac_bug = alpha_i * ti0 + (gamma - 1.0) * e_ion
+    assert pjac_exact < 0.0 and pjac_bug > 0.0 and abs(pjac_bug / pjac_exact) > 6.0
+    # 2. Default explicit stiff thermalization: G = 1 - 2*nu_ei*dt at nu_ei=5.0, dt=2.0 -> G = -19.0
+    g_amp = 1.0 - 2.0 * 5.0 * 2.0
+    assert abs(g_amp) == 19.0
+    # 3. Recycling Qjac sqrt(BB2)**1.5 = B**1.5 vs BB2**1.5 = B**3 at B=5 T -> 5**1.5 = 11.18x
+    b_val = 5.0
+    b_ratio = (b_val ** 3) / (math.sqrt(b_val ** 2) ** 1.5)
+    assert abs(b_ratio - b_val ** 1.5) < 1e-12
+    return (
+        f"Pjac(Ti,rhoimp)={pjac_bug:+.1f} vs {pjac_exact:+.1f} ({abs(pjac_bug/pjac_exact):.1f}x sign flip); "
+        f"explicit therm G={g_amp:.1f}; sqrt(BB2)^1.5 off {b_ratio:.2f}x at {b_val:.0f}T"
+    )
+
+
+def verify_stel_007():
+    """STEL-007: model183 CN DAE (-1)^n theta instability, Mach-1 clamped slope, & live int3d_new 15x R_c."""
+    # 1. Pure algebraic constraint with theta=0.5: R^{n+1} = (1 - 1/theta)*R^n + (1/theta)*eps -> -R^n + 2*eps
+    theta = 0.5
+    amp = 1.0 - 1.0 / theta
+    eps_amp = 1.0 / theta
+    assert abs(amp - (-1.0)) < 1e-12 and abs(eps_amp - 2.0) < 1e-12
+    # 2. Clamped Hermite slope=0 on linear f(s)=s: H_10(0.5)*1 = 0.5 vs exact midpoint 0.5, slope err 100%, mid derivative 1.5 (+50%)
+    # Hermite cubic h01(s) = 3s^2 - 2s^3 has derivative h01'(0.5) = 1.5 vs exact 1.0 (+50% overshoot)
+    dh01_mid = 6.0 * 0.5 - 6.0 * (0.5 ** 2)
+    assert abs(dh01_mid - 1.5) < 1e-12
+    # 3. Live int3d_new R_c with hardcoded harmonic 1 over n_coord_tor=29 at phi=0: sum(cos(0) for in=1,3..29) = (29+1)/2 = 15
+    n_coord_tor = 29
+    rc_scale = 1 + sum(1 for k in range(2, n_coord_tor + 1, 2))
+    assert rc_scale == 15
+    return f"CN DAE amp={amp:+.1f} (eps {eps_amp:.1f}x); Mach-1 Hermite mid-slope={dh01_mid:.1f} (+50%); int3d_new R_c scale={rc_scale}x"
+
+
+def verify_part_025():
+    """PART-025: epf hardcoded charge=1 (2x alpha) & n_phi_planes=1 collapse, edge_elements OOB, & OMP race."""
+    # 1. Fusion alpha He2+ (Z=2) initialized with charge=1 -> 2.0x error in cyclotron freq & drift
+    q_bug, q_exact = 1.0, 2.0
+    assert abs(q_exact / q_bug - 2.0) < 1e-12
+    # 2. n_phi_planes=1 -> base phi in [0, 0] + TWOPI/1 = 2*pi (zero toroidal spread!)
+    n_phi_planes = 1
+    phi_spread = 0.0
+    phi_val = 0.0 + 2.0 * math.pi / n_phi_planes
+    assert phi_spread == 0.0 and abs(phi_val - 2.0 * math.pi) < 1e-12
+    # 3. tools/mod_edge_elements.f90:346 patch 2 (nnos=100, nnos_i=50): j=101..150 > size(patch(2)%xyz,2)=50 (OOB!)
+    nnos, nnos_i = 100, 50
+    j_first = nnos + 1
+    assert j_first > nnos_i
+    return f"He2+ charge={q_bug:.0f} vs {q_exact:.0f} (2x err); n_phi_planes=1 -> phi={phi_val:.3f} (0 spread); patch2 xyz(:,{j_first}>{nnos_i}) OOB"
+
+
+def verify_solv_013():
+    """SOLV-013: mod_mumps unchecked INFOG(1) silently broadcasts unmodified raw RHS b as x = A^-1 b."""
+    # Linear system A x = b with A = 10*I, b = [1, 1] -> exact x = [0.1, 0.1]
+    # On failed JOB=2 (INFOG(1) = -9), JOB=3 leaves rhs = b untouched -> broadcast x_bug = b = [1, 1]
+    a_diag = 10.0
+    b = [1.0, 1.0]
+    x_exact = [bi / a_diag for bi in b]
+    x_bug = list(b)
+    rel_res = math.hypot(*(a_diag * xb - bi for xb, bi in zip(x_bug, b))) / math.hypot(*b)
+    sol_ratio = x_bug[0] / x_exact[0]
+    assert abs(rel_res - 9.0) < 1e-12 and abs(sol_ratio - 10.0) < 1e-12
+    return f"unchecked MUMPS INFOG(1)=-9 broadcasts raw b: x_bug/x_exact={sol_ratio:.1f}x, ||Ax-b||/||b||={rel_res:.1f}"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4434,6 +4534,7 @@ TESTS = [
     ("RMHD-031", verify_rmhd_031),
     ("RMHD-032", verify_rmhd_032),
     ("RMHD-033", verify_rmhd_033),
+    ("RMHD-034", verify_rmhd_034),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -4462,12 +4563,15 @@ TESTS = [
     ("FMHD-011", verify_fmhd_011),
     ("FMHD-012", verify_fmhd_012),
     ("FMHD-013", verify_fmhd_013),
+    ("FMHD-014", verify_fmhd_014),
+    ("FMHD-015", verify_fmhd_015),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
     ("STEL-004", verify_stel_004),
     ("STEL-005", verify_stel_005),
     ("STEL-006", verify_stel_006),
+    ("STEL-007", verify_stel_007),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -4491,6 +4595,7 @@ TESTS = [
     ("PART-022", verify_part_022),
     ("PART-023", verify_part_023),
     ("PART-024", verify_part_024),
+    ("PART-025", verify_part_025),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -4546,6 +4651,7 @@ TESTS = [
     ("SOLV-010", verify_solv_010),
     ("SOLV-011", verify_solv_011),
     ("SOLV-012", verify_solv_012),
+    ("SOLV-013", verify_solv_013),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),

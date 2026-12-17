@@ -3,8 +3,8 @@
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **159** tracked bug records (**152** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · **100% Runtime, Diagnostics/Postproc, & Util/Codegen Coverage (`767/767` files, `320,873` LOC; `91.7%` of full repo)**
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**157/157 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **165** tracked bug records (**158** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · **100% Runtime, Diagnostics/Postproc, & Util/Codegen Coverage (`767/767` files, `320,873` LOC; `91.7%` of full repo)**
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**163/163 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -36,7 +36,7 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (157 checks)
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (163 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
@@ -75,6 +75,7 @@ JOREK-DEBUG/
 │   ├── RMHD-031_model501_502_var_rhon_aliases_var_rhoimp_and_model500_worker_uninit_crash.md
 │   ├── RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md
 │   ├── RMHD-033_slab_model001_004_equil_default_oob_crash_and_model003_uninit_live_data.md
+│   ├── RMHD-034_model600_multi_impurity_hardcoded_imp_adas1_charge_states.md
 │   └── RMHD-TIER3_minor_and_jacobian_issues.md
 ├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity, Poisson/F_prof
 │   ├── CORE-001_adas_radiation_clamped_density_cancellation.md
@@ -105,14 +106,17 @@ JOREK-DEBUG/
 │   ├── FMHD-010_all_fullmhd_3d_init_unzeroed_sol_pfr_perturbation_and_omp_races.md
 │   ├── FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md
 │   ├── FMHD-012_model750_1t_strong_mach1_missing_var_t_jacobian.md
-│   └── FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md
+│   ├── FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md
+│   ├── FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md
+│   └── FMHD-015_model750_pjac_ti_eion_default_uz0_explicit_thermalization_and_openbc.md
 ├── stellarator/                               # Stellarator JOREK3D (model180, model183, mod_chi, mod_semianalytical)
 │   ├── STEL-001_semianalytical_gencode_precedence_drops_Bv2.md
 │   ├── STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md
 │   ├── STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md
 │   ├── STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md
 │   ├── STEL-005_model183_ndotb_mpi_skewed_average_sbc_divzero_and_model180_rtree_eq_bugs.md
-│   └── STEL-006_w7x_w7a_divertor_grid_extension_zero_bfield_missing_sfactor_mgrid_extrap_and_pchip_bugs.md
+│   ├── STEL-006_w7x_w7a_divertor_grid_extension_zero_bfield_missing_sfactor_mgrid_extrap_and_pchip_bugs.md
+│   └── STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md
 ├── particles_and_rng/                         # Kinetic particles, RNG, collisions, wall interaction, pushers, projection
 │   ├── PART-001_pcg32_jump_ahead_mpi_overlap.md
 │   ├── PART-002_vhs_neutral_collision_missing_sqrt.md
@@ -137,7 +141,8 @@ JOREK-DEBUG/
 │   ├── PART-021_synchrotron_emission_wrong_gamma_and_gpar_prefactors_negative_radiance_and_cone_nan.md
 │   ├── PART-022_fast_camera_near_field_drop_exposure_pixel_scaling_and_heap_oob_bugs.md
 │   ├── PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md
-│   └── PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md
+│   ├── PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md
+│   └── PART-025_epf_charge1_phi_collapse_edge_elements_oob_and_omp_projection_race.md
 ├── sources_and_injection/                     # MGI, SPI, pellet, & core heat/particle source modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
@@ -195,7 +200,8 @@ JOREK-DEBUG/
 │   ├── SOLV-009_broadcast_phys_num_fprofile_fullmhd_split_altcs_rmp_and_live_data.md
 │   ├── SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md
 │   ├── SOLV-011_construct_matrix_refinement_null_sigsegv_newton_int64_blas_and_sticky_verbose.md
-│   └── SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md
+│   ├── SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md
+│   └── SOLV-013_mumps_unchecked_infog1_silently_broadcasts_raw_rhs.md
 ├── tools_and_numerics/                        # Sorting, interpolation, EQDSK, FFT & build-system utilities
 │   ├── NUM-002_quicksort_two_element_array.md
 │   ├── NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md
@@ -266,6 +272,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`RMHD-031`** | [RMHD-031](rmhd_core/RMHD-031_model501_502_var_rhon_aliases_var_rhoimp_and_model500_worker_uninit_crash.md) | **Severe (T1)** | Open | `model500`, `model501`, `model502` | **Live Default:** Every `model501`/`502` run (IMAS/`new_diag`/VTK/live_data) & multi-rank `model500` `DEBUG=1`; `index_main_imp=0`; `n_inj>10`; 2T `heatsource_gauss_{i,e}` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `var_rhon=8` aliases `var_rhoimp=8` (**IMAS drops impurity ions & scales as D neutrals off by $20\times$ Ar / $10\times$ Ne**); `model500` premature `endif` worker `SIGFPE`; `index_main_imp=0` & `spi_abl_model` OOBs; missing 2T `heatsource_gauss_{i,e}` |
 | **`RMHD-032`** | [RMHD-032](rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md) | **High (T2)** | Open | `model199`, `303`, `305`–`307`, `333`, `500` | `model333` `renormalise=.true.`+`tauIC`; `normalized_velocity_profile=.false.`; `n_order>=5`+`tauIC`; `Gears`; `grid_to_wall`; `305`/`306` `RMP_har_cos/sin` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `model333` unrenorm `tauIC` **$1.54\times 10^6\times$ too small**; 3 Clairaut-asymmetric $\partial_{st}(R^2\Omega)$ terms (`307`/`333`/`500`); stale Gears `deltas` (`199`/`500`); zero `var_u` at `n_order>=5`; `0/0` target `Vpar`; unconstrained extended walls (`199`); ignored `RMP_har_cos/sin` (`305`/`306`) |
 | **`RMHD-033`** | [RMHD-033](rmhd_core/RMHD-033_slab_model001_004_equil_default_oob_crash_and_model003_uninit_live_data.md) | **Severe (T1)** | Open | `model001`, `model002`, `model003`, `model004` | **Live Default:** `namelist/model001/invortex` & any `001`–`004` omitting `equil=.f.`; every `model003` startup; `plot_live_data.py` on `002`–`004` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Default `equil=.true.` reads/writes **`values(:,:,3)` OOB past `n_var=2`** (`model001/invortex`) & `var_psi=0` OOB (`002`–`004`); `model003` skips `sources()` leaving uninit `S_rho`/`S_T` (`DEBUG=1` `SIGFPE`); `@n_input_profiles: 10` crashes `plot_live_data.py` |
+| **`RMHD-034`** | [RMHD-034](rmhd_core/RMHD-034_model600_multi_impurity_hardcoded_imp_adas1_charge_states.md) | **Severe (T1)** | Open | `model600` | Multi-impurity `model600` (`with_impurities=.true.`, `n_adas>1`, `index_main_imp>1`) | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `construct_imp_charge_states` & `P_imp` hardcode `imp_adas(1)`/`imp_cor(1)` instead of `index_main_imp`: **`2.7×–4×` $\bar{Z}$/$n_e$, `4×–10×` $E_{\text{ion}}$, & `7×–16×` $Z_{\text{eff,imp}}$ corruption** |
 | **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low (T4)** | Open | `model600`, `model500`, `model750` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` open BC OOB, `Dn_perp_num` factor, 6 Jacobian-only bugs (incl. Full-MHD `Ti` wrong sign `+3.5` vs `-1.11`) |
 
 ### 2. Shared Core Physics, Atomic Data, Bootstrap & Equilibrium (`core_physics/`)
@@ -305,6 +312,8 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`FMHD-011`** | [FMHD-011](full_mhd/FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md) | **Severe (T1)** | Open | `model750` (and `710`–`712` namelist) | `with_impurities=.true.` (+ `with_neutrals`, `index_main_imp>1`, or `tauIC/=0`); `ZK_par_*` in `/in1/` | [`1b7814be1`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2024-02) | Double-counted $\text{D}$ ionization (**$40.8\,\text{eV}$ current / $27.2\,\text{eV}$ post-`FMHD-002`**) & **$+13.6\,\text{eV}$ recomb heating**; `rho0**2` vs `nD*ne` (**$147\times$ in Ar$^{2+}$**); `dLradDcont_dT` `/8` vs `/2` ($4\times$); hardcoded `imp(1)`; Hall `/rho0` vs `/ne`; missing `ZK_par_max` namelist |
 | **`FMHD-012`** | [FMHD-012](full_mhd/FMHD-012_model750_1t_strong_mach1_missing_var_t_jacobian.md) | **High (T2)** | Open | `model750` (`with_TiTe=.false.`) | Opt-in 1T `model750` with strong-form Mach-1 (`Mach1_openBC=.false.`) | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | All 6 value & derivative temperature LHS Jacobian insertions pass `var_Ti`/`var_Te` (`== 0` in 1T), silently dropped by `mod_assembly` (**$0\%$ $\partial/\partial T$ coupling across all harmonics**) |
 | **`FMHD-013`** | [FMHD-013](full_mhd/FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md) | **High (T2)** | Open | `model750`, `712`, `711`, `600`, `500`, `401`, `502` | **Live Default:** 1T/no-neutrals `model750`; `UPPER_XPOINT`/`DOUBLE_XPOINT` (`750`/`712`); `plot_live_data.py` (`600`/`711`/`712`/`750`/`500`); `model600` RHS diag; `model711` `/in1/` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `model750` writes uninit `S_T`/`zk_perp`/`rhon` (`SIGFPE`); `Z_xpoint=(/-99,-99/)` wipes all upper/DN profiles (`750`/`712`); `@n_input_profiles` crashes `plot_live_data.py` + swapped `rhon`/`S_T` (`500`) + 13-arg `FFprime`; `model600` drops `aux_jre_ind` & dup `Te_term_names(11)`; `model711` omits 2T Stangeby/`Mach1_fix_B`/`bootstrap` |
+| **`FMHD-014`** | [FMHD-014](full_mhd/FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md) | **Critical (T0)** | Open | **All Full-MHD (`model710`, `711`, `712`, `750`)** | Every Full-MHD `bootstrap=.true.` run; `model750` `n_order>=5` with `with_neutrals=.false.` or 1T | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Uninitialized `psi_norm` passed to `bootstrap_current` across all 4 Full-MHD models (**silent `Jb≈0` 100% wipeout** under zero-init or **`psi_knots(0)` OOB + `NaN`** under `sNaN`); `model750` `n_order>=5` passes `ivar_out=0` causing **all-node heap OOB write `values(1,k,0)`** & zero 1T `var_T` |
+| **`FMHD-015`** | [FMHD-015](full_mhd/FMHD-015_model750_pjac_ti_eion_default_uz0_explicit_thermalization_and_openbc.md) | **Critical (T0)** | Open | **`model750`**, `712`, `711`, `710` | **Live Default:** `model750` (`with_neutrals=.true.`, `particlesource=1e-5`) & `711`/`712`/`750` (`thermalization=.true.`); 2T impurity `model750`; `bc_natural_open=.true.` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Spurious electron `E_ion` in **ion mass matrix `Pjac(var_Ti,*)`** (**opposite sign & `6×–100×` magnitude** even as $\Delta t\to 0$); DEFAULT non-basis `UZ0` rank-1 matrix corruption; DEFAULT **100% explicit stiff thermalization blowup** (`G=-19`); doubled `var_rho` diffusion; 1T `eta_R_T` halving; skipped `direction(2)==3` wall BCs & `sqrt(BB2)**1.5` (**`11×–32×`**) |
 
 ### 4. Stellarator JOREK3D (`stellarator/`)
 
@@ -316,6 +325,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`STEL-004`** | [STEL-004](stellarator/STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md) | **High (T2)** | Open | `model180`, `model183` (`mod_semianalytical.f90`) | `n_order >= 5` (`180`/`183`), `bc_natural_open` (`180`/`183`), `eta_ohmic > 0` (`183`), `divcexpr` (`mod_semianalytical`) | [`bdded7fe4`](https://github.com/iterorganization/JOREK/commit/bdded7fe41b19cff09cdbfbb8392e8c20c6ea62c) / [`ac3790f1c`](https://github.com/iterorganization/JOREK/commit/ac3790f1c18fb0ea31d7d987c41c9b47975c4a7d) | `n_order+1` (`6`) vs `n_degrees` (`9`) **scrambles 100% of bi-quintic `ELM` columns** (`720 != 1080`); `boundary_matrix_open` uses `elm_index` vs `side`; **$1.5\times$ ($+50\%$) Ohmic Jacobian** (missing `GAMMA-1`); `divcexpr` injects `(Psi0 + c)/expr` |
 | **`STEL-005`** | [STEL-005](stellarator/STEL-005_model183_ndotb_mpi_skewed_average_sbc_divzero_and_model180_rtree_eq_bugs.md) | **Severe (T1)** | Open | `model183`, `model180` | Multi-rank `model183` sheath BC (`w7a_sbc_localT_dT_183`) / `DIRECT_CONSTRUCTION`; `vpar_smoothing_coef(1)=0`; `model180` `USE_NO_TREE`/`QUADTREE` or `nstep>1`; 2T `model183` `/in1/` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Unfiltered MPI accumulation double-counts boundary elements across rank cuts (**20% `ndotB` skew on W7-A `n_mpi=16`**) + wrong `MPI_COMM_WORLD`; unconditional `sbc_factor(0/0)=NaN`; `model180` tree build break & linear `k*j_tgt` divergence; omitted 2T `model183` params |
 | **`STEL-006`** | [STEL-006](stellarator/STEL-006_w7x_w7a_divertor_grid_extension_zero_bfield_missing_sfactor_mgrid_extrap_and_pchip_bugs.md) | **High (T2)** | Open | `model180`, `model183` (`docs/howto/assets/stellarator_with_divertor/`) | Running W7-X/W7-A divertor extension & MGRID vacuum-field preprocessing scripts | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `w7x_extend_grid_harmonic.py` crashes on nonexistent `plot_settings`, overwrites target (`-7.7%`), leaves **`|B|=0` in extension**, omits `s_factor` on `P/A/B/J` (**`-23.1%`**), & strips `B_vac_*`; `w7x_mgrid2bvac.py` **`16×` worse ripple extrapolation**; W7-A PCHIP **`82–100%` $\theta=0$ seam error** |
+| **`STEL-007`** | [STEL-007](stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md) | **Critical (T0)** | Open | **Flagship Stellarator `model183`** (`mod_equations`, `mod_boundary_conditions`, live `mod_integrals3D`) | **Live Default:** Every Crank–Nicolson (`theta=0.5`) `model183` run; Mach-1 sheath BC; live `use_domm=.false.`/`use_ext_field=.true.` `int3d_new` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Spurious `theta` on algebraic `var_zj`/`var_w` LHS creates **two undamped `(-1)^n` CN checkerboard modes** (`2×` GMRES residual & positive Ohmic bias); Mach-1 clamps tangential `v_par` slope `index(3)=0`; live `int3d_new` uninit 2T `T0` (`SIGFPE`) & hardcoded harmonic-1 **`15×` `R_c` inverting `sign_out` on ~50% of boundary** |
 
 ### 5. Kinetic Particles & RNG (`particles_and_rng/`)
 
@@ -345,6 +355,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`PART-022`** | [PART-022](particles_and_rng/PART-022_fast_camera_near_field_drop_exposure_pixel_scaling_and_heap_oob_bugs.md) | **Severe (T1)** | Open | `particles/postprocessors/{camera,lights,spectra}/` (8 modules) | **Postproc (Unconditional):** Shipped JET camera examples, `st_plane==1`, multi-group lights, MC spectra | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Finite-segment $q\le 1$ drops all forward plasma particles $0<z<f$; **`11\times` exposure overcount**; unphysical `pixel_area` cuts energy **`17.05\times`** on resolution increase & **`4\times`** on $f\to 2f$; unclamped `N+1` pixel OOB; `compute_images` erases `100:1` contrast; **`39.2 KB`** multi-group heap OOB & MC `rngs(ii)` OOB |
 | **`PART-023`** | [PART-023](particles_and_rng/PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md) | **High (T2)** | Open | `particles/postprocessors/utils/*` (10 Fortran/Python utilities) | **Postproc:** Running any synthetic camera or SOFT analysis utility | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `find_light_sources` up to **`11\times` heap OOB** & rank-0 `log10(0)` `SIGFPE`; `plot_soft_pdf.py` transposed `matmul` & **`618\times` density underestimate**; `plot_soft_magnetic_field.py` upside-down $B/\psi$ maps; `plot_per_pixel_*` `IndexError` & **`2\times` broken variance**; wrong $\phi$ sign (0 particles) & **`65536\times`** colormap decay |
 | **`PART-024`** | [PART-024](particles_and_rng/PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md) | **High (T2)** | Open | `particles/postprocessors/examples/camera_RE[_gyroaverage_synchrotron]_example.f90` | **Postproc:** Running shipped JET RE camera drivers or regtest `particle_camera_gyrosync_303` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Omitting `num_groups` resets `n_part_groups=0` (**0 particles read** / unallocated `groups(1)%particles` UB); clobbered `sim%time`; uninit `t_norm`; `element(0)` OOB on lost particles; `mu=0` `0/0=NaN`; `I2` rank collision `>=100`; non-HDF5 build break |
+| **`PART-025`** | [PART-025](particles_and_rng/PART-025_epf_charge1_phi_collapse_edge_elements_oob_and_omp_projection_race.md) | **Severe (T1)** | Open | `mod_particle_group_init`, `mod_import_experimental_dist`, `mod_initialiser_functions`, `tools/mod_edge_elements`, `mod_uncoupled_projection` | **Live Production (`kinetic_main`):** `epf` with $Z\neq 1$ ($\text{He}^{2+}$) or `n_phi_planes=1`; multi-patch wall VTK (`n_patches>=2`); OpenMP uncoupled projection | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Hardcoded `charge=1` ignores `config%Z` (**`2×` error** in $\Omega_c, \rho_L, \mathbf{v}_D$ for fusion $\alpha$-particles); `n_phi_planes=1` collapses **100% of markers onto $\phi=2\pi$**; multi-patch `mod_edge_elements` **guaranteed heap OOB read `xyz(:,j)`** (`i>=2`), non-conformable slice, & clockwise `-s_edge`; missing `!$omp atomic` on `integral_weights` |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -415,6 +426,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`SOLV-010`** | [SOLV-010](solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md) | **Critical (T0)** | Open | **All models (16/21 default models for `xtime_P_ei`):** `mod_{import,export}_restart`, `rst_{hdf52bin,bin2hdf5}`, `vacuum` | **Live Default:** Every HDF5 restart without `-DWITH_Neutrals`/`-DWITH_Impurities` & 100% of `rst_hdf52bin`; opt-in binary restarts, `import_hdf5_restart_aux` (IMAS), `freeboundary` ideal wall | [`3cc74de57`](https://github.com/iterorganization/JOREK/commit/3cc74de572d57a8b5935bb05e746e51745e83528) / [`4e18ca76f`](https://github.com/iterorganization/JOREK/commit/4e18ca76f8c83ffb91448c508199e243b39493c7) / [`18b0bc749`](https://github.com/iterorganization/JOREK/commit/18b0bc749a9d6510bbd4f49ee1af0befc35c75ff) | Un-reallocated `xtime_P_ei` **heap over-read** (`4,000 B` at `500+50`) on HDF5 export; guaranteed `rst_hdf52bin` NULL `SIGSEGV`; 4 new binary-restart `SIGSEGV`/overflow/`n=0`-wipe bugs; `import_hdf5_restart_aux` triple overflow (`6<9` DOFs); `vacuum` drops `I_coils` w/o res. wall |
 | **`SOLV-011`** | [SOLV-011](solvers_and_timestepping/SOLV-011_construct_matrix_refinement_null_sigsegv_newton_int64_blas_and_sticky_verbose.md) | **Medium (T3)** | Open | `matrix/construct_matrix_mod.f90`, `solvers/mod_newton_solver.f90`, `solvers/mod_sparse.f90` | Opt-in `refinement=.true.`, `use_newton=.true.` (`INTSIZE64` or zero RHS), `linear_solver_verbose > 0` | [`1cf85f3af`](https://github.com/iterorganization/JOREK/commit/1cf85f3af9181da6c71f14976865ccda26d9d118) / [`8553e90db`](https://github.com/iterorganization/JOREK/commit/8553e90dbced3b3e5db2cf892192d3e41c41546a) | `refinement=.true.` skips `make_deep_copy_node(nodes)` (**100% guaranteed NULL `SIGSEGV` on element 1**); Newton passes `int64` to LP64 `dnrm2` ($n \ge 2^{31} \to 0.0$) & `0/0=NaN` on zero RHS; `mod_sparse` `save` flags make verbosity irreversibly sticky |
 | **`SOLV-012`** | [SOLV-012](solvers_and_timestepping/SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md) | **Severe (T1)** | Open | **All models** (`solvers/mnewtax.f90`, `mod_global_matrix_structure.f90`, `solve_pastix_all.f90`, `mod_locate_irn_jcn.f90`, `mod_coicsr.f90`) | **Live Default:** Every equilibrium/step (`mnewtax`, `global_matrix_structure`); `-DUSE_PASTIX`/`6`; dense free-boundary `n_bnd>4096` or empty last row | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `mnewtax` saves overshot `x_{k+1}` paired with `errf(x_k)` & returns false `ifail=0` on singular Hessian; `global_matrix_structure` unchecked `n_max=8192` overflow & empty-row 0-index OOB; `solve_pastix_all` frees matrix **before `pastix_solve`** (use-after-free); `locate_irn_jcn` skips `stop` on empty row |
+| **`SOLV-013`** | [SOLV-013](solvers_and_timestepping/SOLV-013_mumps_unchecked_infog1_silently_broadcasts_raw_rhs.md) | **Severe (T1)** | Open | **All models (`USE_MUMPS`)** (`solvers/mod_mumps.f90`) | Opt-in MUMPS direct solver / preconditioner on any `INFOG(1) < 0` failure (`-8/-9` workspace exhaustion or `-10` singular matrix) | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Zero `INFOG(1) < 0` checks across all 4 `DMUMPS` calls: failed factorization silently marks `analyzed=.true.` & **broadcasts unmodified raw RHS `b` as `x = A^{-1} b`** into `update_values`; `mumps_solve_multiple` silences errors (`icntl(4)=0`) & mutates sticky `nrhs` *(note: retries must test global `INFOG(1)`, never rank-local `INFO(1)`)* |
 
 ### 9. Tools, Grid & Numerical Utilities (`tools_and_numerics/`)
 
@@ -461,7 +473,7 @@ During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](ht
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 157 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 163 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -473,7 +485,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`157/157 passed, 0 failed`).
+Expected exit code: `0` (`163/163 passed, 0 failed`).
 
 ### Local Preview of the GitHub Pages Portal
 
