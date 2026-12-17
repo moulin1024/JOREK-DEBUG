@@ -3,10 +3,10 @@
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **101** tracked bug records (**94** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**99/99 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **107** tracked bug records (**100** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**105/105 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
-- **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
+- **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md) · [reports/audit_coverage_backlog.md](reports/audit_coverage_backlog.md)
 
 ---
 
@@ -36,11 +36,12 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (99 checks)
-├── reports/                                   # Companion broad audit, publication & refactoring reports
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (105 checks)
+├── reports/                                   # Companion broad audit, publication, refactoring & coverage backlog reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
-│   └── math_refactoring_report.md
+│   ├── math_refactoring_report.md
+│   └── audit_coverage_backlog.md
 ├── rmhd_core/                                 # Core reduced-MHD tokamak PDE RHS, BCs & Jacobians
 │   ├── RMHD-001_thermalization_missing_density.md
 │   ├── RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md
@@ -61,6 +62,11 @@ JOREK-DEBUG/
 │   ├── RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md
 │   ├── RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md
 │   ├── RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md
+│   ├── RMHD-020_model600_viscous_heating_second_law_violation.md
+│   ├── RMHD-021_cylindrical_parallel_viscosity_angular_momentum_and_hyper_metric.md
+│   ├── RMHD-022_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md
+│   ├── RMHD-023_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md
+│   ├── RMHD-024_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md
 │   └── RMHD-TIER3_minor_and_jacobian_issues.md
 ├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity, Poisson/F_prof
 │   ├── CORE-001_adas_radiation_clamped_density_cancellation.md
@@ -73,7 +79,8 @@ JOREK-DEBUG/
 │   ├── CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md
 │   ├── CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md
 │   ├── CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md
-│   └── CORE-011_openadas_coronal_splinear_and_tools_bugs.md
+│   ├── CORE-011_openadas_coronal_splinear_and_tools_bugs.md
+│   └── CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md
 ├── full_mhd/                                  # Full-MHD tokamak models (model710, model711, model712, model750)
 │   ├── FMHD-001_model750_hyperresistivity_antidiffusion_sign.md
 │   ├── FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md
@@ -190,6 +197,11 @@ JOREK-DEBUG/
 | **`RMHD-017`** | [RMHD-017](rmhd_core/RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md) | **Critical (T1)** | Open | `model401` | **Live Default** (2T edge temp floor); opt-in `tauIC/=0`, `RMP_on=.true.`, `wall_file` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Floors `Ti0`/`Te0` against total `T_1=2*Te_1` (**$+36.8\%$ $T$ $\to$ $+119\%$ $\chi_\parallel$, $-37.5\%$ $\eta/\mu/\nu_{ei}$, $+17\%$ $c_s$**); wrong `u=-tauIC*(pi+pe)` init; silent RMP misrouting to `(2,3)` & dropped `wall_file` |
 | **`RMHD-018`** | [RMHD-018](rmhd_core/RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md) | **Critical (T1)** | Open | `model303`, `model401` | Opt-in `bc_natural_open`, `NEO=.true.`, `eta_ohmic>0`, `vpar_smoothing`, `tgnum(6/8)/=0` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Unfiltered open BC writes random-sign `Zbig=1e12` Mach-1 on closed walls (`bnd=2`) + `1e-6` floor ($10\times$ $c_s$); `401` unreset `NEO` `amat(7,2)`; `303` `1/Btheta2**2` NaN & $1000\times$ `amat_27`; uncapped `eta_T_ohm` (**$3.16\times 10^4\times$**); `bn_b` flip; `TG_num6/8` $R\times$ |
 | **`RMHD-019`** | [RMHD-019](rmhd_core/RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md) | **Critical (T1)** | Open | `model305`, `model306` | **Live Default** (compile + open-field-line init); opt-in `normalized_velocity_profile=.false.`, `tgnum(6)/=0` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Writes Mach-1 `Vpar` into `var_jec/jec2` + guaranteed **`Inf*0=NaN`** for `n_tor>=2` + `0/0=NaN` open BC; hard compile failures (undeclared `Omega`, `model306` `aux_nodes` ABI); `Vt0` missing $2\pi R^2/F_0$; `TG_num6` $R\times$ |
+| **`RMHD-020`** | [RMHD-020](rmhd_core/RMHD-020_model600_viscous_heating_second_law_violation.md) | **Critical (T1)** | Open | `model600` (1T & 2T); `model502` (Bug 1) | Any run with `visco_par_heating > 0` or `visco_heating > 0` | [`c274bed719`](https://github.com/iterorganization/JOREK/commit/c274bed71927bb8b8eb02c61e8599f903f3b4921) (2023-07) | **Second-Law violation ($Q<0$ viscous cooling):** parallel strong form $-\mu v_\parallel\nabla_{\text{pol}}^2 v_\parallel$ (**$25.8\%$** jet-flank cooling, peak at zero shear, missing $B_\phi^2 = 6\text{–}28\times$); perp pre-IBP copy-paste gives **$Q(0)=0$**, **$8.3\%$** cooling, & 90° toroidal phase flip (`min=-0.88<0`) |
+| **`RMHD-021`** | [RMHD-021](rmhd_core/RMHD-021_cylindrical_parallel_viscosity_angular_momentum_and_hyper_metric.md) | **High (T1)** | Open | All RMHD (`303`, `305`–`307`, `333`, `401`, `500`–`502`, `600`) | `normalized_velocity_profile=.false.` (`visco_par>0`); any `eta_num>0` or `visco_num>0` | [`9b7fd8a25d`](https://github.com/iterorganization/JOREK/commit/9b7fd8a25d0d0ac7bfa687dabb5b10304e4050e2) / [`a690c33963`](https://github.com/iterorganization/JOREK/commit/a690c339631fd626fefd2a4fcd338e5f3ad518a1) | Cylindrical `visco_par` omits $+\frac{2}{R}\mu_\parallel F_0\omega_R$: creates angular momentum **$+4\mu_\parallel\int\omega\,dV > 0$**, KE-indefinite ($-11\%$ tokamak / anti-diffusive $R_2/R_1>e^\pi$), & $B_\phi^2$ jump vs `.true.`; `eta_num_T` missing `/R` ($6.2\times$ ITER); `visco_num_T` missing `*R` ($238\times$ ITER vs `model600`) |
+| **`RMHD-022`** | [RMHD-022](rmhd_core/RMHD-022_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md) | **Critical (T1)** | Open | `model600`, `model303` *(Full-MHD `psi_axisym` clean)* | **Live Default** in every 3D (`n_tor>1`) run with sources/`keep_current_prof`/`bootstrap`/`NEO`; sharp analytical rotation pedestal | [`cb03c07212`](https://github.com/iterorganization/JOREK/commit/cb03c07212f23076a565581b7bb07ea55cad74bc) / [`8ee2929770`](https://github.com/iterorganization/JOREK/commit/8ee2929770f1b608793bfff03c8ffea2f593e75e) | Evaluates axisymmetric sources & `Jb_0` at $\psi(\phi=0)$ (`eq_g(1,var_psi)`) instead of $\psi_{n=0}$: **breaks $\phi\to\phi+\phi_0$ toroidal symmetry** ($\pm 76\%$ source bias on 5% pedestal mode); `velocity()` unclamped `cosh**4` overflows (`NaN`/`SIGFPE`) at $|x|>178$ |
+| **`RMHD-023`** | [RMHD-023](rmhd_core/RMHD-023_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md) | **Critical (T1)** | Open | `model600`, `model303` | **Live Default** in 2T `model600` open BC & at every `bnd_type==3` wall–target corner; opt-in `no_mach1_bc`, non-contiguous RMPs, `n_order>=5`, `vpar_smoothing`, `include_2nd_derivatives` | [`9f59147b99`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) / [`51b0d6b113`](https://github.com/iterorganization/JOREK/commit/51b0d6b11370756d0bf3d46013ad690867946b38) | 2T `model600` open BC floors `Ti/Te` vs total `T_1` (**$+17\text{–}41\%$ target $c_s$**); corner `bnd_type==3` triple penalty enforces **$1/3$ Mach-1**; `no_mach1_bc` silently ignored; non-contiguous RMPs leave intermediate $\psi_n$ unconstrained; bi-quintic open-BC truncation, `bn_b` flip, `0/0=NaN`, & 1T `kTi=0` OOB |
+| **`RMHD-024`** | [RMHD-024](rmhd_core/RMHD-024_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md) | **High (T1)** | Open | `model600`, `model303` | `tauIC/=0`, `n_order>=5`, `normalized_velocity_profile=.false.`, `with_impurities+tauIC`, `use_ncs`, `NEO`, 1T `Wdia`, `tgnum_Ti/Te/T`, `get_terms` | [`9f59147b99`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) / [`a690c33963`](https://github.com/iterorganization/JOREK/commit/a690c339631fd626fefd2a4fcd338e5f3ad518a1) | 2T diamag init `-tauIC*(pi+pe)` (**$-25\%$** at $T_i=2T_e$) & skipped `n_order>=5` `var_u`; $O(R^3,R^2)$ gyro-viscous residual; Hall divides by `r0` vs $n_e$ (**$2\times$**); `use_ncs` drops $v_\perp^2$ heating; `model600` `NEO:2465` **$3.02\times$ / sign flip**, 1T `W_dia` $2\times$, 28 TG `BigR**2` Jacobians, & `get_terms` FFT corruption |
 | **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low–Med (T3)** | Open | `model600`, `model500`, `model750` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` open BC OOB, `Dn_perp_num` factor, 6 Jacobian-only bugs (incl. Full-MHD `Ti` wrong sign `+3.5` vs `-1.11`) |
 
 ### 2. Shared Core Physics, Atomic Data, Bootstrap & Equilibrium (`core_physics/`)
@@ -207,6 +219,7 @@ JOREK-DEBUG/
 | **`CORE-009`** | [CORE-009](core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md) | **Critical (T1)** | Open | All models (`equil_info`); Full-MHD (`710–750`) | **Live Default** on multi-rank VDE restarts & X-point loss; Full-MHD `bench_without_plot` / binary restart | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | `ES%LCFS_is_lost` **MPI rank split** (rank 0 SOL `1.01` vs worker physical $\psi_N$) + guaranteed **`-Inf`/`SIGFPE`** in `LCFS_shape_parameters`; Full-MHD `psi_axis_init=0` divide-by-zero; `find_xpoint` OOB segfault & false `ifail=0` |
 | **`CORE-010`** | [CORE-010](core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md) | **Critical (T1)** | Open | All models (`jorek2_main`, `equilibrium`, `kinetic_main`, `profiles`) | **Live Default:** 100% of multi-rank fresh fixed-boundary runs & 2T equilibria; opt-in `REDO_LU`, `regrid_from_rz`, Full-MHD `psi_offset_freeb`, `kinetic_main+DIRECT_CONSTRUCTION` | [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e) | Unguarded multi-rank `export_restart('jorek_equil_rz')` race with empty workers; `REDO_LU` **MPI deadlock**; 2T uninit/stale `Z` (`SIGFPE` in Full-MHD) & omitted Full-MHD `psi_offset_freeb`; `kinetic_main` segfault & $n_{\text{tor}}\times$ `pc%row_index` overflow; `constructProf` len=`1` |
 | **`CORE-011`** | [CORE-011](core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md) | **High (T1)** | Open | Impurity/coronal/ADAS (`mod_openadas`, `mod_coronal`, `mod_interp_splinear`, `pellet_module`), `radiation_function_diagno`, latent tools | **Live Default (ADAS/SPI):** Missing `PRC`/`CCD` (`DEBUG=1`), $n_e > 10^{21}\,\text{m}^{-3}$ in `L2D2interp_grad`, Ar/Ne SPI `z_out`-only calls; latent `mod_coordinate_transforms`, `tools/mod_radiation`, `besselk_cpp` | [`e9a61209c`](https://github.com/iterorganization/JOREK/commit/e9a61209ccb5ddd7795419c48574515d3a4dd3ee) / [`d7527c89a`](https://github.com/iterorganization/JOREK/commit/d7527c89aec3bec00ae153edf83b97d266085e8f) / [`23ea9d5c1`](https://github.com/iterorganization/JOREK/commit/23ea9d5c1179de2e583f40476ddc560ec682bcee) | Unallocated `ubound(a%GRC,3)` abort; unclamped transverse extrapolation flips ADAS derivatives & `SL2Dinterp` upper-knot bug; `present(p_Ne_out)` uninit `z_Ne_out` & bypassed `Z_flag` clamping ($Z_{\text{eff}} < 0 / > Z$); `radiation_function_diagno` real subscript & $10^{10}\,\text{m}^{-3}$; latent `v_y` sign flip & `log` vs `log10` |
+| **`CORE-012`** | [CORE-012](core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md) | **Critical (T1)** | Open | `model600`, `model750`, `model303` (`mod_plasma_functions.f90`, `preset_parameters.f90`) | **Live Default:** Any negative $T$ undershoot (`T_raw < T_min = 1e-20`) with $T$-dependent transport; `coulomb_log_ei` clamp & `eta_coul_log_dep` | [`add02c7395`](https://github.com/iterorganization/JOREK/commit/add02c73951c60f19e183fbaabd5c2462814b142) / [`0502d8de79`](https://github.com/iterorganization/JOREK/commit/0502d8de799ee3b349fefc9ce61b5d475cf84b0e) (2024-10) | `T_raw < T_min` overrides `corr_neg_temp`: **$\eta,\mu$ jump $4.28\times 10^{17}\times$ ($\to 10^{24}$)**, **$\eta_{\text{num}},\mu_{\text{num}}$ jump $1.83\times 10^{35}\times$ ($\to 10^{48}$)**, $\kappa_\parallel$ collapses $4.1\times 10^{-30}\times$; `coulomb_log_ei` uninit `dne_cm3_dT` & `-5000` clamped `dlnA_dr0`; `eta_coul_log_dep` scales constant/clamped $\eta$ |
 
 ### 3. Full-MHD Tokamak Models (`full_mhd/`)
 
@@ -323,25 +336,26 @@ JOREK-DEBUG/
 
 ## Core Reduced-MHD Verification Ledger (Audited & Confirmed Clean)
 
-During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90)), `model303`, and `model500`, the following foundational reduced-MHD PDE operators were independently derived from first principles and **verified mathematically sound** (no RHS physics bugs found):
+During the deep audit and Round 8 re-audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90)), `model303`, and `model500`, the following **foundational poloidal reduced-MHD operators & discretization kernels** were independently derived from first principles and **verified mathematically exact** (while newly uncovered defects in viscous heating, cylindrical parallel/hyper viscosity, 3D `eq_g(1,var_psi)` sources, `T_raw < T_min` transport, 2T open/corner BCs, and finite-$R$ gyro-viscous terms are tracked in `CORE-012` and `RMHD-020`–`RMHD-024`):
 
-1. **Induction equation (`var_psi`):** Ohm's law, $E\times B$ advection $[\psi, u] + \frac{F_0}{R}\partial_\phi u$, resistive diffusion $-\eta(j - j_0)$, hyper-resistivity $\eta_{\text{num}}\nabla^2 j$, Hall / electron diamagnetic $\nabla_\parallel p_e$, bootstrap current, and Taylor–Galerkin stabilization.
+1. **Induction equation (`var_psi`):** Ohm's law, $E\times B$ advection $[\psi, u] + \frac{F_0}{R}\partial_\phi u$, resistive diffusion $-\eta(j - j_0)$, and pure-D Hall $\nabla_\parallel p_e$ weak form *(caveats: `eta_num_T` missing `/BigR` in `RMHD-021`, `T_raw < T_min` explosion in `CORE-012`, Hall `r0_corr` vs $n_e$ with impurities in `RMHD-024`, bootstrap `Jb` in `CORE-002`, and `eq_g(1,var_psi)` in `RMHD-022`)*.
 2. **Toroidal current definition (`var_j`):** Weak form of $j = \Delta^* \psi = R^2\nabla\cdot(R^{-2}\nabla\psi)$ including exact cylindrical $R$-weight cancellation.
-3. **Vorticity definition (`var_w`):** Weak form of $w = \nabla_{\text{pol}}^2 u$ (note `W_dia` viscosity mismatch is tracked separately in `RMHD-011`).
+3. **Vorticity definition (`var_w`):** Weak form of $w = \nabla_{\text{pol}}^2 u$ *(note `W_dia` viscosity mismatch is tracked in `RMHD-011` and 1T Jacobian $2\times$ in `RMHD-024`)*.
 4. **Core ideal-MHD perpendicular momentum (`var_u`):**
-   - Lorentz force $\mathbf{e}_\phi\cdot\nabla\times(R^2 \mathbf{j}\times\mathbf{B})$ (`[psi, j]`, `F0*j_p`, and `R`-metric signs).
+   - Lorentz force $\mathbf{e}_\phi\cdot\nabla\times(R^2 \mathbf{j}\times\mathbf{B})$ (`[psi, j]`, `F0*j_p`, and $R$-metric signs).
    - Ballooning / curvature pressure drive $\mathbf{e}_\phi\cdot\nabla\times(-R^2\nabla p) = +R^2[p, \cdot]$ (`+BigR**2*(v_s*p0_t - v_t*p0_s)`).
-   - Gyro-viscous / diamagnetic cancellation terms (`tauIC`) and inertial polarization advection $\partial_t(\nabla\cdot(\rho R^2 \nabla u)) + \dots$ (for pure MHD without fluid neutrals; neutral drag is tracked in `RMHD-002`).
-5. **Core parallel pressure gradient & advection (`var_vpar`):** $-\mathbf{B}\cdot\nabla p$ (`-F0/R*P0_p - [P0, psi]`) and $\rho(\mathbf{v}\cdot\nabla)(v_\parallel\mathbf{B})\cdot\mathbf{B}$ spatial terms (inertia mass-matrix bug tracked in `RMHD-004`).
-6. **Mass continuity (`var_rho`, `var_rhoimp`, `var_rhon`):** $E\times B$ advection, parallel compression $-\nabla\cdot(\rho v_\parallel\mathbf{B})$, isotropic/parallel diffusion, and neutral ionization/recombination sources/sinks (toroidal SC impurity term tracked in `RMHD-013`).
-7. **Core thermal advection, compression, & Braginskii conduction (`var_Ti`, `var_Te`, `var_T`):** $\mathbf{v}_{E\times B}\cdot\nabla p$, $\gamma p\nabla\cdot\mathbf{v}$, Ohmic heating $\eta j^2$, viscous heating, and anisotropic parallel heat conduction $\kappa_\parallel \hat{\mathbf{b}}\hat{\mathbf{b}}:\nabla\nabla T$ (except the specific bugs tracked in `RMHD-001`, `RMHD-005`, `RMHD-007`, `RMHD-009`).
-8. **Kinetic-to-fluid impurity radiation feedback (`mod_particle_evolution.f90`):** Verified that `E_Te_idx_kin` / `E_idx_kin` MHD electron cooling does **not** suffer the double-timestep division (which affects diagnostic slot 7 `imp_P_rad` only; see `PART-005`).
+   - Pure $E\times B$ inertial polarization advection, conservative continuity block (`fact_conservative_u`), curl-curl perpendicular viscosity (`model600:L1573-1575` + `ELM_pnn`), and leading $O(R^4)$ gyro-viscous cancellation *(caveats: neutral drag in `RMHD-002`, `visco_num_T` missing `*BigR` in `RMHD-021`, $O(R^3,R^2)$ gyro-viscous residual & `NEO:2465` Jacobian in `RMHD-024`, and omitted $\mathbf{v}_\parallel\cdot\nabla\mathbf{v}_E$ ordering approximation)*.
+5. **Core parallel pressure gradient & self-advection (`var_vpar`):** $-\mathbf{B}\cdot\nabla p$ (`-F0/R*P0_p - [P0, psi]`) and pure parallel self-advection $\rho\mathbf{B}\cdot((v_\parallel\mathbf{B})\cdot\nabla(v_\parallel\mathbf{B}))$ *(caveats: mass-matrix $B_{\text{pol}}^2$ in `RMHD-004`, cylindrical `visco_par` angular momentum creation in `RMHD-021`, inward pinch in `RMHD-010`, and omitted $\mathbf{v}_{E\times B}\cdot\nabla v_\parallel$ ordering approximation)*.
+6. **Mass continuity (`var_rho`, `var_rhoimp`, `var_rhon`):** $E\times B$ advection/compression, parallel compression $-\nabla\cdot(\rho v_\parallel\mathbf{B})$, isotropic/parallel diffusion, diamagnetic compression, and ionization/recombination sources/sinks *(toroidal SC impurity term in `RMHD-013`, 3D `eq_g(1,var_psi)` sources in `RMHD-022`)*.
+7. **Core thermal advection, compression, Ohmic heating, & Braginskii conduction (`var_Ti`, `var_Te`, `var_T`):** $\mathbf{v}\cdot\nabla p + \gamma p\nabla\cdot\mathbf{v}$ work cancellation, `model600` Ohmic heating $\eta j_\phi^2$, and anisotropic parallel heat conduction $\kappa_\parallel \hat{\mathbf{b}}\hat{\mathbf{b}}:\nabla\nabla T$ *(caveats: Second-Law violation in parallel & perpendicular viscous heating in `RMHD-020`, `T_raw < T_min` in `CORE-012`, `RMHD-001`, `RMHD-005`, `RMHD-007`, `RMHD-009`, and 28 `BigR**2` TG energy Jacobians in `RMHD-024`)*.
+8. **Discretization kernels (`model600` & `model303`):** Curvilinear 2nd-derivative chain rules (`xjac_x/y`, `*_xx/yy/xy`), variable-$\Delta t$ BDF2/Gears time-stepping formula (`L285`, `L442-444`), and FFT vs. non-FFT toroidal assembly (`ELM_p/n/k/kn/pnn`, `RHS_p/k`) verified exact to machine precision *(note `get_terms` FFT bug in `RMHD-024`, Gears restart/step-1 in `SOLV-001`, and `my_fft` in `NUM-005`)*.
+9. **Kinetic-to-fluid impurity radiation feedback (`mod_particle_evolution.f90`):** Verified that `E_Te_idx_kin` / `E_idx_kin` MHD electron cooling does **not** suffer the double-timestep division (which affects diagnostic slot 7 `imp_P_rad` only; see `PART-005`).
 
 ---
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 99 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 105 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -353,7 +367,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`99/99 passed, 0 failed`).
+Expected exit code: `0` (`105/105 passed, 0 failed`).
 
 ### Local Preview of the GitHub Pages Portal
 

@@ -74,7 +74,10 @@
     "communication/mod_import_gvec.f90",
     "communication/export_helena.f90",
     "diagnostics/hdf5_io_module.f90",
-    "particles/mod_io_actions.f90"
+    "particles/mod_io_actions.f90",
+    "models/preset_parameters.f90",
+    "models/model600/initial_conditions.f90",
+    "models/model303/mod_boundary_conditions.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -248,6 +251,51 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-020": {
+      "doc": "rmhd_core/RMHD-020_model600_viscous_heating_second_law_violation.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-021": {
+      "doc": "rmhd_core/RMHD-021_cylindrical_parallel_viscosity_angular_momentum_and_hyper_metric.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-022": {
+      "doc": "rmhd_core/RMHD-022_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-023": {
+      "doc": "rmhd_core/RMHD-023_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-024": {
+      "doc": "rmhd_core/RMHD-024_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -351,6 +399,15 @@
       "doc": "core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md",
       "status": "open",
       "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-012": {
+      "doc": "core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md",
+      "status": "open",
+      "severity": "critical",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,

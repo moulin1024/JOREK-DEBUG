@@ -2802,6 +2802,290 @@ def verify_part_014():
     return f"plist={create_plist_bug}; t=2s->'{fname_bug}'; 4D OOB idx={max_read_idx}>10; floor/mod jump eff_idx={eff_idx:.3f} vs 4.000"
 
 
+# ---------------------------------------------------------------------------
+# Round 8: Core Tokamak Reduced-MHD Engine Deep Re-Audit (CORE-012, RMHD-020..024)
+# ---------------------------------------------------------------------------
+
+def verify_core_012():
+    """CORE-012: T_raw < T_min bypasses corr_neg_temp (1e24-1e48x transport explosion) & coulomb_log_ei clamp."""
+    T0 = 1.0e-4
+    T1 = 1.0e-8
+    T_min = 1.0e-20  # preset_parameters.f90:292 default
+
+    def corr_neg_temp(T):
+        if T >= T1:
+            return T
+        return T1 * (0.5 + 0.5 * math.exp((T - T1) / (0.5 * T1)))
+
+    T_above = 1.0e-19
+    T_below = 0.0  # any T_raw < T_min = 1e-20 (e.g. slight negative undershoot)
+    Tc_above = corr_neg_temp(T_above)
+    Tc_below = corr_neg_temp(T_below)
+    assert abs(Tc_below / T1 - (0.5 + 0.5 * math.exp(-2.0))) < 1e-12
+
+    # Smooth T_corr values vs buggy T_raw < T_min overwrite
+    eta_smooth = (Tc_above / T0) ** (-1.5)
+    eta_bug = (T_min / T0) ** (-1.5)
+    eta_jump = eta_bug / eta_smooth
+    assert abs(eta_bug - 1.0e24) / 1.0e24 < 1e-12
+    assert eta_jump > 4.2e17
+
+    hres_smooth = (Tc_above / T0) ** (-3.0)
+    hres_bug = (T_min / T0) ** (-3.0)
+    hres_jump = hres_bug / hres_smooth
+    assert abs(hres_bug - 1.0e48) / 1.0e48 < 1e-12
+    assert hres_jump > 1.8e35
+
+    zk_smooth = (Tc_above / T0) ** 2.5
+    zk_bug = (T_min / T0) ** 2.5
+    zk_drop = zk_bug / zk_smooth
+    assert abs(zk_bug - 1.0e-40) / 1.0e-40 < 1e-12
+    assert zk_drop < 5.0e-30
+
+    # Bug 2: coulomb_log_ei ne_cm3 clamp leaves nonzero dlnA_dr0
+    central_density = 1.0
+    ne_cm3_clamped = 1.0e10
+    dne_cm3_dr0 = 1.0e14 * central_density  # 1e20 * 1e-6
+    dlnA_dr0_bug = -0.5 / ne_cm3_clamped * dne_cm3_dr0
+    assert abs(dlnA_dr0_bug - (-5000.0)) < 1e-9
+
+    return (
+        f"T_raw<1e-20 overrides T_corr={Tc_below:.2e}: eta/visco x{eta_jump:.2e} (->1e24), "
+        f"hyper x{hres_jump:.2e} (->1e48), ZKpar x{zk_drop:.2e}; clamped dlnA_dr0={dlnA_dr0_bug:.0f} vs 0"
+    )
+
+
+def verify_rmhd_020():
+    """RMHD-020: model600 parallel & perpendicular viscous heating violate 2nd Law pointwise + 90-deg phase flip."""
+    # Bug 1: Parallel viscous heating Q_code = -v * v'' vs Q_true = (v')^2 on Gaussian jet v = exp(-x^2/2)
+    par_cool_exact = 2.0 / (math.sqrt(math.pi) * math.e) - math.erfc(1.0)
+    # Smooth midpoint quadrature on [0, L] (total) and [1, L] / [sqrt(3), L] (negative tails, no kink)
+    N = 4000
+    L = 10.0
+    dx = L / N
+    xs = [(i + 0.5) * dx for i in range(N)]
+    qpar_true = 2.0 * sum((x * x) * math.exp(-x * x) * dx for x in xs)
+    qpar_code_net = 2.0 * sum((1.0 - x * x) * math.exp(-x * x) * dx for x in xs)
+    dx_p = (L - 1.0) / N
+    qpar_code_neg = 2.0 * sum(
+        ((1.0 + (i + 0.5) * dx_p) ** 2 - 1.0) * math.exp(-((1.0 + (i + 0.5) * dx_p) ** 2)) * dx_p
+        for i in range(N)
+    )
+    assert abs(qpar_code_net - qpar_true) < 1e-10
+    assert abs(qpar_code_neg / qpar_true - par_cool_exact) < 1e-6
+    assert abs(par_cool_exact - 0.25780829) < 1e-6
+    # Missing F0^2/R^2 = Bphi^2 under normalized_velocity_profile = .false.
+    bphi2_iter = 5.3 ** 2  # 28.09x
+
+    # Bug 2: Perpendicular viscous heating Q_code = -u' * w' vs Q_true = w^2 on u = exp(-x^2/2)
+    perp_cool_exact = 2.0 * math.sqrt(3.0) / (math.sqrt(math.pi) * (math.e ** 3)) - math.erfc(math.sqrt(3.0))
+    qperp_true = 2.0 * sum(((x * x - 1.0) ** 2) * math.exp(-x * x) * dx for x in xs)
+    qperp_code_net = 2.0 * sum((x * x * (3.0 - x * x)) * math.exp(-x * x) * dx for x in xs)
+    s3 = math.sqrt(3.0)
+    dx_q = (L - s3) / N
+    qperp_code_neg = 2.0 * sum(
+        ((s3 + (i + 0.5) * dx_q) ** 2)
+        * (((s3 + (i + 0.5) * dx_q) ** 2) - 3.0)
+        * math.exp(-((s3 + (i + 0.5) * dx_q) ** 2))
+        * dx_q
+        for i in range(N)
+    )
+    assert abs(qperp_code_net - qperp_true) < 1e-10
+    assert abs(qperp_code_neg / qperp_true - perp_cool_exact) < 1e-6
+    assert abs(perp_cool_exact - 0.08299847) < 1e-6
+    # Multi-mode toroidal cooling: u_x = cos(phi) + 0.5*cos(3*phi) => -u_x*u_xpp < 0
+    min_tor_code = min(
+        -(math.cos(p) + 0.5 * math.cos(3.0 * p)) * (-math.cos(p) - 4.5 * math.cos(3.0 * p))
+        for p in [2.0 * math.pi * k / 360.0 for k in range(360)]
+    )
+    assert min_tor_code < -0.85
+
+    return (
+        f"par cooling={par_cool_exact*100:.2f}% (Bphi^2={bphi2_iter:.1f}x missing); "
+        f"perp cooling={perp_cool_exact*100:.2f}% (Q(0)=0 at peak w); tor multi-mode min={min_tor_code:.2f}<0"
+    )
+
+
+def verify_rmhd_021():
+    """RMHD-021: Cylindrical parallel viscosity creates L_z (+4*mu*int(omega)) & is KE-indefinite; hyper-transport R metric."""
+    # Exact quadrature on annular strip R in [R1, R2], omega(R) = ((R-R1)(R2-R))^3 (compactly supported)
+    def eval_cyl_visco(R1, R2, N=2000):
+        h = (R2 - R1) / N
+        dLz_code = 0.0
+        dLz_exact = 0.0
+        int_omega = 0.0
+        dE_code = 0.0
+        dE_exact = 0.0
+        for i in range(N):
+            R = R1 + (i + 0.5) * h
+            t = (R - R1) / (R2 - R1)
+            s = 1.0 / (R2 - R1)
+            om = (t * (1.0 - t)) ** 3
+            om_R = 3.0 * ((t * (1.0 - t)) ** 2) * (1.0 - 2.0 * t) * s
+            # Code weak form: -int (v_R * om_R) R dR  (F0=1, mu=1)
+            # Test L_z: v = R^2 => v_R = 2 R
+            dLz_code += -(2.0 * R * om_R) * R * h
+            # Exact weak form: -int R^2 d_R(v/R^2) * om_R * R dR; for v=R^2, d_R(1)=0!
+            dLz_exact += 0.0
+            int_omega += om * R * h
+            # Test KE: v = R^2 * om => v_R = 2 R om + R^2 om_R
+            dE_code += -((2.0 * R * om + R * R * om_R) * om_R) * R * h
+            dE_exact += -(R * R * om_R * om_R) * R * h
+        return dLz_code, dLz_exact, int_omega, dE_code, dE_exact
+
+    dLz_c, dLz_e, int_om, dE_c, dE_e = eval_cyl_visco(1.5, 4.5)  # R2/R1 = 3 (tokamak)
+    assert abs(dLz_c - 4.0 * int_om) / (4.0 * int_om) < 1e-6
+    assert dLz_e == 0.0
+    under_diss_pct = (1.0 - dE_c / dE_e) * 100.0
+    assert 8.0 < under_diss_pct < 20.0
+
+    # Hardy anti-diffusion threshold R2/R1 > exp(pi) ~ 23.14 for omega = sin(pi*ln(R/R1)/ln(R2/R1)) / R
+    # Direct Rayleigh quotient check on R in [1, 30]
+    R1, R2 = 1.0, 30.0
+    L = math.log(R2 / R1)
+    N = 4000
+    h = (R2 - R1) / N
+    dE_hardy = 0.0
+    for i in range(N):
+        R = R1 + (i + 0.5) * h
+        u = math.pi * math.log(R / R1) / L
+        om = math.sin(u) / R
+        om_R = (math.pi / L * math.cos(u) - math.sin(u)) / (R * R)
+        dE_hardy += -(R * R * om_R * om_R - 2.0 * om * om) * R * h
+    assert dE_hardy > 0.0  # strictly anti-diffusive!
+
+    # Hyper-resistivity missing /R (ITER R=6.2) & hyper-viscosity missing R^3 vs model600 new visco
+    R_iter = 6.2
+    assert abs(R_iter ** 3 - 238.328) < 1e-3
+
+    return (
+        f"dLz_code=+4.000*int(omega) (exact 0); tokamak KE under-diss={under_diss_pct:.1f}%; "
+        f"R2/R1=30 dE={dE_hardy:+.3e}>0 (anti-diffusive); ITER eta_num {R_iter:.1f}x, visco_num {R_iter**3:.1f}x"
+    )
+
+
+def verify_rmhd_022():
+    """RMHD-022: 3D sources evaluated at psi(phi=0) breaking toroidal symmetry + velocity() cosh^4 overflow."""
+    # Bug 1: S(psi) = 0.5*(1 - tanh((psi - psi_b)/sig)) with psi(phi) = psi0 + dpsi*cos(n*phi - alpha)
+    psi0, psi_b, sig, dpsi = 0.95, 0.95, 0.05, 0.05
+    def src(psi):
+        return 0.5 * (1.0 - math.tanh((psi - psi_b) / sig))
+
+    n_plane = 32
+    # True toroidal average is invariant under phase rotation alpha
+    avg_true_0 = sum(src(psi0 + dpsi * math.cos(2 * math.pi * k / n_plane - 0.0)) for k in range(n_plane)) / n_plane
+    avg_true_pi2 = sum(src(psi0 + dpsi * math.cos(2 * math.pi * k / n_plane - math.pi / 2)) for k in range(n_plane)) / n_plane
+    assert abs(avg_true_0 - avg_true_pi2) < 1e-12
+
+    # Code evaluates at phi=0 (mp=1) and applies to all planes
+    code_alpha0 = src(psi0 + dpsi * math.cos(0.0))        # tanh(1) shift
+    code_alphapi2 = src(psi0 + dpsi * math.cos(-math.pi / 2))
+    code_alphapi = src(psi0 + dpsi * math.cos(-math.pi))
+    rel_bias_0 = (code_alpha0 - avg_true_0) / avg_true_0
+    rel_bias_pi = (code_alphapi - avg_true_0) / avg_true_0
+    assert abs(rel_bias_0 - (-0.761594)) < 1e-4
+    assert abs(rel_bias_pi - (+0.761594)) < 1e-4
+
+    # Bug 2: velocity() cosh^4 overflow threshold |x| > 178.15
+    x_ped = (0.0 - 0.95) / 0.005  # -190.0
+    overflowed = False
+    try:
+        _ = math.cosh(x_ped) ** 4
+    except OverflowError:
+        overflowed = True
+    assert overflowed
+
+    return (
+        f"3D phi=0 source bias: alpha=0 {rel_bias_0*100:+.1f}%, alpha=pi/2 0.0%, alpha=pi {rel_bias_pi*100:+.1f}% "
+        f"(true avg invariant); velocity() |x|={abs(x_ped):.0f}>178.15 overflows cosh^4"
+    )
+
+
+def verify_rmhd_023():
+    """RMHD-023: model600 2T open-BC cs inflation, corner 1/3 Mach-1, ignored no_mach1_bc, & RMP gap."""
+    # Bug 1: 2T open-BC corr_neg_temp1(Ti0) without *2/2
+    T1 = 1.0e-8
+    Ti_edge = 0.5 * T1
+    Te_edge = 0.5 * T1
+    T_corr_bug = T1 * (0.5 + 0.5 * math.exp((Ti_edge - T1) / (0.5 * T1)))
+    t_ratio = T_corr_bug / Ti_edge
+    cs_ratio_edge = math.sqrt(t_ratio)
+    cs_ratio_zero = math.sqrt(2.0)  # as Ti,Te -> 0: 0.5*T1 vs 0.25*T1
+    assert abs(t_ratio - (1.0 + math.exp(-1.0))) < 1e-12
+    assert abs(cs_ratio_edge - 1.16956) < 1e-4
+
+    # Bug 2: bnd_type == 3 corner triple penalty (2x Dirichlet + 1x Mach-1)
+    zbig = 1.0e12
+    v_mach1, v0 = 1.5, 0.3
+    # Row: (zbig + zbig + zbig)*dv = zbig*(v_mach1 - v0)
+    dv_corner = (zbig * (v_mach1 - v0)) / (3.0 * zbig)
+    dv_exact = v_mach1 - v0
+    assert abs(dv_corner / dv_exact - 1.0 / 3.0) < 1e-12
+
+    # Bug 4: Non-contiguous RMP harmonics n=1 (in=2,3) and n=3 (in=6,7) leaves n=2 (in=4,5) unconstrained
+    rmp_cos = [2, 6]
+    rmp_sin = [3, 7]
+    unconstrained = []
+    for harmonic_in in range(1, 8):
+        in_rmp = (harmonic_in in rmp_cos) or (harmonic_in in rmp_sin)
+        apply_psi_bc = (harmonic_in == 1) or (harmonic_in < rmp_cos[0]) or (harmonic_in > rmp_sin[-1])
+        if not in_rmp and not apply_psi_bc:
+            unconstrained.append(harmonic_in)
+    assert unconstrained == [4, 5]
+
+    return (
+        f"2T open-BC T_corr x{t_ratio:.4f} -> cs +{(cs_ratio_edge-1)*100:.1f}% (max +{(cs_ratio_zero-1)*100:.1f}%); "
+        f"corner dv/dv_exact=1/3; RMP gap leaves in={unconstrained} unconstrained"
+    )
+
+
+def verify_rmhd_024():
+    """RMHD-024: 2T diamag init, O(R^3,R^2) gyro-viscous residual, Hall r0 vs ne, & model600 NEO/TG/Wdia Jacobians."""
+    # Bug 1: 2T diamagnetic init u = -tauIC*(pi+pe) vs -2*tauIC*pi (at Ti = 2*Te => pi = 2*pe)
+    tauIC = 0.05
+    pi, pe = 2.0, 1.0
+    u_bug = -tauIC * (pi + pe)
+    u_exact = -2.0 * tauIC * pi
+    init_err_pct = (u_bug - u_exact) / u_exact * 100.0
+    assert abs(init_err_pct - (-25.0)) < 1e-12
+
+    # Bug 2: Exact O(R^3, R^2) gyro-viscous cancellation residual at stationary v_i = v_E + v_*i = 0 (u = -2*tauIC*p_i)
+    # Test on p_i(R,Z) = R^2 * Z + 0.3 * R * Z^2 at (R=3.0, Z=0.5), rho=1
+    R, Z = 3.0, 0.5
+    tt = 2.0 * tauIC
+    pR, pZ = 2.0 * R * Z + 0.3 * Z * Z, R * R + 0.6 * R * Z
+    pRR, pZZ, pRZ = 2.0 * Z, 0.6 * R, 2.0 * R + 0.6 * Z
+    uR, uZ = -tt * pR, -tt * pZ
+    uRR, uZZ, uRZ = -tt * pRR, -tt * pZZ, -tt * pRZ
+    # Residual S_exact - S_coded = -3*tt*R^3*(pR*uRZ - pZ*uRR) + tt*R^2*pZ*uR
+    res_gv = -3.0 * tt * (R ** 3) * (pR * uRZ - pZ * uRR) + tt * (R ** 2) * pZ * uR
+    res_gv_eq = 3.0 * (tt ** 2) * (R ** 3) * (pR * pRZ - pZ * pRR) - (tt ** 2) * (R ** 2) * pZ * pR
+    assert abs(res_gv - res_gv_eq) < 1e-14
+    assert abs(res_gv) > 1e-2
+
+    # Bug 3: Hall term divides Pe0 by r0 instead of ne = r0 + alpha_e*rimp0
+    r0, rimp0, alpha_e = 1.0, 0.1, 10.0  # ne = 2.0
+    hall_ratio = (r0 + alpha_e * rimp0) / r0
+    assert abs(hall_ratio - 2.0) < 1e-12
+
+    # Bug 4: model600:L2465 NEO amat(var_u, var_psi) -Btheta2_psi sign error
+    # RHS Vpar term F = -r0*vpar0 * Btheta2 / (Btheta2 + eps)^2 => amat = -dF/dBtheta2
+    Btheta2, eps = 0.25, 1.0e-3
+    d_exact = +1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3  # (eps - Btheta2)/(Btheta2+eps)^3
+    d_code = -1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3   # (-3*Btheta2 - eps)/(Btheta2+eps)^3
+    neo_ratio = d_code / d_exact
+    assert abs(neo_ratio - 3.016) < 0.01
+    # Near axis/X-point (Btheta2 < eps): opposite sign!
+    Btheta2_small = 1.0e-4
+    assert (+1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) > 0.0
+    assert (-1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) < 0.0
+
+    return (
+        f"2T init u err={init_err_pct:.0f}% (Ti=2Te); GV eq residual={res_gv:+.4f}!=0; "
+        f"Hall imp ratio={hall_ratio:.1f}x; NEO L2465 ratio={neo_ratio:.2f}x; 28 TG Jac BigR^2 vs BigR^3"
+    )
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -2822,6 +3106,11 @@ TESTS = [
     ("RMHD-017", verify_rmhd_017),
     ("RMHD-018", verify_rmhd_018),
     ("RMHD-019", verify_rmhd_019),
+    ("RMHD-020", verify_rmhd_020),
+    ("RMHD-021", verify_rmhd_021),
+    ("RMHD-022", verify_rmhd_022),
+    ("RMHD-023", verify_rmhd_023),
+    ("RMHD-024", verify_rmhd_024),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -2833,6 +3122,7 @@ TESTS = [
     ("CORE-009", verify_core_009),
     ("CORE-010", verify_core_010),
     ("CORE-011", verify_core_011),
+    ("CORE-012", verify_core_012),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
