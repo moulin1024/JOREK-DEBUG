@@ -2,6 +2,21 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.3.0] - 2026-12-17 — Fixed Bug Archive (`fixed/`) & All Branched Fixes
+
+- **Fixed & Archived (`fixed/`):**
+  - ~~`NUM-001`~~ ([fixed/NUM-001_runge_kutta_adaptive_integrator.md](fixed/NUM-001_runge_kutta_adaptive_integrator.md)): Four bugs in adaptive Cash-Karp RK4(5) integrator (`tools/mod_runge_kutta.f90`), merged into `iterorganization/JOREK` `develop` via PR #87 (`d6cc9d885`, branch `bugfix/runge-kutta-adaptive-integrator` `b848aa6b6`). Struck through in `README.md` and archived under `fixed/`.
+- **Added 5 Branched Bug Documents (fix ready on `origin/bugfix/*`):**
+  - `NUM-002` (`bugfix/quicksort-two-element-array`, `3f382f341`): off-by-one guard skipping 2-element arrays in `tools/mod_quicksort.f90`.
+  - `NUM-003` (`bugfix/2d-bilinear-interpolation`, `ec5d83344`): transposed off-diagonal bilinear corners in `generate_particle_restart_from_SOFT.f90` & unclamped `y` in `L2Dinterp`.
+  - `NUM-004` (`bugfix/eqdsk-taylor-interpolation`, `b68551c0a`): `0.5*dR*dZ*psi_RZ` Taylor factor error & $\mathcal{O}(1/h)$-diverging boundary `psi_RZ` in `mod_eqdsk_tools.f90`.
+  - `NUM-005` (`bugfix/my-fft-bounds-and-precision`, `d2b98e481`): out-of-bounds read past Nyquist & single-precision `cmplx()` truncation across all 21 copies of `my_fft`.
+  - `VAC-002` (`bugfix/vacuum-matmul-row-offset`, `0c40b14c9`): wrong MPI row offset `my_id*mat2%step` in `vacuum/vacuum_response.f90`.
+- **Tooling Updates:**
+  - Extended `verification/verify_all_derivations.py` to **28/28** passing proofs (`verify_num_001`–`verify_num_005`, `verify_vac_002`).
+  - Extended `scripts/check_docs.py` to enforce `fixed/` placement and `README.md` strikethrough for all `fixed_in_develop` entries.
+  - Updated `scripts/sync_jorek.py` to treat `fixed_in_develop` entries as `ARCHIVED_FIXED`.
+
 ## [0.2.0] - 2026-12-17 — Commit Binding & Automated Upstream JOREK Sync
 
 - Added [jorek_baseline.json](jorek_baseline.json) binding all 24 tracked bugs to exact JOREK `verified_sha` (`e0b2b812d`), `status`, `pr`, `fix_sha`, and `core_watch_files`.

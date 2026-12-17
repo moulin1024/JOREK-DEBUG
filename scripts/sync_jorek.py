@@ -254,6 +254,7 @@ def analyze(repo_root, jorek_root, target_ref):
         return log_cache[key]
 
     rank = {
+        "ARCHIVED_FIXED": -1,
         "UP_TO_DATE": 0,
         "UNTOUCHED": 1,
         "FILE_TOUCHED": 2,
@@ -266,6 +267,24 @@ def analyze(repo_root, jorek_root, target_ref):
         doc_rel = meta["doc"]
         doc_abs = os.path.join(repo_root, doc_rel)
         from_sha = meta.get("verified_sha", baseline_sha)
+
+        if meta.get("status") == "fixed_in_develop":
+            bug_results.append(
+                {
+                    "bug_id": bug_id,
+                    "doc": doc_rel,
+                    "status": meta["status"],
+                    "severity": meta["severity"],
+                    "verified_sha": from_sha,
+                    "classification": "ARCHIVED_FIXED",
+                    "direct_hits": [],
+                    "line_drifts": [],
+                    "touched_files": [],
+                    "commits": [],
+                }
+            )
+            continue
+
         citations = parse_citations(doc_abs)
 
         if from_sha == target_sha:
@@ -342,6 +361,7 @@ def analyze(repo_root, jorek_root, target_ref):
                 core_changes.append({"file": cf, "commits": commits})
 
     summary = {
+        "ARCHIVED_FIXED": sum(1 for r in bug_results if r["classification"] == "ARCHIVED_FIXED"),
         "UP_TO_DATE": sum(1 for r in bug_results if r["classification"] == "UP_TO_DATE"),
         "DIRECT_HIT": sum(1 for r in bug_results if r["classification"] == "DIRECT_HIT"),
         "LINE_DRIFT": sum(1 for r in bug_results if r["classification"] == "LINE_DRIFT"),
@@ -391,7 +411,7 @@ def render_markdown(report):
         f"- **Target Commit:** [`{t_short}`](https://github.com/{repo}/commit/{t_sha}) (`{report['target_date']}`, `{report['target_ref']}`)",
         f"- **Commits Ahead:** `{report['commits_ahead']}`",
         f"- **Compare Diff:** https://github.com/{repo}/compare/{b_short}...{t_short}",
-        f"- **Summary:** **{s['DIRECT_HIT']} Direct Hits** · **{s['LINE_DRIFT']} Line Drifts** · {s['FILE_TOUCHED']} File Touched Elsewhere · {s['UNTOUCHED']} Untouched · {s['UP_TO_DATE']} Up-to-Date",
+        f"- **Summary:** **{s['DIRECT_HIT']} Direct Hits** · **{s['LINE_DRIFT']} Line Drifts** · {s['FILE_TOUCHED']} File Touched Elsewhere · {s['UNTOUCHED']} Untouched · {s['UP_TO_DATE']} Up-to-Date · {s['ARCHIVED_FIXED']} Archived Fixed",
         "",
     ]
 
@@ -467,11 +487,11 @@ def print_terminal(report):
     print(
         f"DIRECT_HIT: {s['DIRECT_HIT']} | LINE_DRIFT: {s['LINE_DRIFT']} | "
         f"FILE_TOUCHED: {s['FILE_TOUCHED']} | UNTOUCHED: {s['UNTOUCHED']} | "
-        f"UP_TO_DATE: {s['UP_TO_DATE']}"
+        f"UP_TO_DATE: {s['UP_TO_DATE']} | ARCHIVED_FIXED: {s['ARCHIVED_FIXED']}"
     )
     for b in report["bugs"]:
         cls = b["classification"]
-        if cls in ("UP_TO_DATE", "UNTOUCHED"):
+        if cls in ("ARCHIVED_FIXED", "UP_TO_DATE", "UNTOUCHED"):
             continue
         print(f"\n[{cls}] {b['bug_id']} (status={b['status']}, doc={b['doc']})")
         for h in b["direct_hits"]:

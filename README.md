@@ -2,8 +2,8 @@
 
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) / PR #90 (`0facf48fb`)
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**22/22 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`e0b2b812d`) · **30** tracked bug records (**23** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived)
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**28/28 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -28,7 +28,7 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (22 checks)
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (28 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
@@ -57,10 +57,18 @@ JOREK-DEBUG/
 ├── sources_and_injection/                     # MGI, SPI, and pellet injection modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   └── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
-└── fem_vacuum_and_diagnostics/                # FEM interpolation, stellarator BC, STARWALL, diagnostics
-    ├── FEM-001_interp_derivatives_and_stellarator_open_bc.md
-    ├── VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md
-    └── DIAG-001_new_diag_curvature_machpol_and_integrals3D.md
+├── fem_vacuum_and_diagnostics/                # FEM interpolation, stellarator BC, STARWALL, diagnostics
+│   ├── FEM-001_interp_derivatives_and_stellarator_open_bc.md
+│   ├── VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md
+│   ├── VAC-002_vacuum_matmul_mpi_row_offset.md
+│   └── DIAG-001_new_diag_curvature_machpol_and_integrals3D.md
+├── tools_and_numerics/                        # Sorting, interpolation, EQDSK & FFT utilities
+│   ├── NUM-002_quicksort_two_element_array.md
+│   ├── NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md
+│   ├── NUM-004_eqdsk_taylor_cross_term_and_boundary_psi_rz.md
+│   └── NUM-005_my_fft_bounds_and_single_precision_truncation.md
+└── fixed/                                     # Archived bugs merged into upstream/develop (struck through below)
+    └── NUM-001_runge_kutta_adaptive_integrator.md
 ```
 
 ---
@@ -70,7 +78,7 @@ JOREK-DEBUG/
 - **Critical — Tier 1:** Silent converged-physics error affecting default or primary production workflows (wrong equation, sign reversal, conservation violation, or order-of-magnitude error).
 - **High — Tier 1 / Tier 2:** Confirmed physical/mathematical error or undefined behavior affecting specific physics options, multi-physics combinations, or non-default regimes.
 - **Medium — Tier 2 / Tier 3:** Narrower regime, diagnostic-only, edge-case, thread-safety, or Newton-Jacobian-only defects (does not bias a converged implicit solution when RHS is exact).
-- **Status:** `Open` (unfixed in `upstream/develop` `e0b2b812d`) · `Fixed (PR #90)` (fixed on `bugfix/pcg32-jump-ahead`, pending merge to `develop`).
+- **Status:** `Open` (unfixed in `upstream/develop` `e0b2b812d`) · `Branched` (fix committed on `origin/bugfix/*`, pending PR/merge) · `Fixed (PR #...)` (PR open, pending merge) · ~~`Fixed (Merged)`~~ (merged into `upstream/develop`, struck through here and archived under `fixed/`).
 
 ---
 
@@ -118,7 +126,24 @@ JOREK-DEBUG/
 |---|---|---|---|---|---|---|---|
 | **`FEM-001`** | [FEM-001](fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md) | **High (T1)** | Open | `elements/mod_interp.f90`, `basis_at_gaussian.f90`, `model183`, `mod_interp_splinear.f90` | Stellarator (`n_coord_tor > 1`), `model183` open BC, `L2D2interp_grad(..., dim=2)` | 2021–2024 | Negated `dHZ_coord` & `ddHZ`; `R_tphi/Z_tphi` use `H_s`; uninit `HZ_coord_pp(1,k)`; `model183` `/BigR` ($5.5\times$ in W7-X); `L2D2interp_grad` returns `0` |
 | **`VAC-001`** | [VAC-001](fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md) | **Critical (T1)** | Open | `vacuum/vacuum_response.f90`, `vacuum.f90`, `mod_vacuum_fields.f90` | PF coil hitting `I_coils_max`; free-boundary ideal wall (`resistive_wall=.false.`) | 2020 / 2024 | PF clamp gives $s I_{\max} - \delta$ (sign flip & $> I_{\max}$); ideal-wall guaranteed SIGSEGV; MPI width mismatches; triangle indexing |
+| **`VAC-002`** | [VAC-002](fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md) | **Critical (T1)** | **Branched** (`0c40b14c9`) | `vacuum/vacuum_response.f90` | Multi-MPI non-square `matrix_multiplication` (`dim(1) /= dim(2)`) | `b81bfc10b3` (2017-11) | Wrong row offset `my_id*mat2%step` vs `mat1%step`: OOB write ($N>M$) or row overlap + zeroed tail ($M>N$) |
 | **`DIAG-001`** | [DIAG-001](fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md) | **High (Diag)** | Open | `diagnostics/new_diag/`, `mod_integrals3D`, `mod_energy3D`, `domains.f90` | Postprocessing `curvat_*`, `Mach_pol`, OpenMP 3D integrals, stellarator `energy3d`, upper X-point | 2011–2021 | `B_R`/`B_Z` dimensionally wrong (corrupts curvature); `Mach_pol` computed before `Vtheta`; 8 missing OMP reductions; loop var `i=5` in `get_chi` |
+
+### 5. Tools, Grid & Numerical Utilities (`tools_and_numerics/`)
+
+| Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
+|---|---|---|---|---|---|---|---|
+| ~~`NUM-001`~~ | ~~[NUM-001](fixed/NUM-001_runge_kutta_adaptive_integrator.md)~~ | ~~High (T1)~~ | **Fixed (PR #87, `d6cc9d885`)** — *Archived in `fixed/`* | ~~`tools/mod_runge_kutta.f90`~~ | ~~Adaptive Cash-Karp RK4(5) integrator~~ | ~~2020-02~~ | ~~Stage index typo `n_stages+1` (`-38.7%` $\mathcal{O}(h)$ error), infinite loop, uninitialized `solution`~~ |
+| **`NUM-002`** | [NUM-002](tools_and_numerics/NUM-002_quicksort_two_element_array.md) | **Med–High (T2)** | **Branched** (`3f382f341`) | `tools/mod_quicksort.f90` | `quicksort(a)` on any 2-element array (`size(a) == 2`) | `390fd57e20` (2018-04) | Off-by-one guard `j - i > 1` skips sorting all 2-element arrays (`[2, 1]` remains unsorted) |
+| **`NUM-003`** | [NUM-003](tools_and_numerics/NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md) | **High (T1)** | **Branched** (`ec5d83344`) | `generate_particle_restart_from_SOFT.f90`, `tools/mod_interp_splinear.f90` | SOFT runaway-electron restarts; out-of-domain `L2Dinterp` | 2018-05 / 2023-04 | Swapped off-diagonal bilinear corners locally transpose $f(x,y) \to f(y,x)$; unclamped `y` in `L2Dinterp` |
+| **`NUM-004`** | [NUM-004](tools_and_numerics/NUM-004_eqdsk_taylor_cross_term_and_boundary_psi_rz.md) | **High (T1)** | **Branched** (`b68551c0a`) | `grids/grid_utils/mod_eqdsk_tools.f90` | GEQDSK `taylor_psi_from_eqdsk_grid` ($\psi_{RZ} \neq 0$) & boundary points | `9e1510423b` (2018-07) | Erroneous `0.5*dR*dZ*psi_RZ` (`-h^2/8` error at nodes) + boundary `psi_RZ` diverges as $\mathcal{O}(1/h)$ |
+| **`NUM-005`** | [NUM-005](tools_and_numerics/NUM-005_my_fft_bounds_and_single_precision_truncation.md) | **High (T1)** | **Branched** (`d2b98e481`) | All **21** copies of `my_fft` (`models/*/mod_elt_matrix_fft.f90`, `mod_coupled_projection.f90`) | `DEBUG=1` sNaN trapping (`do i=1,n` beyond Nyquist); builds without `-fdefault-real-8` | `9f59147b99` (2021-03) | Reads $n/2 - 1$ uninitialized complex pairs (`SIGFPE` under `DEBUG=1`); `cmplx(r8,r8)` truncates ~9 digits to `float32` |
+
+### 6. Fixed & Archived Bugs (`fixed/`)
+
+| Bug ID | Archived Document | Merged In | Branch / Fix Commit | Summary |
+|---|---|---|---|---|
+| ~~`NUM-001`~~ | [fixed/NUM-001_runge_kutta_adaptive_integrator.md](fixed/NUM-001_runge_kutta_adaptive_integrator.md) | **[PR #87](https://github.com/iterorganization/JOREK/pull/87)** ([`d6cc9d885`](https://github.com/iterorganization/JOREK/commit/d6cc9d88504a2f725843f5a8a33308f39f214153)) | `bugfix/runge-kutta-adaptive-integrator` (`b848aa6b6`) | ~~Four bugs in adaptive Cash-Karp RK4(5) integrator (`tools/mod_runge_kutta.f90`)~~ |
 
 ---
 
@@ -154,7 +179,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`22/22 passed, 0 failed`).
+Expected exit code: `0` (`28/28 passed, 0 failed`).
 
 ---
 
@@ -204,8 +229,9 @@ git config core.hooksPath scripts/hooks
 3. Register the bug in [jorek_baseline.json](jorek_baseline.json), add a row to the Master Bug Registry in this `README.md`, and note the addition in [CHANGELOG.md](CHANGELOG.md).
 4. Commit using a conventional prefix, e.g. `audit(rmhd): add RMHD-014 ...`.
 
-### Updating Status When a Fix Lands Upstream
-1. Update the bug document's `Status` field and `jorek_baseline.json` (`status`, `verified_sha`, `pr`, `fix_sha`).
-2. Update the corresponding row in `README.md` and log the transition in [CHANGELOG.md](CHANGELOG.md).
-3. Commit with `status(<id>): mark <ID> fixed in JOREK PR #...`.
-4. **Never conflate Jacobian-only bugs with RHS physics bugs:** Place Jacobian-only, diagnostic, or edge-case issues in `RMHD-TIER3` (or tag them explicitly as `Diagnostic Only` / `Jacobian Only`).
+### Archiving a Bug When Its Fix Merges into Upstream `develop`
+1. Move the bug document into `fixed/` (`git mv <category>/<BUG-ID>_*.md fixed/`), strike through its heading with `~~...~~`, and record the PR number, fix SHA, and merge SHA.
+2. Update [jorek_baseline.json](jorek_baseline.json): set `"status": "fixed_in_develop"`, `"doc": "fixed/..."`, `"pr"`, `"fix_sha"`, `"merge_sha"`, and updated `"verified_sha"`.
+3. Strike through the bug's row in the category table of `README.md` (`~~`BUG-ID`~~`), add it to **Section 6 (`Fixed & Archived Bugs`)**, and log the transition in [CHANGELOG.md](CHANGELOG.md). *(Both `fixed/` placement and `README.md` strikethrough are automatically enforced by `scripts/check_docs.py`!)*
+4. Commit with `status(<id>): archive <ID> (fixed in JOREK PR #...)`.
+5. **Never conflate Jacobian-only bugs with RHS physics bugs:** Place Jacobian-only, diagnostic, or edge-case issues in `RMHD-TIER3` (or tag them explicitly as `Diagnostic Only` / `Jacobian Only`).

@@ -13,6 +13,7 @@ Uses Python standard library only (no external dependencies).
 
 import cmath
 import math
+import struct
 import sys
 
 # Physical constants matching JOREK (SI)
@@ -999,6 +1000,139 @@ def verify_diag_001():
     return f"B_R: buggy={B_R_bug:.4f} vs exact={B_R_fix:.4f}; B_Z: buggy={B_Z_bug:.4f} vs exact={B_Z_fix:.4f}"
 
 
+# =============================================================================
+# TOOLS, NUMERICS & ADDITIONAL VACUUM VERIFICATIONS (FIXED / BRANCHED)
+# =============================================================================
+
+def verify_num_001():
+    """NUM-001 (FIXED PR #87): Cash-Karp RK4(5) stage-index typo C_vect(n_stages+1)."""
+    b5 = [37.0 / 378.0, 0.0, 250.0 / 621.0, 125.0 / 594.0, 0.0, 512.0 / 1771.0]
+    b4 = [2825.0 / 27648.0, 0.0, 18575.0 / 48384.0, 13525.0 / 55296.0, 277.0 / 14336.0, 0.25]
+    assert_close(sum(b5), 1.0, rel_tol=1e-14, msg="Cash-Karp b5 sums to 1")
+    assert_close(sum(b4), 1.0, rel_tol=1e-14, msg="Cash-Karp b4 sums to 1")
+
+    # On y' = 1 with step h = 1, every stage k_i = 1
+    y_b4_fix = sum(b4)
+    y_b4_bug = sum(b4[0] for _ in range(6))  # C_vect(n_stages+1) repeated 6 times
+    rel_err = (y_b4_bug - 1.0) * 100.0
+    assert_close(y_b4_fix, 1.0, rel_tol=1e-14, msg="Fixed embedded 4th-order exact on y'=1")
+    assert_close(y_b4_bug, 2825.0 / 4608.0, rel_tol=1e-12, msg="Buggy sum = 2825/4608")
+    assert_close(rel_err, -38.69, rel_tol=1e-2, msg="Buggy O(h) error = -38.7%")
+
+    return f"fixed b4 sum=1.0; buggy sum={y_b4_bug:.5f} ({rel_err:.1f}% O(h) error) [FIXED PR #87]"
+
+
+def verify_num_002():
+    """NUM-002 (Branched): mod_quicksort off-by-one guard skips 2-element arrays."""
+    def quicksort_guard(arr, buggy):
+        a = list(arr)
+        i, j = 1, len(a)  # Fortran 1-indexed lbound/ubound
+        if (j - i > 1) if buggy else (j > i):
+            a.sort()
+        return a
+
+    assert quicksort_guard([2.0, 1.0], buggy=True) == [2.0, 1.0], "Buggy guard skips 2-element sort"
+    assert quicksort_guard([2.0, 1.0], buggy=False) == [1.0, 2.0], "Fixed guard sorts 2-element array"
+    assert quicksort_guard([], buggy=False) == []
+    assert quicksort_guard([42.0], buggy=False) == [42.0]
+
+    return "[2, 1] -> buggy [2, 1] (unsorted!) vs fixed [1, 2]"
+
+
+def verify_num_003():
+    """NUM-003 (Branched): Transposed off-diagonal corners in SOFT bilinear interpolation."""
+    # Linear function f(x, y) = 2*x + 5*y on [0, 1]^2
+    f11, f21, f12, f22 = 0.0, 2.0, 5.0, 7.0
+
+    def interp(x, y, buggy):
+        if buggy:
+            # Swapped f12 and f21
+            return (
+                f11 * (1 - x) * (1 - y)
+                + f12 * x * (1 - y)
+                + f22 * x * y
+                + f21 * (1 - x) * y
+            )
+        return (
+            f11 * (1 - x) * (1 - y)
+            + f21 * x * (1 - y)
+            + f22 * x * y
+            + f12 * (1 - x) * y
+        )
+
+    for x, y in ((0.2, 0.8), (1.0, 0.0), (0.0, 1.0), (0.7, 0.1)):
+        exact = 2.0 * x + 5.0 * y
+        assert_close(interp(x, y, buggy=False), exact, rel_tol=1e-14, msg="Fixed bilinear exact")
+        assert_close(interp(x, y, buggy=True), 5.0 * x + 2.0 * y, rel_tol=1e-14, msg="Buggy transposes (x,y)")
+
+    return "f(x,y)=2x+5y at (1,0): buggy=5.0 (f12!) vs exact=2.0 (f21)"
+
+
+def verify_num_004():
+    """NUM-004 (Branched): EQDSK 2D Taylor 0.5*psi_RZ error & O(1/h) boundary psi_RZ blow-up."""
+    # Bug A: Exact quadratic psi(R, Z) = R * Z on cell [0, h] x [0, h]
+    h = 0.1
+    corners = [(0.0, 0.0), (h, 0.0), (h, h), (0.0, h)]
+
+    def taylor_avg(R, Z, cross_coeff):
+        acc = 0.0
+        for Rk, Zk in corners:
+            psi_k = Rk * Zk
+            psi_R, psi_Z = Zk, Rk
+            psi_RR, psi_ZZ, psi_RZ = 0.0, 0.0, 1.0
+            dR, dZ = R - Rk, Z - Zk
+            acc += psi_k + dR * psi_R + dZ * psi_Z + 0.5 * dR * dR * psi_RR + 0.5 * dZ * dZ * psi_ZZ + cross_coeff * dR * dZ * psi_RZ
+        return 0.25 * acc
+
+    # Evaluate at node (0, 0): exact = 0; buggy (0.5) gives -h^2/8!
+    assert_close(taylor_avg(0.0, 0.0, 1.0), 0.0, abs_tol=1e-15, msg="Fixed Taylor exact at node")
+    assert_close(taylor_avg(0.0, 0.0, 0.5), -h * h / 8.0, rel_tol=1e-12, msg="Buggy Taylor error = -h^2/8 at node")
+    assert_close(taylor_avg(0.25 * h, 0.25 * h, 1.0), (0.25 * h) ** 2, rel_tol=1e-14, msg="Fixed Taylor exact inside cell")
+
+    # Bug B: Linear function psi(R, Z) = R + Z => true psi_RZ = 0; buggy corner gives 2/h -> inf!
+    psi_RZ_corner_bug = ((h + h) - 0.0) / (h * h)
+    assert_close(psi_RZ_corner_bug, 2.0 / h, rel_tol=1e-12, msg="Buggy corner psi_RZ diverges as 2/h")
+
+    return f"Taylor node err={taylor_avg(0,0,0.5):.2e} (-h^2/8); corner psi_RZ={psi_RZ_corner_bug:.1f} (2/h vs exact 0)"
+
+
+def verify_num_005():
+    """NUM-005 (Branched): my_fft OOB read beyond n/2+1 & single-precision cmplx truncation."""
+    # 1. Single-precision truncation via IEEE-754 float32 round-trip
+    val_f64 = math.pi
+    val_f32 = struct.unpack("<f", struct.pack("<f", val_f64))[0]
+    err_f32 = abs(val_f32 - val_f64)
+    assert err_f32 > 1e-8, "cmplx(r8,r8) without kind=8 loses ~9 digits"
+
+    # 2. RFT2 output count: n/2 + 1 complex pairs out of n loop iterations
+    n = 32
+    valid_pairs = n // 2 + 1
+    uninit_pairs = n - valid_pairs
+    assert valid_pairs == 17 and uninit_pairs == 15
+
+    return f"float32 trunc err={err_f32:.2e} (~9 digits lost); n={n} reads {uninit_pairs} uninit pairs"
+
+
+def verify_vac_002():
+    """VAC-002 (Branched): vacuum matrix_multiplication wrong MPI row offset my_id*mat2%step."""
+    # Non-square C = A(M x K) * B(K x N) across P = 4 MPI ranks
+    P = 4
+    # Case 1: M = 100, N = 40 (s1 = 25, s2 = 10) -> rank 3 writes rows 31..55 instead of 76..100
+    M1, N1 = 100, 40
+    s1, s2 = M1 // P, N1 // P
+    r3_bug = (3 * s2 + 1, 3 * s2 + s1)
+    r3_fix = (3 * s1 + 1, 3 * s1 + s1)
+    assert r3_bug == (31, 55) and r3_fix == (76, 100), "M>N row overlap + zeroed tail"
+
+    # Case 2: M = 40, N = 100 (s1 = 10, s2 = 25) -> rank 3 writes rows 76..85 into 40-row array (OOB!)
+    M2, N2 = 40, 100
+    s1b, s2b = M2 // P, N2 // P
+    r3_oob_max = 3 * s2b + s1b
+    assert r3_oob_max == 85 > M2, "N>M writes OOB past M=40"
+
+    return f"M=100,N=40 r3 rows {r3_bug} (vs {r3_fix}); M=40,N=100 OOB row {r3_oob_max} > 40"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -1021,7 +1155,13 @@ TESTS = [
     ("SRC-002", verify_src_002),
     ("FEM-001", verify_fem_001),
     ("VAC-001", verify_vac_001),
+    ("VAC-002", verify_vac_002),
     ("DIAG-001", verify_diag_001),
+    ("NUM-001", verify_num_001),
+    ("NUM-002", verify_num_002),
+    ("NUM-003", verify_num_003),
+    ("NUM-004", verify_num_004),
+    ("NUM-005", verify_num_005),
 ]
 
 

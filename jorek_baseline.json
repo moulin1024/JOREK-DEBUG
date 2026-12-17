@@ -149,6 +149,7 @@
       "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/pcg32-jump-ahead",
       "pr": "https://github.com/iterorganization/JOREK/pull/90",
       "fix_sha": "0facf48fbdeeeea68489a1ee39aa705044e4245e"
     },
@@ -224,6 +225,16 @@
       "pr": null,
       "fix_sha": null
     },
+    "VAC-002": {
+      "doc": "fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md",
+      "status": "branched",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/vacuum-matmul-row-offset",
+      "pr": null,
+      "fix_sha": "0c40b14c945f764e3f4ac41d632b7ceb815a20e1"
+    },
     "DIAG-001": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md",
       "status": "open",
@@ -232,6 +243,57 @@
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
       "fix_sha": null
+    },
+    "NUM-001": {
+      "doc": "fixed/NUM-001_runge_kutta_adaptive_integrator.md",
+      "status": "fixed_in_develop",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/runge-kutta-adaptive-integrator",
+      "pr": "https://github.com/iterorganization/JOREK/pull/87",
+      "fix_sha": "b848aa6b6cf3213366424611ab8a330d5abcd081",
+      "merge_sha": "d6cc9d88504a2f725843f5a8a33308f39f214153"
+    },
+    "NUM-002": {
+      "doc": "tools_and_numerics/NUM-002_quicksort_two_element_array.md",
+      "status": "branched",
+      "severity": "medium-high",
+      "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/quicksort-two-element-array",
+      "pr": null,
+      "fix_sha": "3f382f341b7a3a14a3e4fd42cf509ad200f97470"
+    },
+    "NUM-003": {
+      "doc": "tools_and_numerics/NUM-003_2d_bilinear_interpolation_soft_and_l2dinterp.md",
+      "status": "branched",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/2d-bilinear-interpolation",
+      "pr": null,
+      "fix_sha": "ec5d833444a06a67247f6306831dd58dee65578f"
+    },
+    "NUM-004": {
+      "doc": "tools_and_numerics/NUM-004_eqdsk_taylor_cross_term_and_boundary_psi_rz.md",
+      "status": "branched",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/eqdsk-taylor-interpolation",
+      "pr": null,
+      "fix_sha": "b68551c0a35f88bec0017e77c194ad41550bef3d"
+    },
+    "NUM-005": {
+      "doc": "tools_and_numerics/NUM-005_my_fft_bounds_and_single_precision_truncation.md",
+      "status": "branched",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "branch": "bugfix/my-fft-bounds-and-precision",
+      "pr": null,
+      "fix_sha": "d2b98e481d0a8b464fe6c06525987c1ca9615ec0"
     }
   }
 }

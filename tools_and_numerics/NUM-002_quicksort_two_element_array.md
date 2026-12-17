@@ -1,0 +1,78 @@
+# NUM-002: Off-by-One Guard in `mod_quicksort` Silently Skips Sorting All 2-Element Arrays
+
+| Field | Value |
+|---|---|
+| **Bug ID** | `NUM-002` |
+| **Status** | **Branched — Fix Ready** (`origin/bugfix/quicksort-two-element-array`, [`3f382f341`](https://github.com/moulin1024/JOREK/commit/3f382f341b7a3a14a3e4fd42cf509ad200f97470)); still open in `upstream/develop` (`e0b2b812d`) |
+| **Severity** | **Medium–High — Tier 2 (Silent Unsorted Output on All 2-Element Arrays)** |
+| **Category** | Core Sorting Utility (`tools/mod_quicksort.f90`) |
+| **Affected File(s)** | [tools/mod_quicksort.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L7-L16) |
+| **Affected Models** | All JOREK models / grid / particle callers invoking `quicksort(a)` on 2-element arrays |
+| **Trigger Conditions** | Calling `quicksort(a)` with `size(a) == 2` and `a(1) > a(2)` |
+| **Git Provenance** | `390fd57e20` (2018-04-17, Daan van Vugt) |
+
+---
+
+## 1. Detailed Bug Description
+
+In [tools/mod_quicksort.f90:L9-L16](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_quicksort.f90#L9-L16), the top-level entry point checks whether the array has at least two elements before calling `quicksort_sub`:
+
+```fortran
+! tools/mod_quicksort.f90:9-16 (BUGGY on L12!)
+pure subroutine quicksort(a)
+  real*8, intent(inout) :: a(:)
+  integer :: i, j
+  i = lbound(a,1)
+  j = ubound(a,1)
+  if (j - i .gt. 1) then ! BUG: skips 2-element arrays where j - i == 1 !!
+    call quicksort_sub(a, i, j)
+  end if
+end subroutine quicksort
+```
+
+---
+
+## 2. Mathematical Derivation & Proof
+
+For any 1D array `a` of length $N = \text{size}(a)$ with lower bound $i = \text{lbound}(a, 1)$ and upper bound $j = \text{ubound}(a, 1)$:
+$$j - i = N - 1.$$
+
+Therefore:
+- $N = 0$ (empty): $j - i = -1$ (no sort needed).
+- $N = 1$ (singleton): $j - i = 0$ (no sort needed).
+- **$N = 2$ (pair):** $j - i = 1 \implies \texttt{(j - i .gt. 1)}$ evaluates to **`.false.`**!
+- Sorting is required whenever $N \ge 2 \Longleftrightarrow j - i \ge 1 \Longleftrightarrow \mathbf{j > i}$.
+
+Because the buggy guard checks `j - i > 1` ($N \ge 3$), every 2-element input `[b, a]` with $b > a$ is returned **unsorted** (`[b, a]`), violating the post-condition $a(1) \le a(2)$!
+
+---
+
+## 3. Minimal Reproduction
+
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_num_002`).
+2. **JOREK FRUIT Unit Test (added on branch `bugfix/quicksort-two-element-array`):** [tools/tests/mod_quicksort_test.f90](https://github.com/moulin1024/JOREK/blob/3f382f341b7a3a14a3e4fd42cf509ad200f97470/tools/tests/mod_quicksort_test.f90) tests 0-, 1-, and 2-element arrays (`[2.d0, 1.d0]` stays unsorted before the fix).
+
+---
+
+## 4. Impact Analysis
+
+- Any algorithm depending on `quicksort` to sort small candidate lists (e.g., 2 intersection points along a ray/flux surface or 2 neighbor entries) silently receives reversed order whenever `size(a) == 2`.
+- Arrays with $N \ge 3$ are unaffected (internal recursion in `quicksort_sub` uses correct index bounds).
+
+---
+
+## 5. Fix Proposal (Branch `bugfix/quicksort-two-element-array`, `3f382f341`)
+
+```diff
+--- a/tools/mod_quicksort.f90
++++ b/tools/mod_quicksort.f90
+@@ -9,7 +9,7 @@ pure subroutine quicksort(a)
+   integer :: i, j
+   i = lbound(a,1)
+   j = ubound(a,1)
+-  if (j - i .gt. 1) then ! we don't need to sort a 1 or 0-element array
++  if (j .gt. i) then ! we don't need to sort a 1 or 0-element array
+     call quicksort_sub(a, i, j)
+   end if
+ end subroutine quicksort
+```

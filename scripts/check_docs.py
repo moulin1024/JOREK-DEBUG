@@ -31,6 +31,8 @@ CATEGORIES = (
     "particles_and_rng",
     "sources_and_injection",
     "fem_vacuum_and_diagnostics",
+    "tools_and_numerics",
+    "fixed",
 )
 
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
@@ -38,7 +40,14 @@ GH_JOREK_RE = re.compile(
     r"^https://github\.com/(iterorganization|moulin1024)/JOREK/blob/([0-9a-f]+)/([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$"
 )
 LINE_FRAG_RE = re.compile(r"^([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$")
-VALID_STATUSES = {"open", "fixed_in_pr", "fixed_in_develop", "needs_reverify", "wontfix"}
+VALID_STATUSES = {
+    "open",
+    "branched",
+    "fixed_in_pr",
+    "fixed_in_develop",
+    "needs_reverify",
+    "wontfix",
+}
 
 
 def detect_jorek_root(repo_root, cli_root):
@@ -93,20 +102,28 @@ def main():
     gh_links = 0
     gh_checked = 0
 
-    # 1. Validate jorek_baseline.json & README indexing
-    doc_to_verified_sha = {}
+    # 1. Validate jorek_baseline.json, README indexing & fixed/ archival discipline
+    doc_to_meta = {}
     manifest_docs = set()
     for bug_id, meta in manifest.get("bugs", {}).items():
         doc_rel = meta.get("doc", "")
         manifest_docs.add(doc_rel)
         if not os.path.exists(os.path.join(repo_root, doc_rel)):
             errors.append(f"MISSING DOC in jorek_baseline.json ({bug_id}): {doc_rel}")
-        if meta.get("status") not in VALID_STATUSES:
-            errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {meta.get('status')}")
+        status = meta.get("status")
+        if status not in VALID_STATUSES:
+            errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {status}")
+        if status == "fixed_in_develop":
+            if not doc_rel.startswith("fixed/"):
+                errors.append(f"ARCHIVAL ERROR ({bug_id}): status=fixed_in_develop must be in fixed/, got {doc_rel}")
+            if f"~~`{bug_id}`~~" not in readme_text and f"~~{bug_id}~~" not in readme_text:
+                errors.append(f"STRIKETHROUGH ERROR ({bug_id}): fixed bug must be struck through in README.md")
+        elif doc_rel.startswith("fixed/"):
+            errors.append(f"ARCHIVAL ERROR ({bug_id}): doc is in fixed/ but status={status}")
         vsha = meta.get("verified_sha", "")
         if not re.fullmatch(r"[0-9a-f]{40}", vsha):
             errors.append(f"INVALID verified_sha in jorek_baseline.json ({bug_id}): {vsha}")
-        doc_to_verified_sha[doc_rel] = vsha
+        doc_to_meta[doc_rel] = meta
 
     for doc in bug_docs:
         base = os.path.basename(doc)
@@ -119,7 +136,9 @@ def main():
     # 2 & 3. Check markdown links across all files
     for md_path in all_md:
         rel_md = os.path.relpath(md_path, repo_root).replace(os.sep, "/")
-        expected_sha = doc_to_verified_sha.get(rel_md)
+        meta = doc_to_meta.get(rel_md)
+        expected_sha = meta.get("verified_sha") if meta else None
+        is_fixed_doc = bool(meta and meta.get("status") == "fixed_in_develop")
         with open(md_path, "r", encoding="utf-8") as fh:
             text = fh.read()
         for match in MD_LINK_RE.finditer(text):
@@ -135,12 +154,12 @@ def main():
                 org, link_sha, rel_src = gh_m.group(1), gh_m.group(2), gh_m.group(3)
                 l1 = int(gh_m.group(4)) if gh_m.group(4) else None
                 l2 = int(gh_m.group(5)) if gh_m.group(5) else None
-                if org == "iterorganization" and expected_sha and link_sha != expected_sha:
+                if org == "iterorganization" and expected_sha and not is_fixed_doc and link_sha != expected_sha:
                     errors.append(
                         f"SHA MISMATCH in {rel_md}: link pins {link_sha[:9]} "
                         f"but jorek_baseline.json verified_sha is {expected_sha[:9]}"
                     )
-                if jorek_root is not None:
+                if jorek_root is not None and not (is_fixed_doc and link_sha != expected_sha):
                     gh_checked += 1
                     src_path = os.path.join(jorek_root, rel_src)
                     if not os.path.exists(src_path):
