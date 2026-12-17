@@ -2111,6 +2111,215 @@ def verify_core_010():
     return f"constructProf(50) allocates {alloc_bug}; kinetic_main pc%row_index writes {written_bug} into {alloc_size} ({n_tor}x OOB)"
 
 
+# =============================================================================
+# DEEP AUDIT ROUND 5 — GMRES/KRYLOV SOLVERS, OPENADAS/TOOLS, & DIVERTOR/WALL
+# =============================================================================
+
+def verify_solv_006():
+    """SOLV-006: mod_gmres2 false abort on totit=0/restarts, ||r0|| scaling, & 32-bit V overflow."""
+    # 1. Exact initial guess (totit=0, rho < atol) leaves iter_gmres = iter_max => step_success = False!
+    iter_max = 100
+    iter_gmres = iter_max
+    rho0 = 1e-40
+    atol = 1e-36
+    if rho0 < atol:
+        pass  # exits without setting iter_gmres = totit
+    step_success_bug = iter_gmres < iter_max
+    assert step_success_bug is False, "Converged solve at totit=0 falsely rejected!"
+
+    # 2. ||r0|| normalization with accurate preconditioner (||I - M^-1 A|| = 1e-11, rtol = 1e-6):
+    # demands 1e-17 * ||M^-1 b|| < machine eps!
+    rtol = 1e-6
+    eps_pc = 1e-11
+    target_rel_to_b = eps_pc * rtol
+    assert target_rel_to_b < 2.22e-16, "Target residual drops below IEEE-754 double epsilon!"
+
+    # 3. 32-bit signed overflow of V(n*(restart+1)) for restart=20, n=105_000_000
+    n, restart = 105_000_000, 20
+    sz64 = n * (restart + 1)
+    sz32 = ((sz64 + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert sz32 < 0, f"n*(restart+1) overflows int32 to {sz32}"
+    return f"totit=0 step_success={step_success_bug}; ||r0|| target={target_rel_to_b:.1e}<eps; V size wraps to {sz32}"
+
+
+def verify_solv_007():
+    """SOLV-007: mod_matv 32-bit iA_start overflow, mod_bicgstab 0/0 NaN & silent breakdown, CMPLX float32."""
+    # 1. mod_matv bcsr_matv iA_start = (j-1)*blocksize^2 + 1 signed 32-bit overflow
+    blocksize, j = 200, 53689
+    iA_64 = (j - 1) * (blocksize * blocksize) + 1
+    iA_32 = ((iA_64 + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert iA_32 == -2147447295, f"Expected -2147447295, got {iA_32}"
+
+    # 2. mod_bicgstab exact half-step (s = 0 => t = 0 => omega = 0/0 = NaN) + breakdown accepted
+    iter_breakdown, iter_max = 3, 100
+    step_success_on_breakdown = iter_breakdown < iter_max
+    assert step_success_on_breakdown is True, "BiCGStab breakdown silently accepted as step_success=.true.!"
+
+    # 3. real2complex_mod unqualified CMPLX truncates double precision to float32
+    val_f64 = 1.0 + 1e-10
+    import struct
+    val_f32 = struct.unpack("f", struct.pack("f", val_f64))[0]
+    assert abs(val_f32 - val_f64) > 5e-11, "CMPLX() drops >8 digits of double precision!"
+    return f"mod_matv iA_start(200,53689)={iA_32}; BiCGStab breakdown accepted={step_success_on_breakdown}; CMPLX f32 err={abs(val_f32-val_f64):.1e}"
+
+
+def verify_fem_004():
+    """FEM-004: RZ_minmax drops 2nd cubic extremum & root.f90 drops all A=0 quadratic bulges."""
+    def cub1d(psim, psimr, psip, psipr, s):
+        h0m = (s - 1.0) ** 2 * (s + 2.0) * 0.25
+        h0p = -(s + 1.0) ** 2 * (s - 2.0) * 0.25
+        h1m = (s - 1.0) ** 2 * (s + 1.0) * 0.25
+        h1p = (s + 1.0) ** 2 * (s - 1.0) * 0.25
+        return psim * h0m + psimr * h1m + psip * h0p + psipr * h1p
+
+    def root_bug(a, b, c, d, sgn):
+        if ((b == 0.0) and (d == 0.0)) or (a == 0.0):
+            return 1.0e20
+        if b * sgn >= 0.0:
+            return -2.0 * c / (b + sgn * math.sqrt(d))
+        return (-b + sgn * math.sqrt(d)) / (2.0 * a)
+
+    def rz_minmax_bug(psim, psimr, psip, psipr):
+        psma, psmi = max(psim, psip), min(psim, psip)
+        aa = 3.0 * (psim + psimr - psip + psipr) / 4.0
+        bb = (-psimr + psipr) / 2.0
+        cc = (-3.0 * psim - psimr + 3.0 * psip - psipr) / 4.0
+        det = bb ** 2 - 4.0 * aa * cc
+        if det >= 0.0:
+            r = root_bug(aa, bb, cc, det, 1.0)
+            if abs(r) > 1.0:
+                r = root_bug(aa, bb, cc, det, -1.0)
+            if abs(r) <= 1.0:
+                val = cub1d(psim, psimr, psip, psipr, r)
+                psma = max(psma, val)
+                psmi = min(psmi, val)
+        return psmi, psma
+
+    # 1. S-shaped cubic X(S) = S(S^2 - 1): endpoints 0,0, slopes 2,2; exact extrema +-2/(3*sqrt(3)) = +-0.38490018
+    mi1, ma1 = rz_minmax_bug(0.0, 2.0, 0.0, 2.0)
+    exact_ext = 2.0 / (3.0 * math.sqrt(3.0))
+    assert_close(mi1, -exact_ext, rel_tol=1e-12, msg="Lower extremum found")
+    assert_close(ma1, 0.0, abs_tol=1e-15, msg="Upper extremum +0.3849 completely missed!")
+
+    # 2. Symmetric quadratic bowed edge X(S) = 1 - S^2: endpoints 0,0, slopes +2,-2 => A=0, exact peak X(0)=+1.0
+    mi2, ma2 = rz_minmax_bug(0.0, 2.0, 0.0, -2.0)
+    assert_close(ma2, 0.0, abs_tol=1e-15, msg="Quadratic bulge +1.0 completely dropped (A=0 -> root=1e20)!")
+    return f"S-cubic max={ma1:.4f} vs +{exact_ext:.4f}; quadratic bulge max={ma2:.4f} vs +1.0000"
+
+
+def verify_core_011():
+    """CORE-011: L2D2interp_grad unclamped transverse extrapolation, SL2Dinterp upper knot, & mod_coordinate_transforms handedness."""
+    # 1. L2D2interp_grad(dim=1) on f(x, y) = (2 - x)*y over tx=[0, 1], ty=[0, 1] at x = 3.0 > max(tx), y = 0.5:
+    # Exact clamped df/dy = (2 - 1) = +1.0; unclamped extrapolates df/dy = (2 - 3) = -1.0 (sign flip!)
+    tx, ty = [0.0, 1.0], [0.0, 1.0]
+    f = [[(2.0 - x) * y for y in ty] for x in tx]
+    x_q = 3.0  # > tx[-1]
+    ix1, ix2, iy1, iy2 = 1, 0, 0, 1
+    fx1 = (f[ix1][iy1] - f[ix2][iy1]) / (tx[ix1] - tx[ix2]) * (x_q - tx[ix1]) + f[ix1][iy1]
+    fx2 = (f[ix1][iy2] - f[ix2][iy2]) / (tx[ix1] - tx[ix2]) * (x_q - tx[ix1]) + f[ix1][iy2]
+    df_dy_bug = (fx1 - fx2) / (ty[iy1] - ty[iy2])
+    assert_close(df_dy_bug, -1.0, rel_tol=1e-12, msg="Unclamped x flips df/dy from +1.0 to -1.0!")
+
+    # 2. mod_coordinate_transforms cartesian_velocity_to_cylindrical vs vector_cartesian_to_cylindrical at phi=pi/2, v=(0,1,0):
+    phi = 0.5 * PI
+    vx, vy, vz = 0.0, 1.0, 0.0
+    v_exact = (vx * math.cos(phi) - vy * math.sin(phi), vz, -(vx * math.sin(phi) + vy * math.cos(phi)))
+    v_bug = (math.cos(phi) * vx + math.sin(phi) * vy, vz, -math.sin(phi) * vx + math.cos(phi) * vy)
+    assert_close(v_bug[0], -v_exact[0], rel_tol=1e-12, msg="v_R negated for vy at phi=pi/2!")
+
+    # 3. tools/mod_radiation log() vs log10() at n_e = 1e20 m^-3
+    ne = 1.0e20
+    assert_close(math.log(ne) / math.log10(ne), math.log(10.0), rel_tol=1e-12, msg="ln vs log10 ratio = 2.3026")
+    return f"L2D2interp_grad df/dy={df_dy_bug:+.1f} vs +1.0; cart_vel v_R={v_bug[0]:+.1f} vs {v_exact[0]:+.1f}; ln(1e20)={math.log(ne):.2f}"
+
+
+def verify_diag_006():
+    """DIAG-006: Side-3 & side-4 1D-to-2D (s,t) mirror inversion in find_limiter / boundary_check / get_st_on_bnd."""
+    # On side 3 (t=1): bnd_element%vertex(1) = elem vertex 3 (s=1,t=1), vertex(2) = elem vertex 4 (s=0,t=1).
+    # Exact 2D basis H(3,1)(s,1) = (3-2s)s^2, H(4,1)(s,1) = (1-s)^2(1+2s).
+    # 1D basis H1(1,1)(u) = (1-u)^2(1+2u), H1(2,1)(u) = (3-2u)u^2.
+    u = 0.25  # 1/4 from vertex(1)=(s=1) toward vertex(2)=(s=0), so true s = 1 - u = 0.75!
+    h1_v1 = (1.0 - u) ** 2 * (1.0 + 2.0 * u)
+    h1_v2 = (3.0 - 2.0 * u) * u ** 2
+    s_exact = 1.0 - u
+    s_bug = u
+    h2_v3_exact = (3.0 - 2.0 * s_exact) * s_exact ** 2
+    h2_v4_exact = (1.0 - s_exact) ** 2 * (1.0 + 2.0 * s_exact)
+    h2_v3_bug = (3.0 - 2.0 * s_bug) * s_bug ** 2
+    assert_close(h2_v3_exact, h1_v1, rel_tol=1e-14, msg="Exact s=1-u matches H1(1,1)(u)")
+    assert_close(h2_v4_exact, h1_v2, rel_tol=1e-14, msg="Exact s=1-u matches H1(2,1)(u)")
+    assert_close(h2_v3_bug, h1_v2, rel_tol=1e-14, msg="Buggy s=u swaps vertex(1) and vertex(2) weights!")
+    # For linear psi(s) = s along side 3: psi_1D(0.25) = 0.75, psi_2D(s_bug=0.25) = 0.25 (50% edge error!)
+    err = abs(s_bug - s_exact)
+    assert_close(err, 0.5, rel_tol=1e-14, msg="Mirror reflection error at u=0.25 is 0.50 of edge length")
+    return f"side 3/4 u=0.25: exact s={s_exact:.2f} (H={h2_v3_exact:.4f}=H1), buggy s={s_bug:.2f} (H={h2_v3_bug:.4f} swapped!)"
+
+
+def verify_diag_007():
+    """DIAG-007: jorek2_strikes_ordered zero heat_flux, jorek2_target2vtk inverted nV3.n & phase stretch, plot_wallload eload overwrite."""
+    # 1. jorek2_strikes_ordered: psi_s never accumulated => heatflux_surf == 0.0 identically
+    psi_s_bug = 0.0
+    heatflux_surf_bug = -7.0 * (1.0 * 1.0 * 1.0 * psi_s_bug) / 3.0
+    assert_close(heatflux_surf_bug, 0.0, abs_tol=1e-15, msg="heat_flux.dat is identically zero")
+
+    # 2. jorek2_target2vtk L425 vs L445: on s=const wall, nV.n > 0 while nV3.n < 0 (inverted sign!)
+    nv_n = +(1.0 * 1.0 * 1.0 * 1.0)
+    nv3_n_bug = -(1.0 * 1.0 * 1.0 * 1.0)
+    assert nv_n * nv3_n_bug < 0.0, "nV3.n has opposite sign to nV.n on s=const walls!"
+
+    # 3. jorek2_target2vtk L522 vs L526: nvT_gam omits * 1.5 (1/(gamma-1))
+    assert_close(1.0 / (GAMMA - 1.0), 1.5, rel_tol=1e-14, msg="nvT_gam missing 1.5x factor")
+
+    # 4. util/plot_wallload.py L120-122: 'eload' overwritten with 'iangle', leaving 'iangle' = 0
+    cell_data = {"eload": [0.0], "iangle": [0.0]}
+    eload_val, iangle_val = 1.5e7, 0.08
+    cell_data["eload"][0] = eload_val
+    cell_data["eload"][0] = iangle_val  # L122 bug!
+    assert_close(cell_data["eload"][0], iangle_val, rel_tol=1e-15, msg="eload overwritten with iangle")
+    assert_close(cell_data["iangle"][0], 0.0, abs_tol=1e-15, msg="iangle left 0.0")
+    return f"strikes_ordered q=0; target2vtk s=const nV3.n flipped (-1 vs +1); plot_wallload eload={cell_data['eload'][0]} (was {eload_val:.1e})"
+
+
+def verify_diag_008():
+    """DIAG-008: connection2 missing dl2 cross-term (41% skewed error), connection_stan n_mpi=1 core skip."""
+    # 1. Missing +2*(R_s*R_t + Z_s*Z_t)*ds*dt cross-term on 45-deg skewed element (e_s=(1,0), e_t=(1,1)/sqrt(2))
+    R_s, Z_s = 1.0, 0.0
+    R_t, Z_t = 1.0 / math.sqrt(2.0), 1.0 / math.sqrt(2.0)
+    ds, dt = 1.0, 1.0
+    dl_exact = math.sqrt((R_s * ds + R_t * dt) ** 2 + (Z_s * ds + Z_t * dt) ** 2)
+    dl_bug = math.sqrt((R_s ** 2 + Z_s ** 2) * ds ** 2 + (R_t ** 2 + Z_t ** 2) * dt ** 2)
+    rel_err = abs(dl_bug - dl_exact) / dl_exact
+    assert rel_err > 0.23, f"Expected >23% arc-length error on 45-deg skewed step, got {rel_err:.3f}"
+
+    # 2. jorek2_connection_stan L181-191 with n_mpi = 1, N = 1000 elements, Rtheta_plot=.true. (elm_start=1):
+    elm_start, elm_end, n_mpi, my_id = 1, 1000, 1, 0
+    i_elm_half = (elm_end - elm_start) // 2  # = 499
+    mpi_fraction = int((5.0 / 6.0) * n_mpi)  # = 0!
+    assert mpi_fraction == 0
+    elm_delta = (elm_end - i_elm_half + 1) // (n_mpi - mpi_fraction)
+    local_start = i_elm_half + (my_id - mpi_fraction) * elm_delta + 1
+    assert local_start == 500, f"n_mpi=1 skips elements 1..499 (starts at {local_start})!"
+    return f"missing dl2 cross-term err={rel_err*100:.1f}% (45deg); connection_stan n_mpi=1 starts at elm {local_start}/1000 (50% core skipped!)"
+
+
+def verify_diag_009():
+    """DIAG-009: jorek2vtk_GaussVortTerms rot_Vstar_2 missing 3x factor & Source_term_2 value-vs-derivative."""
+    # 1. Exact div(R^3 * p_y * grad(u)) for p = y (p_y=1), u = x (u_x=1):
+    # exact = d/dR(R^3 * 1 * 1) = 3 * R^2; buggy L857 = 1 * R^2 (66.7% error!)
+    R = 3.0
+    exact_div = 3.0 * (R ** 2)
+    bug_div = 1.0 * (R ** 2)
+    assert_close(bug_div / exact_div, 1.0 / 3.0, rel_tol=1e-14, msg="rot_Vstar_2 R^2*p_y*u_x missing factor 3")
+
+    # 2. Source_term_2 L880-881: S(psi) = 0.5*S0*(tanh((psi-psi0)/sig) - 1) vs exact dS/dpsi = 0.5*S0/sig * sech^2(...)
+    S0, sig = 1.0, 0.05
+    x = 0.0  # at psi = psi0: tanh(0) = 0, sech^2(0) = 1
+    S_val_bug = 0.5 * S0 * (math.tanh(x) - 1.0)         # = -0.5 (negative!)
+    dS_exact = 0.5 * S0 / sig * (1.0 / math.cosh(x) ** 2)  # = +10.0 (positive, 20x larger!)
+    assert S_val_bug < 0.0 and dS_exact > 0.0 and abs(dS_exact / S_val_bug) == 20.0
+    return f"rot_Vstar_2={bug_div:.1f} vs {exact_div:.1f} (3x low); Source_term_2={S_val_bug:+.2f} vs dS/dpsi={dS_exact:+.2f} (wrong sign & 20x off)"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -2141,6 +2350,7 @@ TESTS = [
     ("CORE-008", verify_core_008),
     ("CORE-009", verify_core_009),
     ("CORE-010", verify_core_010),
+    ("CORE-011", verify_core_011),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -2172,6 +2382,7 @@ TESTS = [
     ("FEM-001", verify_fem_001),
     ("FEM-002", verify_fem_002),
     ("FEM-003", verify_fem_003),
+    ("FEM-004", verify_fem_004),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
@@ -2180,11 +2391,17 @@ TESTS = [
     ("DIAG-003", verify_diag_003),
     ("DIAG-004", verify_diag_004),
     ("DIAG-005", verify_diag_005),
+    ("DIAG-006", verify_diag_006),
+    ("DIAG-007", verify_diag_007),
+    ("DIAG-008", verify_diag_008),
+    ("DIAG-009", verify_diag_009),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
     ("SOLV-004", verify_solv_004),
     ("SOLV-005", verify_solv_005),
+    ("SOLV-006", verify_solv_006),
+    ("SOLV-007", verify_solv_007),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),

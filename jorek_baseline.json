@@ -48,7 +48,15 @@
     "matrix/construct_matrix_mod.f90",
     "models/equil_info.f90",
     "jorek2_main.f90",
-    "grids/mod_grid_conversions.f90"
+    "grids/mod_grid_conversions.f90",
+    "solvers/mod_gmres2.f90",
+    "solvers/spk.cpp",
+    "numerics/mod_matv.f90",
+    "diagnostics/RZ_minmax.f90",
+    "tools/mod_element_rtree.f90",
+    "tools/mod_openadas.f90",
+    "diagnostics/find_limiter.f90",
+    "grids/mod_boundary.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -316,6 +324,15 @@
       "doc": "core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md",
       "status": "open",
       "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-011": {
+      "doc": "core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md",
+      "status": "open",
+      "severity": "high",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
@@ -610,6 +627,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "FEM-004": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-004_rz_minmax_root_and_element_rtree_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
       "status": "open",
@@ -683,6 +709,42 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-006": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-006_live_boundary_orientation_limiter_and_find_strike.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-007": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-007_divertor_strikes_ordered_target2vtk_and_wallload.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-008": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-008_fieldline_connection_postprocessors_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-009": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-009_gauss_vorticity_and_wall_forces_postprocessors.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
@@ -721,6 +783,24 @@
     },
     "SOLV-005": {
       "doc": "solvers_and_timestepping/SOLV-005_convert2csr_mkl_intsize64_pastix_coicsr_and_block_csr.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-006": {
+      "doc": "solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-007": {
+      "doc": "solvers_and_timestepping/SOLV-007_strumpack_abi_matv_int64_bicgstab_and_latent_solvers.md",
       "status": "open",
       "severity": "critical",
       "tier": 1,

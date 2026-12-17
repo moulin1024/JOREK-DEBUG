@@ -73,6 +73,24 @@ def check_line_bounds(fpath, l1, l2):
     return None
 
 
+def git_blob_line_count(jorek_root, sha, rel_src, cache):
+    key = (sha, rel_src)
+    if key in cache:
+        return cache[key]
+    res = subprocess.run(
+        ["git", "-C", jorek_root, "show", f"{sha}:{rel_src}"],
+        capture_output=True,
+        text=False,
+    )
+    if res.returncode == 0:
+        data = res.stdout
+        nlines = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+        cache[key] = nlines
+        return nlines
+    cache[key] = None
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="Validate JOREK-DEBUG repository integrity.")
     parser.add_argument(
@@ -143,6 +161,8 @@ def main():
             errors.append(f"UNREGISTERED in jorek_baseline.json: {rel_doc}")
 
     # 2 & 3. Check markdown links across all files
+    git_blob_cache = {}
+    jorek_has_git = jorek_root is not None and os.path.exists(os.path.join(jorek_root, ".git"))
     for md_path in all_md:
         rel_md = os.path.relpath(md_path, repo_root).replace(os.sep, "/")
         meta = doc_to_meta.get(rel_md)
@@ -170,13 +190,20 @@ def main():
                     )
                 if jorek_root is not None and not (is_fixed_doc and link_sha != expected_sha):
                     gh_checked += 1
-                    src_path = os.path.join(jorek_root, rel_src)
-                    if not os.path.exists(src_path):
-                        errors.append(f"MISSING JOREK SOURCE in {rel_md}: {rel_src}")
+                    nlines = git_blob_line_count(jorek_root, link_sha, rel_src, git_blob_cache) if jorek_has_git else None
+                    if nlines is not None:
+                        if l1 is not None and (l1 < 1 or l1 > nlines or (l2 is not None and (l2 < l1 or l2 > nlines))):
+                            errors.append(
+                                f"SOURCE LINE OOB in {rel_md}: {rel_src}@{link_sha[:9]} (L{l1}-L{l2} out of bounds, file has {nlines} lines)"
+                            )
                     else:
-                        oob = check_line_bounds(src_path, l1, l2)
-                        if oob:
-                            errors.append(f"SOURCE LINE OOB in {rel_md}: {rel_src} ({oob})")
+                        src_path = os.path.join(jorek_root, rel_src)
+                        if not os.path.exists(src_path):
+                            errors.append(f"MISSING JOREK SOURCE in {rel_md}: {rel_src}")
+                        else:
+                            oob = check_line_bounds(src_path, l1, l2)
+                            if oob:
+                                errors.append(f"SOURCE LINE OOB in {rel_md}: {rel_src} ({oob})")
                 continue
             if url.startswith("http://") or url.startswith("https://"):
                 continue
