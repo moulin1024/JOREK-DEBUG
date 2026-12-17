@@ -2,6 +2,16 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.18.0] - 2026-12-18 — Empirical 4-Journal Publication Impact Audit (2021–2026) & Annotated Smoking-Gun Figure Gallery
+
+- **4-Journal Literature Audit (`reports/publication_impact_report.md`):**
+  - Replaced preliminary bug-impact notes with a complete timeline-strict forensic audit of **95** post-2020 (`2021–2026`) JOREK papers across *Nuclear Fusion* (51), *Physics of Plasmas* (21), *PPCF* (21), and *Physical Review Letters* (2) — **90/95 (`94.7%`) full-text audited** against verified `JOREK-DEBUG` records (Rounds 1–7 baseline, 102 records) and exact pre-submission `git` checkouts (plus 10 pre-2021 anchor papers from 2020): **26 Tier A (`31.3%` of 83 audited simulation/mixed papers)**, **29 Tier B (`34.9%`)**, **28 Tier C (`33.7%`)**, and **12 Tier D**.
+  - Prioritized **17 direct "smoking-gun" Tier-A1 associations** (plus 6 Tier-B direct matches) linking verified live bugs directly to explicitly reported anomalies, puzzles, or discrepancies in published figures/text.
+  - Added refined `git blame` chronology discoveries (`RMHD-012` live in `model303` since `2020-09-24` `ddbb2c765`; `CORE-002` `abs(Jb)` live since `2015-03-27` `33a7f97b8`; pre-Nov-2022 `CORE-001` linear extrapolation vs. post-Nov-2022 clamping).
+- **Visual Smoking-Gun Gallery (`reports/figures/*.png`) & Portal Support:**
+  - Added **12 high-resolution (240 DPI) cropped and annotated exhibits** from published PDFs (`01_smith_2020_src005.png` through `12_artola_2021_rmhd003.png`) embedded in `reports/publication_impact_report.md`.
+  - Updated `scripts/build_site.py` (copy `reports/figures/` into `_site/reports/figures/` and rewrite `./figures/` links for `portal.json`) and `site_src/assets/app.css` (responsive `.md-body img` styling) so all figures render cleanly on the GitHub Pages portal.
+
 ## [0.17.0] - 2026-12-17 — Deep Audit Round 13: 100% Util, Equation Codegen, Data Extractor, IMAS/ParaView, HowTo, & Benchmark Coverage Completed (9 New Verified Bug Records; 159 Total)
 
 - **100.0% Utility, Codegen, Data-Extractor, IMAS/ParaView, HowTo, & Benchmark Coverage Milestone (`767/767` Non-Test Files, `320,873` LOC Audited; `91.7%` of Total Repository LOC):**

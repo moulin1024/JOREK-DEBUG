@@ -1026,6 +1026,15 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 }
 
 .md-body p { margin: 0 0 13px; }
+.md-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 14px auto 22px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+}
 .md-body ul, .md-body ol { margin: 0 0 14px; padding-left: 24px; }
 .md-body li { margin-bottom: 5px; }
 

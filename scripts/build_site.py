@@ -573,6 +573,8 @@ def build_site(repo_root, out_dir):
         if os.path.exists(abs_path):
             with open(abs_path, "r", encoding="utf-8") as fh:
                 md_body = fh.read()
+            # Rewrite report-relative figure links (./figures/...) so they resolve from _site/ root
+            md_body = md_body.replace("](./figures/", "](reports/figures/")
             reports_out.append(
                 {
                     "slug": slug,
@@ -635,6 +637,11 @@ def build_site(repo_root, out_dir):
             shutil.copytree(src_path, dst_path)
         else:
             shutil.copy2(src_path, dst_path)
+
+    # Copy companion report figures (reports/figures/ -> _site/reports/figures/)
+    rep_figs_src = os.path.join(repo_root, "reports", "figures")
+    if os.path.isdir(rep_figs_src):
+        shutil.copytree(rep_figs_src, os.path.join(out_dir, "reports", "figures"))
 
     # Stamp live bug & proof counts into built index.html meta description
     built_index = os.path.join(out_dir, "index.html")
