@@ -2,6 +2,26 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.8.0] - 2026-12-17 — Deep Audit Round 4: Classic Models (`303/401/305/306/710/711`) & Equilibrium/FEM Core (11 New Verified Bug Records; 80 Total)
+
+- **Core Sources (`SRC-005`):**
+  - `SRC-005`: `LIVE DEFAULT` across **18 JOREK models** (`001, 180, 183, 199, 303, 305–307, 333, 401, 500–502, 600, 710–712, 750`): `mod_sources.f90` omits `Z > Z_xpoint(2)` upper-PFR mirroring, injecting ~100% core heat & particle sources into the upper divertor PFR ($20.1\times$ at $\psi_n=0.85$, $403\times$ at $\psi_n=0.70$) in every `UPPER_XPOINT` and `DOUBLE_NULL` simulation.
+- **Classic Reduced-MHD Models (`RMHD-017`, `RMHD-018`, `RMHD-019`):**
+  - `RMHD-017`: `model401` `LIVE DEFAULT` 2T `corr_neg_temp` floors single-species `Ti0`/`Te0` against total `T_1=2*Te_1` ($+36.8\%$ $T$ $\to$ $+119\%$ $\chi_\parallel$, $-37.5\%$ $\eta/\mu/\nu_{ei}$, $+17\%$ $c_s$); wrong 2T diamagnetic init `u=-tauIC*(pi+pe)` vs `-2*tauIC*pi`; namelist omissions silently misrouting RMPs to `(2,3)` and dropping `wall_file` / `gamma_*_stangeby` / `Wdia`.
+  - `RMHD-018`: `model303`/`401` unfiltered `boundary_matrix_open` imposing random-sign `Zbig=1e12` Mach-1 flow on closed walls (`bnd=2`) + `1e-6` floor ($10\times$ $c_s$); `model401` unreset `NEO` `amat(7,2)`; `model303` unregularized `1/Btheta2**2` NaN & $1000\times$ `amat_27`; uncapped `eta_T_ohm` ($3.16\times 10^4\times$); `bn_b` missing edge sign flip; `TG_num6/8` `BigR**2` vs `BigR**3`; $\partial_s\partial_t(R^2\Omega)$ copy-paste typos.
+  - `RMHD-019`: `model305`/`306` Mach-1 `Vpar` overwriting `var_jec`/`var_jec2` + guaranteed `Inf*0=NaN` for `n_tor>=2` + `0/0=NaN` open BC; hard compile failures (undeclared `Omega`/`dOmega_*`, `model306` `aux_nodes` ABI); `Vt0` missing $2\pi R^2/F_0$; `TG_num6` $R\times$.
+- **Full-MHD Tokamak Models (`FMHD-007`, `FMHD-008`):**
+  - `FMHD-007`: `model710` `eq_aux` stack buffer overflow (`n_aux_var=12 > n_var=8` under `'epf'`, corrupting adjacent Gauss point `PI_RR..PI_RZ`) + absent `aux_nodes` deref; unreset `ELM_pnn` growing unboundedly (`710/711/712/750`); `model711`/`712` uncapped `eta_T_ohm` ($3.16\times 10^{10}\times$).
+  - `FMHD-008`: `model710/711/712/750` `LIVE DEFAULT` centrifugal Jacobian `2*Up*Up0**2/R` (sign flip for $U_{\phi 0}<0$); `eta_ARAZ_const` missing toroidal curl; `JZ0_AR__p` `/R**2` ($36\times$ ITER); 3D Hall Jacobian sign flip & missing cancellation; strong-form Mach-1 `bn` extra `/R`, late `cs_direction=1` inflow reversal, spurious `factor*R_b/R`, `L_b^2` scaling mismatch, overwritten `index_node` (`n_order>=5`); open-BC `bf_t` dumped into tangential columns.
+- **Bi-Quintic FEM, Matrix Assembly, & Sparse Solvers (`FEM-003`, `SOLV-004`, `SOLV-005`):**
+  - `FEM-003`: Symbolically verified `elements/mod_basisfunctions.f90` clean, while exposing 3 bi-quintic (`n_order>=5`) bugs: broken $C^2$/$G^2$ continuity (`size(5:6)=1` $\to$ $4\times$ curvature jump on 2:1 mesh), `fix_axis_nodes` leaving DOFs `6..9` unpenalized (singular matrix), and 12-model Mach-1 `H1_ss(1,2)==0` instead of `H1_ss(1,3)==20`.
+  - `SOLV-004`: `construct_matrix_mod` `keep_n0_const` corrupting all $n>0$ cosine preconditioner diagonals with `1e15` & broken `#ifdef JECCD` loop; `treat_axis` `i_harm(i)` heap overflow; free-boundary `DIRECT_CONSTRUCTION` null-ptr segfault & hardcoded `i_tor` bounds; `mod_poiss` untransformed `ELM_axis`/`ELM_bnd` & singular free-boundary axis GS; `update_values` compounded $P(m)\cdots P(1)$ corruption.
+  - `SOLV-005`: PaStiX 6 `coicsr` heap overflow (`ac_mat%ng` vs `n_d`) & `-DUSEMKL -DINTSIZE64` equilibrium CSC corruption; `convert2csr` OOB/ABI; 5-file 32-bit `INTSIZE64` negative-index truncation; BCSR `block_size=1` OOB; `type_SP_MATRIX` `iblockptr` leak, stale `bcsr_mapped`, & aliased `move_to` pointers.
+- **Equilibrium, Profiles, & Core Driver (`CORE-009`, `CORE-010`):**
+  - `CORE-009`: `equil_info.f90` `LIVE DEFAULT` `ES%LCFS_is_lost` MPI rank split (rank 0 SOL `1.01` vs workers physical $\psi_N$) + guaranteed `-Inf`/`SIGFPE` in `LCFS_shape_parameters`; Full-MHD `psi_axis_init=0` divide-by-zero; `find_xpoint` uninitialized `i_elm_xp_init` OOB segfault & false `ifail=0`.
+  - `CORE-010`: `jorek2_main.f90` `LIVE DEFAULT` multi-rank unguarded `export_restart('jorek_equil_rz')` race with empty worker ranks, uninitialized `freeb_equil2`, & `REDO_LU`/`STOP_NOW` collective MPI deadlock; `equilibrium.f90` 2T uninitialized/stale `Z` (`SIGFPE` in Full-MHD) & omitted Full-MHD `psi_offset_freeb` subtraction; `kinetic_main` `DIRECT_CONSTRUCTION` segfault & $n_{\text{tor}}\times$ `pc%row_index` overflow; `mod_iterate2area` uninitialized/stale `area`; `datatypes/profiles.f90` `constructProf` zeroing `len`.
+- **Provenance & Verification:** Removed all commit author attributions across all 71 tracked docs (253 clickable GitHub commit links), extended `verification/verify_all_derivations.py` to **78/78** passing proofs, and rebuilt the interactive portal with all **80** bug records.
+
 ## [0.7.0] - 2026-12-17 — Deep Audit Round 3 (18 New Verified Bug Records Across Unaudited Subsystems; 69 Total)
 
 - **MPI, Restarts, Solvers, & Grids (`SOLV-002`, `SOLV-003`, `FEM-002`):**

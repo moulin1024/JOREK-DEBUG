@@ -40,7 +40,15 @@
     "communication/mod_import_restart.f90",
     "diagnostics/integrals_3D.f90",
     "diagnostics/jorek2vtk.f90",
-    "grids/grid_utils/mod_exchange_indices.f90"
+    "grids/grid_utils/mod_exchange_indices.f90",
+    "models/model600/mod_sources.f90",
+    "models/model401/mod_elt_matrix_fft.f90",
+    "models/model710/mod_elt_matrix_fft.f90",
+    "models/model711/mod_elt_matrix_fft.f90",
+    "matrix/construct_matrix_mod.f90",
+    "models/equil_info.f90",
+    "jorek2_main.f90",
+    "grids/mod_grid_conversions.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -187,6 +195,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-017": {
+      "doc": "rmhd_core/RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-018": {
+      "doc": "rmhd_core/RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-019": {
+      "doc": "rmhd_core/RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -268,6 +303,24 @@
       "pr": null,
       "fix_sha": null
     },
+    "CORE-009": {
+      "doc": "core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-010": {
+      "doc": "core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "FMHD-001": {
       "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
       "status": "open",
@@ -315,6 +368,24 @@
     },
     "FMHD-006": {
       "doc": "full_mhd/FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-007": {
+      "doc": "full_mhd/FMHD-007_model710_eq_aux_stack_overflow_elmpnn_and_ohmic_cap.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-008": {
+      "doc": "full_mhd/FMHD-008_fullmhd_centrifugal_ohmic_hall_eta_araz_and_bc_bugs.md",
       "status": "open",
       "severity": "critical",
       "tier": 1,
@@ -503,6 +574,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "SRC-005": {
+      "doc": "sources_and_injection/SRC-005_all_models_upper_pfr_core_source_injection.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "FEM-001": {
       "doc": "fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md",
       "status": "open",
@@ -514,6 +594,15 @@
     },
     "FEM-002": {
       "doc": "fem_vacuum_and_diagnostics/FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-003": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-003_biquintic_c2_continuity_mach1_h1ss_and_hz_coord_pp.md",
       "status": "open",
       "severity": "critical",
       "tier": 1,
@@ -616,6 +705,24 @@
       "doc": "solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md",
       "status": "open",
       "severity": "high",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-004": {
+      "doc": "solvers_and_timestepping/SOLV-004_construct_matrix_keep_n0_treat_axis_and_direct_const.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-005": {
+      "doc": "solvers_and_timestepping/SOLV-005_convert2csr_mkl_intsize64_pastix_coicsr_and_block_csr.md",
+      "status": "open",
+      "severity": "critical",
       "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,

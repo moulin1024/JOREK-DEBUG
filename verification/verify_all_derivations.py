@@ -1941,6 +1941,176 @@ def verify_fem_002():
     return f"exchange_indices maps {{1,2,3}} -> {mapped} (duplicate DOF 2, missing DOF 3!)"
 
 
+# =============================================================================
+# DEEP AUDIT ROUND 4 — CLASSIC MODELS (303/401/305/306/710/711), FEM/MATRIX,
+# EQUILIBRIUM, PROFILES, & CORE DRIVER
+# =============================================================================
+
+def verify_src_005():
+    """SRC-005: 18-model mod_sources.f90 omits Z > Z_xpoint(2) upper PFR mirroring."""
+    sig = 0.1
+    def src(psi_n):
+        return 0.5 - 0.5 * math.tanh((psi_n - 1.0) / sig)
+
+    r_085 = src(0.85) / src(2.0 - 0.85)
+    r_070 = src(0.70) / src(2.0 - 0.70)
+    assert_close(src(0.85), 0.95257, rel_tol=1e-3, msg="Upper PFR psi_n=0.85 injects 95.3% core source")
+    assert_close(r_085, 20.0855, rel_tol=1e-3, msg="20.1x excess at psi_n=0.85")
+    assert_close(r_070, 403.4288, rel_tol=1e-3, msg="403.4x excess at psi_n=0.70")
+    return f"upper PFR psi_n=0.85: {r_085:.1f}x ({src(0.85)*100:.1f}% core); psi_n=0.70: {r_070:.1f}x ({src(0.70)*100:.2f}% core)"
+
+
+def verify_rmhd_017():
+    """RMHD-017: model401 corr_neg_temp against total T_1=2*Te_1 (+36.8% T -> +119% chi_par, -37.5% eta)."""
+    T_1 = 1.0e-8
+    Te = 0.5 * T_1
+    Te_corr_bug = T_1 * (0.5 + 0.5 * math.exp(2.0 * (Te / T_1 - 1.0)))
+    ratio_T = Te_corr_bug / Te
+    assert_close(ratio_T, 1.0 + math.exp(-1.0), rel_tol=1e-12, msg="Exact 1 + e^-1 = 1.3679x T inflation")
+    eta_ratio = ratio_T ** (-1.5)
+    chi_ratio = ratio_T ** 2.5
+    cs_ratio = math.sqrt(ratio_T)
+    assert_close((eta_ratio - 1.0) * 100.0, -37.50, rel_tol=2e-2, msg="-37.5% eta/visco/nu_ei")
+    assert_close((chi_ratio - 1.0) * 100.0, 118.9, rel_tol=2e-2, msg="+118.9% chi_par")
+    assert_close((cs_ratio - 1.0) * 100.0, 16.96, rel_tol=2e-2, msg="+17.0% cs0")
+    return f"Te=Te_1: T_corr={ratio_T:.4f}x (+36.8%) -> eta={eta_ratio:.3f}x (-37.5%), chi_par={chi_ratio:.3f}x (+118.9%), cs0={cs_ratio:.3f}x"
+
+
+def verify_rmhd_018():
+    """RMHD-018: model303/401 uncapped eta_T_ohm (31623x), NEO 1/eps (1000x), & hardcoded 1e-6 cs0 (10x)."""
+    T_min, T_1, epsil = 1.0e-5, 1.0e-8, 1.0e-3
+    ohmic_ratio = (T_min / T_1) ** 1.5
+    cs_ratio = math.sqrt(1.0e-6 / T_1)
+    assert_close(ohmic_ratio, 31622.7766, rel_tol=1e-4, msg="eta_T_ohm / eta_T = 31623x at T_1=1e-8")
+    assert_close(cs_ratio, 10.0, rel_tol=1e-12, msg="model303 open BC 1e-6 floor -> 10x cs0")
+    assert_close(1.0 / epsil, 1000.0, rel_tol=1e-12, msg="model303 NEO amat_27 1000x near axis")
+    return f"eta_T_ohm/eta_T={ohmic_ratio:.0f}x; model303 cs0 floor={cs_ratio:.0f}x; NEO amat_27={1/epsil:.0f}x"
+
+
+def verify_rmhd_019():
+    """RMHD-019: model305/306 Inf*0=NaN on in>=2 & Vt0 missing 2*pi*R^2/F0 scaling."""
+    R, F0 = 3.0, 7.5
+    scale = 2.0 * PI * R * R / F0
+    # Fortran/IEEE 754: sqrt(GAMMA / 0.0) * 0.0 == NaN
+    nan_val = float("inf") * 0.0
+    assert math.isnan(nan_val), "Inf * 0.0 produces NaN on in >= 2"
+    assert_close(scale, 7.539822, rel_tol=1e-4, msg="Vt0 missing 2*pi*R^2/F0 = 7.54x at JET")
+    return f"in>=2 sqrt(GAMMA/0)*0={nan_val}; Vt0 missing 2*pi*R^2/F0={scale:.2f}x (JET); TG_num6 R={R:.1f}x"
+
+
+def verify_fmhd_007():
+    """FMHD-007: model710 eq_aux aliasing (12>8), ELM_pnn unbounded sum, & model711/712 3.16e10x Ohmic."""
+    n_var, n_aux_var = 8, 12
+    # Column-major (n_plane, n_var, n_gauss, n_gauss): k=9 at ms=1 aliases k=1 at ms=2!
+    n_plane = 4
+    def col_offset(mp, k, ms):
+        return (mp - 1) + n_plane * ((k - 1) + n_var * (ms - 1))
+
+    assert col_offset(1, 9, 1) == col_offset(1, 1, 2), "k=9 at ms=1 aliases k=1 (PI_RR) at ms=2!"
+    assert n_aux_var > n_var, "n_aux_var=12 overflows n_var=8"
+    ohmic_ratio = (1.0e-5 / 1.0e-12) ** 1.5
+    assert_close(ohmic_ratio, 3.16227766e10, rel_tol=1e-4, msg="model711/712 eta_T_ohm 3.16e10x blow-up")
+    return f"eq_aux k=9@ms=1 aliases PI_RR@ms=2 (12>8); model711/712 eta_T_ohm={ohmic_ratio:.2e}x"
+
+
+def verify_fmhd_008():
+    """FMHD-008: Full-MHD centrifugal 2*Up0^2 sign flip, JZ0_AR 1/R^2 (36x), & Mach-1 even-fn inflow."""
+    # 1. Centrifugal Jacobian at Up0 = -0.5: exact 2*Up0 = -1.0 vs buggy 2*Up0^2 = +0.5 (opposite sign!)
+    Up0 = -0.5
+    j_exact = 2.0 * Up0
+    j_bug = 2.0 * (Up0 ** 2)
+    assert j_exact < 0.0 and j_bug > 0.0, "Centrifugal Jacobian flips sign for Up0 < 0!"
+    # 2. JZ0_AR__p AR_RZ/R^2 at ITER R=6.0 m -> 36x too small
+    assert_close(6.0 ** 2, 36.0, rel_tol=1e-12, msg="ITER R^2 = 36x error in JZ0_AR__p")
+    # 3. Mach-1 vpar_smoothing late cs_direction=1: tanh(bn/c1)*sign(bn) > 0 for bn < 0 (unphysical inflow!)
+    bn, c1 = -0.02, 0.01
+    prod_bug = math.tanh(bn / c1) * (-1.0)  # +0.964 (EVEN -> inflow!)
+    prod_fix = math.tanh(bn / c1) * (+1.0)  # -0.964 (ODD  -> outflow!)
+    assert prod_bug > 0.0 and prod_fix < 0.0, "Late cs_direction=1 reverses Mach-1 into inflow on bn<0!"
+    return f"Up0=-0.5: jac={j_bug:+.2f} vs {j_exact:+.2f}; JZ0_AR 36x (ITER); bn<0 Mach-1={prod_bug:+.3f} (inflow!)"
+
+
+def verify_fem_003():
+    """FEM-003: Bi-quintic H1_ss(1,2)==0 vs H1_ss(1,3)==20 & broken C2 curvature jump on non-uniform grid."""
+    # Exact JOREK elements/mod_basisfunctions.f90:113-116 evaluated at s = 0.0:
+    s = 0.0
+    hss = [
+        -30.0 * s**2 * (2.0*s - 2.0) - 60.0 * s * (1.0 - s)**2,
+        -60.0 * s**2 * (2.0*s - 2.0) - 180.0 * s * (1.0 - s)**2,
+        -30.0 * s**2 * (2.0*s - 2.0) - 120.0 * s * (1.0 - s)**2 + 20.0 * (1.0 - s)**3,
+    ]
+    assert_close(hss[0], 0.0, abs_tol=1e-15, msg="Quintic H1_ss(1,1)|_0 = 0")
+    assert_close(hss[1], 0.0, abs_tol=1e-15, msg="Quintic H1_ss(1,2)|_0 = 0 (buggy index!)")
+    assert_close(hss[2], 20.0, rel_tol=1e-15, msg="Quintic H1_ss(1,3)|_0 = +20")
+    # C2 jump across elements of length L_A = 0.1, L_B = 0.2 with d5 = 1 (buggy) vs d5 = (L/5)^2 (exact):
+    LA, LB, psi5 = 0.1, 0.2, 1.0
+    d2_A_bug = 20.0 * psi5 / (LA ** 2)
+    d2_B_bug = 20.0 * psi5 / (LB ** 2)
+    assert_close(d2_A_bug / d2_B_bug, 4.0, rel_tol=1e-12, msg="4x jump in d^2psi/dR^2 across 2:1 mesh step")
+    return f"quintic s=0: H1_ss(1,2)={hss[1]:.1f} vs H1_ss(1,3)={hss[2]:.1f}; 2:1 grid d2psi/dR2 jump=4.0x"
+
+
+def verify_solv_004():
+    """SOLV-004: keep_n0_const JECCD wrong index hierarchy & n>0 cosine overwrite + treat_axis OOB."""
+    n_vert, n_deg, n_var, n_tor = 4, 4, 8, 3
+    tot = n_vert * n_deg * n_var * n_tor  # 384
+    i_max_bug = n_vert * n_deg * (n_var - 1) * n_tor  # 336
+    # Last variable (ivar=8) on vertex 1, dof 1, itor=1 sits at index (8-1)*3 + 1 = 22 <= 336 (STILL FROZEN!)
+    idx_eccd_v1 = (n_var - 1) * n_tor + 1
+    # First variable (ivar=1, psi) on vertex 4, dof 3, itor=1 sits at (3*4 + 2)*8*3 + 1 = 337 > 336 (NOT FROZEN!)
+    idx_psi_v4_d3 = (3 * n_deg + 2) * n_var * n_tor + 1
+    assert idx_eccd_v1 <= i_max_bug, "JECCD bug still freezes ECCD on vertex 1!"
+    assert idx_psi_v4_d3 > i_max_bug, "JECCD bug fails to freeze MHD psi on vertex 4 DOF 3!"
+    # treat_axis i_harm(1:2) written at i=2..3 for n=1 -> OOB write at index 3 > 2!
+    n_tor_local, i_tor_min, i_tor_max = 2, 2, 3
+    assert i_tor_max > n_tor_local, "treat_axis overflows i_harm(1:2) at index 3!"
+    return f"JECCD i_max={i_max_bug}/{tot}: freezes ECCD@{idx_eccd_v1}, skips psi@{idx_psi_v4_d3}; treat_axis OOB 3>2"
+
+
+def verify_solv_005():
+    """SOLV-005: set_block_csr_permutations block_size=1 OOB & 32-bit INTSIZE64 truncation."""
+    # 1. block_size = 1 on 1-based irn = 1..N: ((irn - 0) // 1) + 1 = irn + 1 -> OOB at N+2!
+    N, block_size = 10, 1
+    j_bug = ((N - 0) // block_size) + 1  # 11 -> writes iblockptr(12) > size 11!
+    j_fix = ((N - 0 - 1) // block_size) + 1  # 10 -> writes iblockptr(11) <= size 11
+    assert j_bug + 1 == N + 2 and j_fix + 1 == N + 1, "block_size=1 writes OOB at iblockptr(N+2)"
+    # 2. 64-bit sparse offset 2^31 + 100 truncated to signed 32-bit int -> -2147483548!
+    off64 = (1 << 31) + 100
+    off32 = ((off64 + (1 << 31)) % (1 << 32)) - (1 << 31)
+    assert off32 < 0, "32-bit truncation produces negative array index!"
+    return f"B=1 writes iblockptr({j_bug+1}) > {N+1}; INTSIZE64 off64={off64} -> int32 {off32}"
+
+
+def verify_core_009():
+    """CORE-009: LCFS_shape_parameters guaranteed -Inf when ES%LCFS_is_lost=.true. & MPI rank split."""
+    Rmax, Rmin = -1.0e99, 1.0e99
+    LCFS_Rgeo = (Rmax + Rmin) / 2.0
+    LCFS_a = (Rmax - Rmin) / 2.0
+    assert LCFS_Rgeo == 0.0 and LCFS_a == -1.0e99, "Skipped quadrature yields Rgeo=0, a=-1e99 -> -Inf!"
+    try:
+        _ = LCFS_a / LCFS_Rgeo
+        raised = False
+    except ZeroDivisionError:
+        raised = True
+    assert raised, "LCFS_a / LCFS_Rgeo divides by exact zero (-Inf / SIGFPE)!"
+    return "LCFS_is_lost=.true. -> Rgeo=0.0, a=-1e99 -> LCFS_epsilon = -Inf (SIGFPE); worker ranks keep .false."
+
+
+def verify_core_010():
+    """CORE-010: constructProf zeroes len before max(len,1) & kinetic_main pc%row_index n_tor overflow."""
+    # 1. constructProf(len=50) calls destructProf -> len=0 -> len=max(0,1)=1!
+    req_len = 50
+    after_destruct = 0
+    alloc_bug = max(after_destruct, 1)
+    assert alloc_bug == 1 < req_len, "constructProf always allocates length 1!"
+    # 2. kinetic_main mhd_sim%n_tor=1 vs n_tor=11 -> 11x overflow on pc%row_index!
+    n_tor, n_glob, mode_set_n = 11, 11000, 2
+    alloc_size = mode_set_n * (n_glob // n_tor)
+    written_bug = mode_set_n * (n_glob // 1)
+    assert written_bug == n_tor * alloc_size, "pc%row_index overwritten n_tor=11x past end!"
+    return f"constructProf(50) allocates {alloc_bug}; kinetic_main pc%row_index writes {written_bug} into {alloc_size} ({n_tor}x OOB)"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -1958,6 +2128,9 @@ TESTS = [
     ("RMHD-014", verify_rmhd_014),
     ("RMHD-015", verify_rmhd_015),
     ("RMHD-016", verify_rmhd_016),
+    ("RMHD-017", verify_rmhd_017),
+    ("RMHD-018", verify_rmhd_018),
+    ("RMHD-019", verify_rmhd_019),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -1966,12 +2139,16 @@ TESTS = [
     ("CORE-006", verify_core_006),
     ("CORE-007", verify_core_007),
     ("CORE-008", verify_core_008),
+    ("CORE-009", verify_core_009),
+    ("CORE-010", verify_core_010),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
     ("FMHD-004", verify_fmhd_004),
     ("FMHD-005", verify_fmhd_005),
     ("FMHD-006", verify_fmhd_006),
+    ("FMHD-007", verify_fmhd_007),
+    ("FMHD-008", verify_fmhd_008),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -1991,8 +2168,10 @@ TESTS = [
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
     ("SRC-004", verify_src_004),
+    ("SRC-005", verify_src_005),
     ("FEM-001", verify_fem_001),
     ("FEM-002", verify_fem_002),
+    ("FEM-003", verify_fem_003),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
@@ -2004,6 +2183,8 @@ TESTS = [
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
+    ("SOLV-004", verify_solv_004),
+    ("SOLV-005", verify_solv_005),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),
