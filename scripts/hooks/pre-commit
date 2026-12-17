@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+echo "[pre-commit] Running bug_audit_docs integrity and math verification checks..."
+python3 "${repo_root}/scripts/check_docs.py"

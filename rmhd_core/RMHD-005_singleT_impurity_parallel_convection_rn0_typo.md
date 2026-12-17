@@ -1,0 +1,91 @@
+# RMHD-005: Single-Temperature Impurity Parallel Convection Uses Neutral Density `rn0` Instead of Impurity Density `rimp0` (`model600`)
+
+| Field | Value |
+|---|---|
+| **Bug ID** | `RMHD-005` |
+| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
+| **Severity** | **Critical — Tier 1 (Field-Alignment & Energy-Advection Typo)** |
+| **Category** | Reduced-MHD Core PDE RHS (`var_T`) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2013) |
+| **Affected Models** | `model600` ONLY (1T impurity branch) |
+| **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` (and `with_vpar = .true.`) |
+| **Git Provenance** | `98367df1cd` (2022-02-18, Di Hu — *"Finished the implementation of the rhs terms (hopefully)"*) |
+
+---
+
+## 1. Detailed Bug Description
+
+In single-temperature (`with_TiTe = .false.`) mode with fluid impurities (`with_impurities = .true.`), the total thermal pressure is $p = (\rho + \alpha_{\text{imp}}(T)\rho_{\text{imp}})T$, so its directional derivative is:
+$$\mathbf{v}\cdot\nabla p = (\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}})(\mathbf{v}\cdot\nabla T) + T\,\mathbf{v}\cdot\nabla\rho + \alpha_{\text{imp}} T\,\mathbf{v}\cdot\nabla\rho_{\text{imp}}.$$
+
+Look at the three advection terms of `var_T` in [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2004-L2015):
+
+```fortran
+! L2004 (ExB advection of T): CORRECT (uses rimp0)
++ v * (r0 + rimp0*alpha_imp_bis) * BigR**2 * (T0_s  * u0_t - T0_t * u0_s) * tstep
+
+! L2010 (Toroidal parallel advection B_phi * dT/dphi): CORRECT (uses rimp0)
+- v * (r0 + rimp0*alpha_imp_bis) * F0 / BigR * Vpar0 * T0_p * xjac * tstep
+
+! L2013 (Poloidal parallel advection B_pol . grad T): BUG — TYPO `rn0` instead of `rimp0`!!
+- v * (r0 + rn0*alpha_imp_bis) * Vpar0 * (T0_s * ps0_t - T0_t * ps0_s) * tstep
+```
+
+This is a classic copy-paste carryover from legacy `model501`, where variable `rn0` stored the **impurity** density, whereas in `model600` `rn0` is the **fluid neutral** density (`= 0.d0` when `with_neutrals = .false.`) and `rimp0` is the impurity density! (Notice the Jacobian at [L4020](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L4020), [L4223](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L4223), [L4321](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L4321), [L4433](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L4433) DOES use `rimp0`, making the RHS and Jacobian inconsistent as well!)
+
+---
+
+## 2. Mathematical Derivation & Proof
+
+In JOREK reduced-MHD, the parallel advection operator along a magnetic field line is:
+$$-\mathbf{v}_\parallel \cdot \nabla T = -v_\parallel \mathbf{B}\cdot\nabla T = -v_\parallel \left( \frac{F_0}{R^2}\partial_\phi T + \frac{1}{R}[T, \psi] \right).$$
+
+Multiplying by $v\,(\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}})\,R\,x_{\text{jac}}$ yields:
+$$-v\,(\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}})\frac{F_0}{R}v_\parallel T_\phi\, x_{\text{jac}} - v\,(\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}}) v_\parallel (T_s \psi_t - T_t \psi_s).$$
+
+With the typo `rn0` in the second term, the code instead computes:
+$$-v\,(\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}}) v_\parallel (\mathbf{B}\cdot\nabla T) + \underbrace{v\, \alpha_{\text{imp,bis}}(\rho_{\text{imp}} - \rho_n) v_\parallel \frac{1}{R}[T, \psi]}_{\text{Spurious non-field-aligned residual!}}.$$
+
+### Consequences for a Pure Field-Aligned Temperature Structure ($\mathbf{B}\cdot\nabla T = 0$)
+For an axisymmetric or helically aligned temperature distribution satisfying $\mathbf{B}\cdot\nabla T = 0$ (e.g., $\frac{F_0}{R^2}\partial_\phi T = -\frac{1}{R}[T,\psi]$ along a field line with $m/n = q$), the true parallel advection $-\mathbf{v}_\parallel\cdot\nabla T$ must vanish identically!
+With `L2013` buggy (and `with_neutrals = .false.` so `rn0 = 0`):
+- Toroidal term (`L2010`): $-(\rho + \alpha_{\text{imp,bis}}\rho_{\text{imp}}) v_\parallel \frac{F_0}{R^2}\partial_\phi T$
+- Poloidal term (`L2013`): $-\rho v_\parallel \frac{1}{R}[T, \psi] = +\rho v_\parallel \frac{F_0}{R^2}\partial_\phi T$
+- **Sum (non-zero!):** $-\alpha_{\text{imp,bis}}\rho_{\text{imp}} v_\parallel \frac{F_0}{R^2}\partial_\phi T \neq 0$!
+
+And for an **axisymmetric ($n=0$) plasma** ($\partial_\phi T = 0$, poloidal temperature gradient $[T,\psi] \neq 0$ along open SOL field lines or inside an SPI plasmoid): the entire impurity enthalpy convection along the poloidal field is **dropped completely** (`rn0 = 0`) or **corrupted by neutral density** (`rn0 /= 0`)!
+
+---
+
+## 3. Minimal Reproduction
+
+1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_005`).
+2. **JOREK Test:**
+   - Run `model600` (`with_TiTe = .false., with_impurities = .true., with_neutrals = .false.`) with a helical mode $(m, n)$ strictly resonant with $q = m/n$ ($\mathbf{B}\cdot\nabla T = 0$) in a uniform-$\rho_{\text{imp}}$, uniform-$v_\parallel$ plasma, OR inspect `get_terms` for term 4 of `var_T` in an axisymmetric impurity plasma with poloidal $\nabla_\parallel T \neq 0$.
+   - The RHS does not vanish for $\mathbf{B}\cdot\nabla T = 0$, and differs from the linearized Jacobian `amat(var_T, var_T)` (`L4223`), also degrading Newton convergence.
+
+---
+
+## 4. Impact Analysis
+
+- **Affected studies:** Every single-temperature (`with_TiTe = .false.`) `model600` impurity simulation (Ne/Ar MGI, SPI disruption mitigation, impurity seeding) since **February 2022** (`98367df1cd`).
+- **Magnitude:** In an Ar/Ne SPI plasmoid where $\rho_{\text{imp}} \sim \rho$ and $Z_{\text{imp}}$ varies steeply with $T$, $\alpha_{\text{imp,bis}} \rho_{\text{imp}}$ can be **$50\%$–$200\%$** of $\rho$ (even negative in cold neutral/low-$Z$ cores where $\alpha_{\text{imp}} \approx -0.95$, flipping the sign of `r0 + rimp0*alpha_imp_bis` vs `r0`!). Thus `L2013` can have an $\mathcal{O}(1)$ error in parallel heat convection and break field-alignment of 3D MHD modes in impurity-rich plasmas.
+
+---
+
+## 5. Fix Proposal
+
+```diff
+--- a/models/model600/mod_elt_matrix_fft.f90
++++ b/models/model600/mod_elt_matrix_fft.f90
+@@ -2010,7 +2010,7 @@
+                              - v * (r0 + rimp0*alpha_imp_bis) * F0 / BigR * Vpar0 * T0_p        * xjac * tstep * factor(var_T,4 ) &
+                              - v * T0 * F0 / BigR * Vpar0 * (r0_p + alpha_imp * rimp0_p)        * xjac * tstep * factor(var_T,4 ) &
+                             
+-                             - v * (r0 + rn0*alpha_imp_bis) * Vpar0 * (T0_s * ps0_t - T0_t * ps0_s)    * tstep * factor(var_T,4 ) &
++                             - v * (r0 + rimp0*alpha_imp_bis) * Vpar0 * (T0_s * ps0_t - T0_t * ps0_s)  * tstep * factor(var_T,4 ) &
+                              - v * T0 * Vpar0 * (r0_s * ps0_t - r0_t * ps0_s)                          * tstep * factor(var_T,4 ) &
+                              - v * T0 * Vpar0 * alpha_imp * (rimp0_s * ps0_t - rimp0_t * ps0_s)        * tstep * factor(var_T,4 ) &
+```
+
+No Jacobian changes are needed — `amat(var_T, var_psi/T/vpar/rhoimp)` already uses `rimp0`!
