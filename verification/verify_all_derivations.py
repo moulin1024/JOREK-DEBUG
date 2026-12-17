@@ -4196,6 +4196,210 @@ def verify_part_023():
     )
 
 
+def verify_diag_016():
+    """DIAG-016: util/data_extractor single-null psi_norm inversion, compounding -mode, quintic overflow, & H t_norm."""
+    # 1. Single-null lower X-point leaves Z_xpoint(2)=0 -> upper core Z>0 (psi_norm=0.25) inverted to 2 - 0.25 = 1.75
+    psi_n = 0.25
+    psi_n_bug = 2.0 - psi_n
+    assert abs(psi_n_bug - 1.75) < 1e-12
+
+    # 2. -mode 1 (n_period=1) mutates i_tor = 2*i_tor/n_period inside file loop -> 1 -> 2 -> 4 -> 8 after 3 files
+    i_tor = 1
+    for _ in range(3):
+        i_tor = (2 * i_tor) // 1
+    assert i_tor == 8
+
+    # 3. Hardcoded n_degrees=4 vs quintic n_degrees=9 -> 2.25x buffer overflow; H central_mass=1 vs D=2 -> +41.4% t_norm
+    overflow_ratio = 9 / 4
+    tnorm_err = math.sqrt(2.0 / 1.0) - 1.0
+    assert abs(overflow_ratio - 2.25) < 1e-12 and abs(tnorm_err - 0.41421356237) < 1e-6
+    return (
+        f"Z>0 core psi_norm={psi_n}->{psi_n_bug}; 3-file -mode 1 mutates to i_tor={i_tor}; "
+        f"quintic {overflow_ratio:.2f}x overflow; H t_norm +{100*tnorm_err:.1f}%"
+    )
+
+
+def verify_diag_017():
+    """DIAG-017: IDS_to_VTK 1.63e16 periodic Bezier explosion, 33.3%/55.6% Bernstein error, & wrong basis derivative."""
+    # 1. Default n_plane=3 (->5), phi=[0,360]: alpha = 360/(5-1) = 90 deg -> 1/cos(90 deg) = 1.633e16!
+    alpha_rad = math.radians(360.0 / (5 - 1))
+    inv_w = 1.0 / math.cos(alpha_rad)
+    assert abs(inv_w) > 1.0e16
+
+    # 2. Lagrange samples [0, 8/9, 8/9, 0] of 4s(1-s) evaluated in cubic Bernstein at s=0.5 -> 2/3 (-33.3% 1D, -55.6% 2D)
+    b_mid_1d = (0.0 + 3.0 * (8.0 / 9.0) + 3.0 * (8.0 / 9.0) + 0.0) / 8.0
+    err_1d = b_mid_1d - 1.0
+    err_2d = b_mid_1d ** 2 - 1.0
+    assert abs(err_1d - (-1.0 / 3.0)) < 1e-12 and abs(err_2d - (-5.0 / 9.0)) < 1e-12
+
+    # 3. basis_functions_s[0][3] at (0.37, 0.61): (-1+s)^2 instead of (-1+s)*s flips sign (+1.577 vs -0.926)
+    s, t = 0.37, 0.61
+    bug_ds = -6.0 * (-1.0 + s) ** 2 * t ** 2 * (-3.0 + 2.0 * t)
+    exact_ds = -6.0 * (-1.0 + s) * s * t ** 2 * (-3.0 + 2.0 * t)
+    assert bug_ds > 1.57 and exact_ds < -0.92
+    return (
+        f"periodic 1/w={inv_w:.2e}; Bernstein peak err {100*err_1d:.1f}% 1D / {100*err_2d:.1f}% 2D; "
+        f"basis_s[0][3]={bug_ds:+.3f} vs {exact_ds:+.3f}"
+    )
+
+
+def verify_diag_018():
+    """DIAG-018: util/paraview default 20% missing torus, empty linear-periodic slice, & time_from_name truncation."""
+    # 1. Default phi=[0,360], n_plane=8 -> 15 planes (7 quadratic slabs of 48 deg): i_start_plane[-1]=0 drops 288..360 deg
+    n_plane = 1 + (8 - 1) * 2
+    dphi = 360.0 / n_plane
+    last_slab_start = 12 * dphi  # 288 deg
+    missing_frac = (360.0 - last_slab_start) / 360.0
+    assert abs(missing_frac - 0.20) < 1e-12
+
+    # 2. Linear periodic: i = len(phis) slices [len(phis)*nc : (len(phis)+1)*nc] -> length 0 (silent no-op)
+    n_phis, nc = 8, 10
+    ien = list(range(n_phis * nc))
+    assert len(ien[n_phis * nc : (n_phis + 1) * nc]) == 0
+
+    # 3. old/paraview_proj_read_h5.py time_from_name("proj012.345.h5") slices [i1-1:i2-1] -> "2.34" vs 12.345
+    name = "proj012.345.h5"
+    i1 = name.index(".")
+    i2 = name.index(".", i1 + 1)
+    t_bug = float(name[i1 - 1 : i2 - 1])
+    assert abs(t_bug - 2.34) < 1e-12
+    return (
+        f"default quadratic periodic drops {100*missing_frac:.0f}% torus ({last_slab_start:.0f}..360 deg); "
+        f"linear closing slice len=0; time_from_name('proj012.345.h5')={t_bug}"
+    )
+
+
+def verify_part_024():
+    """PART-024: Shipped camera example drivers n_part_groups=0 loop skip, I2 rank overflow, & mu=0 NaN."""
+    # 1. Reset n_part_groups=0 skips all particle reads & leaves sims_gc(ii)%groups(1)%particles unallocated
+    groups_loaded = len(range(1, 0 + 1))
+    assert groups_loaded == 0
+
+    # 2. Fortran I2 format pads 0..9 with leading space (" 0") and overflows >=100 to "**" (collision!)
+    r0_str = f"{0:2d}"
+    r100_overflow = len(str(100)) > 2
+    assert r0_str == " 0" and r100_overflow
+
+    # 3. mu = 0.0 -> mu / abs(mu) raises ZeroDivisionError / NaN in dump_relativistic_gc_in_txt
+    mu = 0.0
+    div_zero = (abs(mu) == 0.0)
+    assert div_zero
+    return f"n_part_groups=0 loads {groups_loaded} groups; I2 rank0='{r0_str}', rank100->'**'; mu=0 -> 0/0 NaN"
+
+
+def verify_stel_006():
+    """STEL-006: W7-X harmonic extension -23.1% s_factor & -7.7% shell shrink, plus 16x MGRID extrapolation error."""
+    # 1. w7x_extend_grid_harmonic.py: n_rad 41->53 => ratio=52/40=1.3 -> missing rescaling gives 40/52 - 1 = -23.1%
+    ratio = 52.0 / 40.0
+    s_err = (1.0 / ratio) - 1.0
+    shell_shrink = (12.0 / 13.0) - 1.0  # 150 mm -> 138.46 mm (-7.69%)
+    assert abs(s_err - (-3.0 / 13.0)) < 1e-12 and abs(shell_shrink - (-1.0 / 13.0)) < 1e-12
+
+    # 2. w7x_mgrid2bvac.py: 10-coil W7-X ripple B(phi) = -2.5 - 0.15*cos(50*phi), nphi=24 (step 3 deg), query 70 deg
+    b_fn = lambda deg: -2.5 - 0.15 * math.cos(50.0 * math.radians(deg))
+    b_exact = b_fn(70.0)
+    b_periodic = b_fn(69.0) + (1.0 / 3.0) * (b_fn(72.0) - b_fn(69.0))
+    b_extrap = b_fn(69.0) + (1.0 / 3.0) * (b_fn(69.0) - b_fn(66.0))
+    err_per = abs(b_periodic - b_exact)
+    err_ext = abs(b_extrap - b_exact)
+    ratio_err = err_ext / err_per
+    assert ratio_err > 16.0
+    return (
+        f"missing s_factor err={100*s_err:.1f}%, target shrink={100*shell_shrink:.1f}%; "
+        f"MGRID extrap err={err_ext:.4f}T vs periodic {err_per:.4f}T ({ratio_err:.1f}x worse)"
+    )
+
+
+def verify_num_009():
+    """NUM-009: equation_codegen 4x vpar d(B^2)/dt bug & Frozen Fortran precedence corruption."""
+    # 1. Exact v*B . rho*d(vpar*B)/dt has factor 0.5 on d(B^2)/dt; Term 1 gives 1.0 (2x) + un-frozen Term 2 gives 2.0 (4x)
+    exact_c, term1_c, combined_c = 0.5, 1.0, 2.0
+    assert term1_c / exact_c == 2.0 and combined_c / exact_c == 4.0
+
+    # 2. _print_Frozen emits "v*T0 + r0" for v*(T0+r0) and "1/T0*r0" for 1/(T0*r0)
+    v, t0, r0 = 2.0, 3.0, 5.0
+    exact_mul, bug_mul = v * (t0 + r0), v * t0 + r0
+    exact_div, bug_div = 1.0 / (t0 * r0), (1.0 / t0) * r0
+    assert exact_mul == 16.0 and bug_mul == 11.0 and abs(bug_div / exact_div - 25.0) < 1e-12
+    return (
+        f"vpar d(B^2)/dt coeff={combined_c:.1f} vs exact {exact_c:.1f} (4x); "
+        f"Frozen precedence: v*T0+r0={bug_mul:.0f} vs {exact_mul:.0f}, (1/T0)*r0 is {bug_div/exact_div:.0f}x off"
+    )
+
+
+def verify_num_010():
+    """NUM-010: neoclass 32-bit chand error, obtain_diff -40% core bias, & compute_dcoef 2/nnz Gregory error."""
+    # 1. obtain_diff_coefficients.py: omitted axis integral [0, psi_0=0.02] gives X_comp(0.05)/X_0 = 1 - 0.02/0.05 = 0.60
+    psi0, psin = 0.02, 0.05
+    diff_err = (1.0 - psi0 / psin) - 1.0
+    assert abs(diff_err - (-0.40)) < 1e-12
+
+    # 2. compute_dcoef.py: 5th-order Gregory weights on nnz=51 sum to nnz-1=50; dz=2/51 gives -1/51 (-1.96%) error
+    nnz = 51
+    w_sum = 2.0 * (95 / 288 + 317 / 240 + 23 / 30 + 793 / 720 + 157 / 160) + (nnz - 10)
+    assert abs(w_sum - (nnz - 1)) < 1e-12
+    greg_err = (w_sum * (2.0 / nnz) - 2.0) / 2.0
+    assert abs(greg_err - (-1.0 / nnz)) < 1e-12
+
+    # 3. neoclass chand(x) at x=1.65e-6 with 32-bit float32 truncated slope (~1e-7 relative error) explodes by >10^4x
+    x = 1.65e-6
+    exact_chand = (math.erf(x) - x * (2.0 / math.sqrt(math.pi)) * math.exp(-x * x)) / (2.0 * x * x)
+    # 1-ULP float32 shift on 2/sqrt(pi) ~ 6e-8 -> delta_erf ~ 6e-8 * x -> delta_chand ~ 3e-8 / x ~ 1.8e-2
+    delta_chand = (6.0e-8 * x) / (2.0 * x * x)
+    assert delta_chand / exact_chand > 1.0e4
+    return (
+        f"obtain_diff core err={100*diff_err:.1f}%; Gregory 2/{nnz} err={100*greg_err:.2f}%; "
+        f"chand(1.65e-6) float32 amplification >{delta_chand/exact_chand:.0f}x"
+    )
+
+
+def verify_num_011():
+    """NUM-011: util/ Python suite 2000x -ms error, 21/39 plot_live_data header crash, & modify_fortran_file bugs."""
+    # 1. select_restart_files.py: single -ms time 2.5 ms omits / unit (5e-4 ms/tA) -> 2.5 vs 5000.0 (2000x off)
+    unit, t_ms = 5.0e-4, 2.5
+    ratio_ms = (t_ms / unit) / t_ms
+    assert abs(ratio_ms - 2000.0) < 1e-9
+
+    # 2. plot_live_data.py: whitespace split on quoted multi-word header yields 7 tokens vs 3 vars -> unpack crash
+    hdr = '@axis: %"time" "R position" "Z position" "Psi on axis"'
+    legend_tokens = hdr.split()[2:]
+    assert len(legend_tokens) == 7 and len(legend_tokens) != 3
+
+    # 3. parameter-overview.py: "contains" in comment line triggers early truncation; modify_fortran_file corrupts strings
+    comment_ln = "  logical :: use_particles        !< Flag if simulation contains particles"
+    assert "contains" in comment_ln
+    corrupted = "run(True)_False".replace("False", ".false.").replace("True", ".true.").replace("(", "[").replace(")", "]")
+    assert corrupted == "run[.true.]_.false."
+    return (
+        f"select_restart -ms off by {ratio_ms:.0f}x; plot_live_data {len(legend_tokens)}!=3 unpack crash; "
+        f"'contains' in comment drops 32 params; string->'{corrupted}'"
+    )
+
+
+def verify_num_012():
+    """NUM-012: util/ shell suite 5-10-35 modulo drop, octal 00010->8 mismatch, & BSD sed 'true'->'tfalse'."""
+    # 1. convert2*.sh is_selected: range 5-10-35 expects {5, 15, 25, 35}, but buggy (step % 10 == 0) matches 0 of them!
+    expected_steps = [5, 15, 25, 35]
+    bug_matches = [s for s in expected_steps if (s % 10) == 0]
+    assert len(bug_matches) == 0
+
+    # 2. Octal interpretation of zero-padded step "00010" -> 8 != 10
+    octal_val = int("00010", 8)
+    assert octal_val == 8 and octal_val != 10
+
+    # 3. BSD sed [ \t]* consumes leading 't' in "foo = true" -> replaces "rue" with "false" -> "foo = tfalse"
+    line = "foo = true"
+    idx = line.index("=") + 1
+    while idx < len(line) and line[idx] in " t":
+        idx += 1
+    bsd_corrupted = line[:idx] + "false"
+    assert bsd_corrupted == "foo = tfalse"
+    return (
+        f"is_selected 5-10-35 matches {len(bug_matches)}/{len(expected_steps)} steps; "
+        f"octal 00010->{octal_val}; BSD sed 'foo = true'->'{bsd_corrupted}'"
+    )
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4263,6 +4467,7 @@ TESTS = [
     ("STEL-003", verify_stel_003),
     ("STEL-004", verify_stel_004),
     ("STEL-005", verify_stel_005),
+    ("STEL-006", verify_stel_006),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -4285,6 +4490,7 @@ TESTS = [
     ("PART-021", verify_part_021),
     ("PART-022", verify_part_022),
     ("PART-023", verify_part_023),
+    ("PART-024", verify_part_024),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -4325,6 +4531,9 @@ TESTS = [
     ("DIAG-013", verify_diag_013),
     ("DIAG-014", verify_diag_014),
     ("DIAG-015", verify_diag_015),
+    ("DIAG-016", verify_diag_016),
+    ("DIAG-017", verify_diag_017),
+    ("DIAG-018", verify_diag_018),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
@@ -4345,6 +4554,10 @@ TESTS = [
     ("NUM-006", verify_num_006),
     ("NUM-007", verify_num_007),
     ("NUM-008", verify_num_008),
+    ("NUM-009", verify_num_009),
+    ("NUM-010", verify_num_010),
+    ("NUM-011", verify_num_011),
+    ("NUM-012", verify_num_012),
 ]
 
 

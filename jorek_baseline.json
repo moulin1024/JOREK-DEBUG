@@ -113,7 +113,17 @@
     "plots/plot_solution.f90",
     "particles/postprocessors/lights/mod_full_synchrotron_light_dist_vertices.f90",
     "particles/postprocessors/lights/mod_gyroaverage_synchrotron_light_dist_vertices.f90",
-    "particles/postprocessors/camera/mod_camera_perspective_static.f90"
+    "particles/postprocessors/camera/mod_camera_perspective_static.f90",
+    "util/data_extractor/fortran_process_jorek.f90",
+    "util/equation_codegen/src/jorek_equations/model600.py",
+    "util/equation_codegen/src/jorek_equations/fortran.py",
+    "util/neoclass_program/calculs_coefs.f90",
+    "util/obtain_diff_coefficients.py",
+    "util/IMAS/JOREK2IDS/IDS_to_VTK.py",
+    "util/paraview/jorek/jorek_read_h5.py",
+    "util/compile_run_unit_tests.py",
+    "util/parameter-overview.py",
+    "util/convert2vtk.sh"
   ],
   "bugs": {
     "RMHD-001": {
@@ -719,6 +729,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "STEL-006": {
+      "doc": "stellarator/STEL-006_w7x_w7a_divertor_grid_extension_zero_bfield_missing_sfactor_mgrid_extrap_and_pchip_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "PART-001": {
       "doc": "particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md",
       "status": "fixed_in_pr",
@@ -920,6 +939,15 @@
     },
     "PART-023": {
       "doc": "particles_and_rng/PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-024": {
+      "doc": "particles_and_rng/PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md",
       "status": "open",
       "severity": "high",
       "tier": 2,
@@ -1288,6 +1316,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-016": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-016_data_extractor_oob_yindex3d_gtt_psinorm_helicity_and_mode_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-017": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-017_imas_jorek2ids_drds_as_z_shape_crash_and_ids_to_vtk_1e16_bezier_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-018": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-018_paraview_h5_readers_missing_20pct_torus_element0_cache_and_list_gt_crash.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
@@ -1470,6 +1525,42 @@
       "status": "open",
       "severity": "medium",
       "tier": 3,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-009": {
+      "doc": "tools_and_numerics/NUM-009_equation_codegen_vpar_double_dt_b2_metric_zero_frozen_prec_and_neo_wipe.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-010": {
+      "doc": "tools_and_numerics/NUM-010_neoclass_nan_19850x_chand_norder7_6digit_gauss_diff_40pct_and_dcoef_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-011": {
+      "doc": "tools_and_numerics/NUM-011_util_python_suite_swallowed_tests_dropped_48_params_21_live_crashes_and_2000x_ms_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-012": {
+      "doc": "tools_and_numerics/NUM-012_util_shell_workflow_scripts_restart_deletion_infinite_loops_swallowed_ci_and_octal_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
