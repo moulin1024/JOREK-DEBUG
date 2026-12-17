@@ -56,7 +56,16 @@
     "tools/mod_element_rtree.f90",
     "tools/mod_openadas.f90",
     "diagnostics/find_limiter.f90",
-    "grids/mod_boundary.f90"
+    "grids/mod_boundary.f90",
+    "grids/grid_xpoint.f90",
+    "grids/grid_polar_bezier.f90",
+    "grids/grid_flux_surface.f90",
+    "grids/grid_inside_wall.f90",
+    "grids/mod_neighbours.f90",
+    "grids/grid_utils/find_RZ.f90",
+    "grids/grid_utils/mod_polygon.f90",
+    "grids/grid_utils/reorder_and_clean_flux_surfaces.f90",
+    "grids/grid_utils/update_boundary_types.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -629,6 +638,69 @@
     },
     "FEM-004": {
       "doc": "fem_vacuum_and_diagnostics/FEM-004_rz_minmax_root_and_element_rtree_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-005": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-005_xpoint_hessian_crz_half_and_xpoint_wall_builders.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-006": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-006_polar_flux_and_square_polar_grid_builder_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-007": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-007_grid_inside_wall_negative_jacobian_step_zlines_and_oob.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-008": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-008_boundary_neighbours_axis_treatment_and_patch_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-009": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-009_find_rz_polygon_raycast_crossings_and_spline_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-010": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-010_reorder_clean_flux_surfaces_and_extension_patch_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FEM-011": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-011_update_boundary_types_and_central_leg_final_grid_bugs.md",
       "status": "open",
       "severity": "critical",
       "tier": 1,

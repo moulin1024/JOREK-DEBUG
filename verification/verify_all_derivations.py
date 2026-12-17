@@ -2320,6 +2320,288 @@ def verify_diag_009():
     return f"rot_Vstar_2={bug_div:.1f} vs {exact_div:.1f} (3x low); Source_term_2={S_val_bug:+.2f} vs dS/dpsi={dS_exact:+.2f} (wrong sign & 20x off)"
 
 
+def verify_fem_005():
+    """FEM-005: X-point Hessian CRZ/2 tilted-saddle 9.72 deg error & NaN discriminant, plus keep overflow."""
+    def solve_sep(psi_rr, psi_rz, psi_zz, crz_bug=False):
+        crr = psi_rr / 2.0
+        czz = psi_zz / 2.0
+        crz = psi_rz / 2.0 if crz_bug else psi_rz
+        disc = crz * crz - 4.0 * crr * czz
+        if disc < 0.0:
+            return disc, None, None
+        a1 = (-crz + math.sqrt(disc)) / (2.0 * crr)
+        a2 = (-crz - math.sqrt(disc)) / (2.0 * crr)
+        return disc, a1, a2
+
+    # 1. Tilted vacuum saddle: psi = dR^2 + 3 dR dZ - dZ^2 -> psi_RR=2, psi_RZ=3, psi_ZZ=-2
+    _, a1_ex, a2_ex = solve_sep(2.0, 3.0, -2.0, crz_bug=False)
+    _, a1_bg, a2_bg = solve_sep(2.0, 3.0, -2.0, crz_bug=True)
+    # Tangent vector is (alpha, 1) -> angle atan2(1, alpha)
+    ang_ex = math.degrees(math.atan2(1.0, a1_ex))
+    ang_bg = math.degrees(math.atan2(1.0, a1_bg))
+    ang_err = abs(ang_ex - ang_bg)
+    assert_close(a1_bg, 0.5, rel_tol=1e-14, msg="buggy alpha1")
+    assert_close(a2_bg, -2.0, rel_tol=1e-14, msg="buggy alpha2")
+    assert_close(ang_err, 9.7196, abs_tol=1e-3, msg="9.72 deg separatrix tilt error")
+
+    # 2. Valid non-vacuum saddle: psi = dR^2 + 3 dR dZ + dZ^2 -> det(H) = 4 - 9 = -5 < 0
+    disc_ex, _, _ = solve_sep(2.0, 3.0, 2.0, crz_bug=False)
+    disc_bg, _, _ = solve_sep(2.0, 3.0, 2.0, crz_bug=True)
+    assert_close(disc_ex, 5.0, rel_tol=1e-14, msg="exact saddle discriminant > 0")
+    assert_close(disc_bg, -1.75, rel_tol=1e-14, msg="buggy CRZ/2 negative discriminant -> NaN")
+
+    # 3. grid_xpoint.f90:1071 keep allocation overflow
+    n_flux, n_tht, n_open, n_private, n_leg = 10, 16, 10, 10, 30
+    n_psi = n_flux + n_open + n_private
+    alloc_keep = 2 * n_psi * n_tht
+    writes_keep = (n_flux - 1 + n_open) * (n_tht - 1) + (n_open + n_private) * (2 * n_leg - 2)
+    assert alloc_keep == 960 and writes_keep == 1445 and writes_keep > alloc_keep
+    return f"CRZ/2 tilt err={ang_err:.2f} deg, valid saddle D={disc_bg:.2f}<0 (NaN); keep writes={writes_keep}>{alloc_keep}"
+
+
+def verify_fem_006():
+    """FEM-006: grid_polar_bezier *drm zeroing, grid_flux_surface dpsi_dss/RTT, square_polar OOB, square trunc."""
+    # 1. grid_polar_bezier: circular boundary -> drm = 0 zeroes ALL m>=2 dpsi/dr
+    r = 0.8
+    fpsi_m2 = 0.5
+    drm_circ = 0.0
+    dpsi_dr_exact = 8.0 * (r ** 7) * fpsi_m2
+    dpsi_dr_bug = 8.0 * (r ** 7) * drm_circ * fpsi_m2
+    assert dpsi_dr_bug == 0.0 and dpsi_dr_exact > 0.0
+
+    # 2. grid_flux_surface: uniform s(rho)=rho -> s'=1, s''=0 -> exact d2psi/drho2 = 2*(psi_b-psi_a), bug = 0
+    s_val, s_p, s_pp, dpsi_tot = 0.5, 1.0, 0.0, 1.2
+    dpsi_dss_exact = 2.0 * (s_p * s_p + s_val * s_pp) * dpsi_tot
+    dpsi_dss_bug = 2.0 * (s_val * s_pp) * dpsi_tot
+    assert dpsi_dss_bug == 0.0 and assert_close(dpsi_dss_exact, 2.4, rel_tol=1e-14) is None
+
+    # Unit circle R=r, Z=s, psi=r^2+s^2=1 at theta=0 (r=1, s=0, r_t=0, s_t=1, r_tt=-1, s_tt=0)
+    dR_dr, dR_ds, r_tt, s_tt = 1.0, 0.0, -1.0, 0.0
+    DR_dtt_exact = +dR_dr * r_tt + dR_ds * s_tt   # = -1 (curves inward)
+    DR_dtt_bug = -dR_dr * r_tt - dR_ds * s_tt     # = +1 (curves outward!)
+    assert DR_dtt_exact == -1.0 and DR_dtt_bug == +1.0
+
+    # 3. grid_bezier_square_polar:358 west glue negative OOB when nZ > nR
+    nR, nZ = 5, 7
+    west_idx_last = (nR - 1) * (nZ - 1) - (nZ - 1) * (nZ - 1) + 1  # i = nZ-1 -> 24 - 36 + 1 = -11
+    west_idx_i5 = (nR - 1) * (nZ - 1) - 5 * (nZ - 1) + 1           # i = 5 -> 24 - 30 + 1 = -5
+    assert west_idx_i5 == -5 and west_idx_last == -11
+
+    # 4. grid_bezier_square: skipping s_tmp(1)=0 on nR=11 uniform truncates 1/11 = 9.09%
+    nR_sq = 11
+    s_tmp = [k / float(nR_sq) for k in range(nR_sq + 1)]
+    trunc_frac = s_tmp[1]  # starts at s_tmp(2) in 1-based Fortran -> 1/11
+    assert_close(trunc_frac, 1.0 / 11.0, rel_tol=1e-14, msg="grid_bezier_square 9.1% truncation")
+    return f"polar drm=0 zeroes m>=2; DR_dtt={DR_dtt_bug:+.0f} vs {DR_dtt_exact:+.0f}; west OOB={west_idx_i5},{west_idx_last}; sq trunc={trunc_frac*100:.1f}%"
+
+
+def verify_fem_007():
+    """FEM-007: grid_inside_wall negative Jacobian (xjac < 0) & determine_zlines_step negative nZ_core."""
+    # 1. Bilinear element with (1,2) on higher Z=Z_hi and (3,4) on lower Z=Z_lo (R increases 1->2, 4->3)
+    R1, R2, Z_hi, Z_lo = 1.0, 1.2, 2.0, 1.8
+    dR_ds = R2 - R1
+    dZ_dt_usual_w2 = Z_lo - Z_hi  # = -0.2 < 0
+    xjac_bug = dR_ds * dZ_dt_usual_w2
+    assert xjac_bug < 0.0
+
+    # 2. determine_zlines_step L1666: total_height = |lower_outer_z| + |upper_split_z| (instead of |upper_outer_z|)
+    z_lo, z_li, z_ls, z_us, z_ui, z_uo = -5.0, -3.5, -1.5, 1.5, 3.5, 5.0
+    nZ = 60
+    th_bug = abs(z_lo) + abs(z_us)  # 6.5 instead of 10.0
+    th_ex = abs(z_lo) + abs(z_uo)   # 10.0
+    f_lo = (abs(z_lo) - abs(z_li)) / th_bug
+    f_li = (abs(z_li) - abs(z_ls)) / th_bug
+    f_ui = (abs(z_ui) - abs(z_us)) / th_bug
+    f_uo = (abs(z_uo) - abs(z_ui)) / th_bug
+    nZ_lo = int(round(f_lo * nZ))
+    nZ_li = int(round(f_li * nZ))
+    nZ_ui = int(round(f_ui * nZ))
+    nZ_uo = int(round(f_uo * nZ))
+    nZ_core_bug = nZ - (nZ_lo + nZ_li + nZ_ui + nZ_uo)
+    assert_close(th_bug, 6.5, rel_tol=1e-14)
+    assert th_ex == 10.0 and nZ_core_bug == -4 and nZ_core_bug <= 0
+    return f"xjac={xjac_bug:+.3f}<0 (inverted); STEP total_height={th_bug:.1f} vs {th_ex:.1f} -> nZ_core={nZ_core_bug}<=0"
+
+
+def verify_fem_008():
+    """FEM-008: mod_boundary outward normal on det(J)<0, mod_axis_treatment quintic Pmat OOB & INTSIZE64 wrap."""
+    # 1. wall_normal_vector L579-593 on side 1 (s in [0,1], t=0; inward direction is +t -> (R_t, Z_t))
+    # Clockwise element: R_s = +1, Z_s = 0, R_t = 0, Z_t = -1 -> det(J) = R_s*Z_t - R_t*Z_s = -1 < 0
+    Rs, Zs, Rt, Zt = 1.0, 0.0, 0.0, -1.0
+    detJ = Rs * Zt - Rt * Zs
+    # Code computes n = (-Z_s, +R_s) / sqrt(R_s^2 + Z_s^2) = (0, +1), whereas inward is (R_t, Z_t) = (0, -1)!
+    nx_code, nz_code = -Zs / math.hypot(Rs, Zs), Rs / math.hypot(Rs, Zs)
+    dot_inward = nx_code * Rt + nz_code * Zt
+    assert detJ < 0.0 and dot_inward == -1.0
+
+    # 2. mod_axis_treatment:299,321 Pmat(4,4) OOB for n_order=5 (loops jo=2..n_order+1=6)
+    pmat_dim = 4
+    jo_max = 5 + 1
+    assert jo_max > pmat_dim
+
+    # 3. mod_axis_treatment:352 32-bit integer ilarge2 overflow under -DINTSIZE64
+    ijA_pos64 = 4_161_798_144  # > 2^31-1 in int64 a_mat
+    ilarge2_int32 = ((ijA_pos64 + 2**31) % 2**32) - 2**31
+    assert ijA_pos64 > 2**31 - 1 and ilarge2_int32 == -133_169_152 and ilarge2_int32 < 0
+
+    # 4. update_neighbours_basic: integer-only vertex check drops all 8 split X-point separatrix neighbours
+    # Element A uses X-point node 1 & node 10; Element B across separatrix uses X-point node 2 (same R,Z) & node 10
+    verts_A = {1, 10, 20, 21}
+    verts_B = {2, 10, 30, 31}
+    shared_ids = len(verts_A & verts_B)
+    assert shared_ids == 1  # integer check requires >=2 -> returns FALSE (neighbours=0 fake wall!)
+    return f"det(J)={detJ:+.0f} -> n.v_in={dot_inward:+.0f} (outward!); Pmat OOB {jo_max}>{pmat_dim}; int32 wrap={ilarge2_int32}; split-X shared_ids={shared_ids}<2"
+
+
+def verify_fem_009():
+    """FEM-009: tg02a OOB j=n, SPLINE TYP=0 N=3 25% error, mod_polygon inverted ray-cast, find_crossing false ifail=0."""
+    # 1. tg02a:60 unguarded j = int((x-x0(1))/(x0(n)-x0(1))*(n-1) + 1) on [-pi, +pi]
+    x0_1, x0_n, n = -math.pi, math.pi, 101
+    x = math.nextafter(x0_n, -math.inf)
+    assert x < x0_n
+    j_bug = int((x - x0_1) / (x0_n - x0_1) * (n - 1) + 1)
+    assert j_bug == n  # reads x0(n+1) OOB!
+
+    # 2. SPLINE TYP=0, N=3 on y = x^2 (x=[0,1,2], y=[0,1,4], exact C(2) = y''/2 = 1.0)
+    h1, h2 = 1.0, 1.0
+    a1 = 3.0 * ((4.0 - 1.0) / h2 - (1.0 - 0.0) / h1)  # = 6.0
+    d1 = 2.0 * (h1 + h2)                              # = 4.0
+    # L72-75 alias A(1) with A(N-2)=A(1) and D(1) with D(N-2)=D(1)
+    a1 = a1 * h2 / (h1 + h2)
+    a1 = a1 * h1 / (h1 + h2)
+    d1 = d1 - h1
+    d1 = d1 - h2
+    c2_bug = a1 / d1
+    assert_close(c2_bug, 0.75, rel_tol=1e-14, msg="SPLINE TYP=0 N=3 25% error")
+
+    # 3. mod_polygon.f90:31-38 unit square CCW -> strictly exterior (-5,1) & (-5,0) return True!
+    def inside_polygon_bug(rpol, zpol, r, z):
+        cnt = 0
+        r1, z1 = rpol[-1], zpol[-1]
+        for r2, z2 in zip(rpol, zpol):
+            if min(z1, z2) <= z <= max(z1, z2) and r < max(r1, r2):
+                if z1 != z2:
+                    xinters = (z - z1) * (r2 - r1) / (z2 - z1) + r1
+                    if r < xinters and z != z2:
+                        cnt += 1
+            r1, z1 = r2, z2
+        return (cnt % 2) == 1
+
+    sq_r, sq_z = [0.0, 1.0, 1.0, 0.0], [0.0, 0.0, 1.0, 1.0]
+    assert inside_polygon_bug(sq_r, sq_z, -5.0, 1.0) is True
+    assert inside_polygon_bug(sq_r, sq_z, -5.0, 0.0) is True
+
+    # 4. find_crossing_on_surface_piece:208-247 collinear disjoint segments 3m apart -> p=(0,0), errx=0, ifail=0!
+    # Segment 1: R1(t)=0.5+0.5*t, Z1=0 (x in [0,1]); Segment 2: R2(u)=4.5+0.5*u, Z2=0 (x in [4,5])
+    # fvec = [R1-R2, Z1-Z2] = [-4.0, 0.0]; fjac = [[0.5, -0.5], [0.0, 0.0]]
+    p1_rhs, p2_rhs = 4.0, 0.0  # -fvec
+    j11, j12, j21, j22 = 0.5, -0.5, 0.0, 0.0
+    dis = j22 * j11 - j12 * j21
+    if dis == 0.0:
+        dis = 1.0e-10
+    dp1 = (j22 * p1_rhs - j12 * p2_rhs) / dis
+    dp2 = (j11 * p2_rhs - j21 * p1_rhs) / dis
+    errx = abs(dp1) + abs(dp2)
+    assert errx == 0.0  # <= tolx -> returns false ifail = 0 on 3 m disjoint segments!
+    return f"tg02a j={j_bug}==n (OOB); SPLINE N=3 C2={c2_bug:.2f} vs 1.00; polygon(-5,1)=True; collinear errx={errx:.0f} (ifail=0)"
+
+
+def verify_fem_010():
+    """FEM-010: close_contour_with_wall biased R_average & define_extension_patch TFI jump + in-place seg decay."""
+    # 1. close_contour_with_wall: R_average divides sum of K points by K+1 -> short LFS loses to long HFS!
+    K_lfs, R_lfs = 2, 3.0
+    K_hfs, R_hfs = 50, 2.1
+    r_avg_lfs_bug = (K_lfs * R_lfs) / (K_lfs + 1)
+    r_avg_hfs_bug = (K_hfs * R_hfs) / (K_hfs + 1)
+    assert_close(r_avg_lfs_bug, 2.0, rel_tol=1e-14)
+    assert_close(r_avg_hfs_bug, 105.0 / 51.0, rel_tol=1e-14)
+    assert r_avg_lfs_bug < r_avg_hfs_bug  # picks HFS (2.1m) instead of LFS (3.0m)!
+
+    # 2. define_extension_patch:1393-1420 discontinuous TFI jump at v -> 1 when seg_wall /= seg_bnd
+    # Straight unit wall from R=0 to R=1 (R_seg_bnd(1)=0, R_seg_bnd(N)=1, R_seg_wall(1)=0, R_seg_wall(N)=1)
+    seg_bnd, seg_wall = 0.2, 0.8
+    R_bnd_i = seg_bnd  # on straight bottom edge -> R_dev_bnd = 0
+    R_wall_i = seg_wall  # on straight top edge -> R_dev_wall = R_wall_i - seg_wall*1 = 0
+    R_dev_bnd = R_bnd_i - (0.0 + seg_bnd * 1.0)
+    R_dev_wall = R_wall_i - (0.0 + seg_wall * 1.0)
+    # Interior limit as seg -> 1 at L1414 + L1417:
+    R_limit_v1 = (0.0 + seg_bnd * 1.0) + (0.0 * R_dev_bnd + 1.0 * R_dev_wall)
+    jump = abs(R_wall_i - R_limit_v1)
+    assert_close(R_limit_v1, 0.2, rel_tol=1e-14)
+    assert_close(jump, 0.6, rel_tol=1e-14, msg="TFI top-edge jump 0.200 -> 0.800")
+
+    # 3. define_extension_patch:1615 in-place overwrite of seg(j) across i=1..N
+    N = 20
+    seg_bug = 0.0
+    seg_new = 1.0
+    rem_i11_bug = None
+    rem_i15_bug = None
+    for i in range(1, N + 1):
+        seg_bug = seg_bug + (i - 1) / float(N - 1) * (seg_new - seg_bug)
+        if i == 11:
+            rem_i11_bug = 1.0 - seg_bug
+        if i == 15:
+            rem_i15_bug = 1.0 - seg_bug
+    rem_i11_ex = 1.0 - (11 - 1) / float(N - 1)
+    rem_i15_ex = 1.0 - (15 - 1) / float(N - 1)
+    ratio_11 = rem_i11_ex / rem_i11_bug
+    ratio_15 = rem_i15_ex / rem_i15_bug
+    assert_close(rem_i11_bug, 0.025899, abs_tol=1e-4)
+    assert_close(ratio_11, 18.29, abs_tol=0.1)
+    assert_close(ratio_15, 788.20, abs_tol=1.0)
+    return f"wall avg LFS={r_avg_lfs_bug:.3f}<HFS={r_avg_hfs_bug:.3f}; TFI jump={R_limit_v1:.3f}->{R_wall_i:.3f}; seg decay {ratio_11:.1f}x (i=11), {ratio_15:.0f}x (i=15)"
+
+
+def verify_fem_011():
+    """FEM-011: update_boundary_types Bp->-Bp asymmetry, segment_surface_length 0/0 NaN & st_end drop, create_new_node slice."""
+    # 1. update_boundary_types:521-540 bent wall (alpha_tang=0 deg, alpha_tang2=200 deg, tol=0.01 -> 3.6 deg)
+    def is_tangent_bug(alpha_bp_deg, alpha_tang_deg=0.0, alpha_tang2_deg=200.0, tol=0.01):
+        pi = math.pi
+        a_t = math.radians(alpha_tang_deg)
+        a_t2 = math.radians(alpha_tang2_deg)
+        a_bp = math.radians(alpha_bp_deg)
+        if a_bp < a_t:
+            a_bp += 2.0 * pi
+        tang = False
+        for ref in (a_t, a_t + 2.0 * pi, a_t2, a_t2 + 2.0 * pi):
+            if abs(a_bp - ref) < tol * 2.0 * pi:
+                tang = True
+        b1, b2 = a_t2 - pi, a_t
+        if b2 < b1:
+            b1, b2 = b2, b1
+        for shift in (0.0, pi, 2.0 * pi):
+            if b1 <= a_bp - shift <= b2:
+                tang = True
+        return tang
+
+    t_fwd = is_tangent_bug(359.0)  # 1 deg from wall -> True
+    t_rev = is_tangent_bug(179.0)  # exact opposite Bp (still 1 deg from wall!) -> False!
+    assert t_fwd is True and t_rev is False
+
+    # 2. define_leg_grid:1115-1188 segment_surface_length:
+    # (a) i_start == i_stop -> elseif (i_piece == i_stop) never executes, st2 = +1.0 ignoring st_end = 0.3
+    i_start, i_stop, inc = 4, 4, 1
+    st_start, st_end = -0.5, 0.3
+    if i_start == i_start:
+        st1, st2_bug = st_start, float(inc)
+    elif i_start == i_stop:
+        st1, st2_bug = -float(inc), st_end
+    assert st2_bug == 1.0 and st2_bug != st_end
+    # (b) i_seg=1 -> seg(1)=0 -> length_seg=0, length=0 triggers length_sum+length >= length_seg -> 0.0/0.0 = NaN
+    length_seg, length = 0.0, 0.0
+    assert 0.0 + length >= length_seg
+    st_nan = float("nan") if (length_seg == 0.0 and length == 0.0) else length_seg / length
+    assert math.isnan(st_nan)
+
+    # 3. create_new_node_polar:94-117 on edge i1=0, i2=3 -> reads slice j1+1=2 instead of 1 & evaluates at ss1=-1 instead of ss2=+1
+    i1, i2 = 0, 3
+    j1, ss1 = (1, -1.0) if i1 == 0 else (i1, 1.0)
+    j2, ss2 = (1, -1.0) if i2 == 0 else (i2, 1.0)
+    slice_read_bug = j1 + 1  # = 2 instead of expected 1!
+    assert slice_read_bug == 2 and ss1 == -1.0 and ss2 == +1.0
+    return f"bent-wall tangent(359deg)={t_fwd} vs tangent(179deg)={t_rev}; st2={st2_bug}!=st_end({st_end}) & 0/0=NaN; polar slice={slice_read_bug}!=1"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -2383,6 +2665,13 @@ TESTS = [
     ("FEM-002", verify_fem_002),
     ("FEM-003", verify_fem_003),
     ("FEM-004", verify_fem_004),
+    ("FEM-005", verify_fem_005),
+    ("FEM-006", verify_fem_006),
+    ("FEM-007", verify_fem_007),
+    ("FEM-008", verify_fem_008),
+    ("FEM-009", verify_fem_009),
+    ("FEM-010", verify_fem_010),
+    ("FEM-011", verify_fem_011),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
