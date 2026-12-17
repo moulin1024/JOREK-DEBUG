@@ -103,7 +103,17 @@
     "models/model183/mod_boundary_ndotB.f90",
     "models/model501/mod_model_settings.f90",
     "models/model500/initialise_parameters.f90",
-    "models/model750/init_live_data_model.f90"
+    "models/model750/init_live_data_model.f90",
+    "diagnostics/psi_minmax.f90",
+    "diagnostics/integral_current.f90",
+    "diagnostics/new_diag/mod_new_diag.f90",
+    "diagnostics/jorek2_fieldlines_vtk.f90",
+    "communication/IMAS/imas2jorek.py",
+    "plots/plot_flux_surfaces.f90",
+    "plots/plot_solution.f90",
+    "particles/postprocessors/lights/mod_full_synchrotron_light_dist_vertices.f90",
+    "particles/postprocessors/lights/mod_gyroaverage_synchrotron_light_dist_vertices.f90",
+    "particles/postprocessors/camera/mod_camera_perspective_static.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -890,6 +900,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "PART-021": {
+      "doc": "particles_and_rng/PART-021_synchrotron_emission_wrong_gamma_and_gpar_prefactors_negative_radiance_and_cone_nan.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-022": {
+      "doc": "particles_and_rng/PART-022_fast_camera_near_field_drop_exposure_pixel_scaling_and_heap_oob_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-023": {
+      "doc": "particles_and_rng/PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -1202,6 +1239,51 @@
       "status": "open",
       "severity": "critical",
       "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-011": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-011_live_psi_minmax_integral_current_flux_surface_add_point_and_jorek2help_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-012": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-012_new_diag_aliasing_1char_hdf5_vtk_binary_and_postproc_driver_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-013": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-013_fieldlines_vtk_find_axis3d_fields_xyz_psi_at_rz_and_icoils_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-014": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-014_povray_cos_sin_swap_flux_surface_ring_stride_and_recalc_egr_bugs.md",
+      "status": "open",
+      "severity": "medium",
+      "tier": 3,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "DIAG-015": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-015_imas2jorek_cross_ids_grid_mismatch_and_live_plots_suite_bugs.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

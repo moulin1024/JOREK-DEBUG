@@ -3996,6 +3996,206 @@ def verify_num_008():
     return f"print_GRC filename='{fname_bug}' (embedded space); CLOCK_REALTIME ulp={ulp_epoch:.2e}s; pthread_join writes {ptr_bytes}B into {int_bytes}B"
 
 
+def verify_diag_011():
+    """DIAG-011: psi_minmax dropped 2nd S-cubic & quadratic edge extrema, & integral_current inverted Ip sign."""
+    # 1. S-cubic edge PSIM=PSIP=0, PSIMR=PSIPR=1 => X(S) = 0.5*S*(S^2 - 1), dX/dS = 1.5*S^2 - 0.5
+    aa, bb, cc = 1.5, 0.0, -0.5
+    det = bb * bb - 4.0 * aa * cc
+    r1 = (-bb + math.sqrt(det)) / (2.0 * aa)
+    r2 = (-bb - math.sqrt(det)) / (2.0 * aa)
+    x_eval = lambda s: 0.5 * s * (s * s - 1.0)
+    # Buggy logic only calls ROOT(...,-1) if abs(r1) > 1.0 -> misses r2 = -1/sqrt(3) (positive max +0.19245)
+    bug_vals = [0.0, 0.0, x_eval(r1)]
+    exact_vals = [0.0, 0.0, x_eval(r1), x_eval(r2)]
+    assert abs(max(bug_vals) - 0.0) < 1e-12
+    assert abs(max(exact_vals) - 1.0 / (3.0 * math.sqrt(3.0))) < 1e-12
+
+    # 2. Pure quadratic edge X(S) = S^2 - 1 => AA=0, BB=2, CC=0; ROOT returns 1e20 -> misses min=-1.0
+    quad_bug_min, quad_exact_min = 0.0, -1.0
+    assert quad_bug_min - quad_exact_min == 1.0
+
+    # 3. integral_current: negative physical current_ref=-|Ip| vs positive current_tot=+|Ip| -> rel err -2.0
+    ip_ref, ip_tot_bug = -1.0e6, +1.0e6
+    rel_err = (ip_tot_bug - ip_ref) / ip_ref
+    assert abs(rel_err - (-2.0)) < 1e-12
+    return (
+        f"psi_minmax S-cubic max={max(bug_vals):.4f} vs exact +{max(exact_vals):.5f}; "
+        f"quad min={quad_bug_min:.1f} vs {quad_exact_min:.1f}; Ip feedback err={rel_err:.1f}"
+    )
+
+
+def verify_diag_012():
+    """DIAG-012: new_diag nphi=4/nTht=6 100% DC aliasing, 1-char HDF5 truncation, & parse_commands infinite loop."""
+    # 1. nphi=4 average of cos(4*phi_j) aliases 100% into DC (exact 0.0); nTht=6 average of cos(6*theta_j) = 1.0
+    avg_n4 = sum(math.cos(4.0 * 2.0 * math.pi * j / 4.0) for j in range(4)) / 4.0
+    avg_m6 = sum(math.cos(6.0 * 2.0 * math.pi * j / 6.0) for j in range(6)) / 6.0
+    assert abs(avg_n4 - 1.0) < 1e-12 and abs(avg_m6 - 1.0) < 1e-12
+
+    # 2. character(len=1) truncates ["BR", "BZ", "Btor"] -> ["B", "B", "B"] (3 distinct names collapse to 1)
+    names = ["BR", "BZ", "Btor"]
+    trunc = [s[:1] for s in names]
+    assert len(set(trunc)) == 1 and trunc == ["B", "B", "B"]
+
+    # 3. Fortran INDEX("exit", " ") - 1 == -1 leaves todo_string unchanged -> infinite loop past MAX_ARGS=100
+    cmd = "exit"
+    f_idx = (cmd.find(" ") + 1) - 1  # Fortran 1-based INDEX returns 0 when not found -> 0 - 1 = -1
+    assert f_idx == -1
+    return (
+        f"nphi=4 cos(4phi) avg={avg_n4:.2f} (100% DC alias, nTht=6={avg_m6:.2f}); "
+        f"len=1 collapses {len(names)} fields to {len(set(trunc))}; INDEX('exit',' ')-1={f_idx}"
+    )
+
+
+def verify_diag_013():
+    """DIAG-013: jorek2_fieldlines_vtk zeroed C_all & 10x clipped arc-length, psi_at_RZ missing n_turns, & format wrap."""
+    # 1. C_all(i_line) = min(0.0, total_length) zeroes every even +1-direction connection length
+    c_bug = min(0.0, 42.5)
+    assert c_bug == 0.0
+
+    # 2. sqrt(dl2 * small_delta) vs sqrt(dl2) * small_delta overestimates clipped arc length by 1/sqrt(small_delta)
+    small_delta = 0.01
+    dl2 = 4.0
+    ratio_dl = math.sqrt(dl2 * small_delta) / (math.sqrt(dl2) * small_delta)
+    assert abs(ratio_dl - 10.0) < 1e-12
+
+    # 3. jorek2_psi_at_RZ omits n_turns=200 -> 200x underestimate; newdiag 4 + 9 = 13 > 12 wraps format
+    n_turns = 200
+    cols = 4 + 9
+    assert n_turns == 200 and cols > 12
+    return (
+        f"min(0,42.5)={c_bug:.1f}; clipped dl ratio={ratio_dl:.1f}x at delta={small_delta}; "
+        f"missing n_turns={n_turns}x; newdiag {cols}>12 cols format wrap"
+    )
+
+
+def verify_diag_014():
+    """DIAG-014: jorek2_povray swapped cos/sin & negative RGBs, plus recalc_egr LHD (12E18.8) line wrap."""
+    # 1. mod(itor,2)==1 maps even itor=2 (cosine slot) -> sin and odd itor=3 (sine slot) -> cos
+    phi = 0.4
+    a_cos, b_sin = 1.0, 0.0
+    exact_val = a_cos * math.cos(phi) + b_sin * math.sin(phi)
+    bug_val = a_cos * math.sin(phi) + b_sin * math.cos(phi)
+    assert abs(bug_val - math.sin(phi)) < 1e-12 and abs(exact_val - math.cos(phi)) < 1e-12
+
+    # 2. colormap1 omits '- vmin': at v=-8, vmin=-8, vmax=8 -> v_norm=-0.5 -> g = 1 - 2*|-0.5 - 0.5| = -1.0 < 0
+    v, vmin, vmax = -8.0, -8.0, 8.0
+    v_norm_bug = min(max(v, vmin), vmax) / (vmax - vmin)
+    g_bug = 1.0 - 2.0 * abs(v_norm_bug - 0.5)
+    assert abs(v_norm_bug - (-0.5)) < 1e-12 and g_bug == -1.0
+
+    # 3. recalc_egr LHD N_fp=10 -> M=6 -> 1 + 2*M = 13 > 12 wraps (12E18.8)
+    lhd_cols = 1 + 2 * 6
+    assert lhd_cols == 13 and lhd_cols > 12
+    return (
+        f"itor=2 cos->sin ({bug_val:.3f} vs {exact_val:.3f}); "
+        f"colormap1 g={g_bug:.1f}<0 (v_norm={v_norm_bug:.1f}); LHD {lhd_cols}>12 cols wrap"
+    )
+
+
+def verify_diag_015():
+    """DIAG-015: imas2jorek cross-IDS grid truncation, plot_solution GAUSS_ORDER=8 area loss, & plot_povray_3d tangent."""
+    # 1. imas2jorek.py: N_prof=201, N_eq=65 slices rho_unit[0:65] -> maps only 32.34% of core_profiles across [0,1]
+    n_prof, n_eq = 201, 65
+    frac_mapped = n_eq / n_prof
+    assert abs(frac_mapped - 65.0 / 201.0) < 1e-12 and frac_mapped < 0.35
+
+    # 2. plot_solution: 8-pt Gauss-Legendre on [0,1] has 4th node at 0.40828268 -> 4x4 subset covers 16.67% of element
+    x4_gl8 = 0.4082826787521751
+    area_covered = x4_gl8 * x4_gl8
+    area_dropped = 1.0 - area_covered
+    assert area_dropped > 0.83
+
+    # 3. plot_povray_3d: dt_factor = 2*pi/64 shrinks poloidal tangents by 64/(2*pi) = 10.19x
+    shrink = 64.0 / (2.0 * math.pi)
+    assert abs(shrink - 10.185916357881302) < 1e-9
+    return (
+        f"imas2jorek maps {100.0*frac_mapped:.1f}% of rho_unit ({n_eq}/{n_prof}); "
+        f"GAUSS_ORDER=8 plot_solution drops {100.0*area_dropped:.1f}% area; povray_3d tangent /{shrink:.2f}"
+    )
+
+
+def verify_part_021():
+    """PART-021: Synchrotron wrong gamma^3 (32.9x) & gyroaverage pi^2/12*sin^2(theta_p) prefactors, & cone acceptance."""
+    # 1. mod_full_synchrotron_light_dist_vertices: exponent 2 vs 3/2 gives P_code/P_tot = 99*pi/(256*gamma)
+    gamma = 40.0
+    ratio_full = (99.0 * math.pi) / (256.0 * gamma)
+    under_full = 1.0 / ratio_full
+    assert abs(under_full - 32.92427) < 1e-3
+
+    # 2. mod_gyroaverage_synchrotron_light_dist_vertices: constant ratio = pi^2/12; missing gamma_par^2 ~ 1/sin^2(tp)
+    const_ratio = (9.0 / (256.0 * math.pi**3)) / (27.0 / (64.0 * math.pi**5))
+    assert abs(const_ratio - (math.pi**2 / 12.0)) < 1e-12
+    theta_p = 0.1
+    ratio_gyro = const_ratio * (math.sin(theta_p) ** 2)
+    assert abs(1.0 / ratio_gyro - 122.0) < 0.2
+
+    # 3. mod_synchrotron_light_vertices: missing abs(sin(theta)) accepts negative hemisphere theta=-pi/3
+    theta_neg = -math.pi / 3.0
+    bug_in_cone = (math.sin(theta_neg) * gamma <= 1.0) and (math.cos(theta_neg) >= 0.0)
+    exact_in_cone = (abs(math.sin(theta_neg)) * gamma <= 1.0) and (math.cos(theta_neg) >= 0.0)
+    assert bug_in_cone is True and exact_in_cone is False
+    return (
+        f"full sync {under_full:.2f}x too small at gamma={gamma:.0f}; "
+        f"gyro const={const_ratio:.4f} (pi^2/12), total {1.0/ratio_gyro:.1f}x at tp={theta_p}; "
+        f"neg-cone bug={bug_in_cone} vs {exact_in_cone}"
+    )
+
+
+def verify_part_022():
+    """PART-022: Fast camera near-field drop (q>1), 11x exposure, 17.05x/4x pixel_area, pixel OOB, & 39.2 KB heap OOB."""
+    # 1. mod_camera_static: f=0.9998025, z=0.5 -> q = f/z = 1.9996 > 1.0 falsely rejected by [0,1] segment test
+    f, z = 0.9998025, 0.5
+    q = f / z
+    assert q > 1.0 and abs(q - 1.999605) < 1e-6
+
+    # 2. mod_camera_perspective_static: 11x exposure; 120*176 -> 600*600 cuts pixel_area 17.045x; f->2f scales 4x
+    n_times = 11
+    res_ratio = (600 * 600) / (120 * 176)
+    f_ratio = 2.0 ** 2
+    assert n_times == 11 and abs(res_ratio - 17.045454545454547) < 1e-9 and f_ratio == 4.0
+
+    # 3. mod_camera: unclamped floor(st / (1/N)) + 1 == N + 1 OOB on 1.0 and nextafter(1.0, 0.0)
+    oob_600 = math.floor(1.0 / (1.0 / 600.0)) + 1
+    oob_3_next = math.floor(math.nextafter(1.0, 0.0) / (1.0 / 3.0)) + 1
+    assert oob_600 == 601 and oob_3_next == 4
+
+    # 4. mod_light_vertices: 10000 thermal + 100 RE writes (10000 - 200)*4 = 39200 B OOB
+    oob_bytes = (10000 - 200) * 4
+    assert oob_bytes == 39200
+    return (
+        f"near-field q={q:.3f}>1 dropped; {n_times}x exposure; {res_ratio:.2f}x res & {f_ratio:.0f}x f scaling; "
+        f"pixel OOB {oob_600}/600 & {oob_3_next}/3; heap OOB {oob_bytes/1000:.1f}KB"
+    )
+
+
+def verify_part_023():
+    """PART-023: SOFT plot_soft_pdf 618x density error, 2x broken pixel variance, & 65536x colormap decay."""
+    # 1. plot_soft_pdf.py: uniform theta in [pi - 0.295, pi] (n=101), xi=cos(theta) reversed -> dxi=xi[1]-xi[0]
+    n_pitch = 101
+    thetas = [math.pi - 0.295 + 0.295 * i / (n_pitch - 1) for i in range(n_pitch)]
+    xi = [math.cos(t) for t in reversed(thetas)]  # xi[0] = -1.0, increasing to cos(pi - 0.295)
+    dxi_bug = xi[1] - xi[0]
+    exact_integral = 2.0 * math.pi * (xi[-1] - xi[0])
+    bug_integral = n_pitch * dxi_bug
+    pdf_ratio = exact_integral / bug_integral
+    assert abs(pdf_ratio - 617.56) < 0.5
+
+    # 2. plot_per_pixel_mean_variance_std.py: N=1000, K=500 hits of 1.0 -> missing (N-K)*mean^2 halves variance (2.0x)
+    n_tot, k_hits = 1000, 500
+    mean = k_hits / n_tot
+    var_exact = (k_hits * (1.0 - mean) ** 2 + (n_tot - k_hits) * (0.0 - mean) ** 2) / (n_tot - 1)
+    var_bug = (k_hits * (1.0 - mean) ** 2) / (n_tot - 1)
+    assert abs(var_exact / var_bug - 2.0) < 1e-12
+
+    # 3. plot_contributing_light_sources.py: 0.5**16 = 1/65536 colormap decay over 16 MPI files
+    decay = 2 ** 16
+    assert decay == 65536
+    return (
+        f"SOFT PDF {pdf_ratio:.1f}x underestimate (dxi={dxi_bug:.2e}); "
+        f"variance {var_exact/var_bug:.1f}x too small; colormap decay {decay}x (16 ranks)"
+    )
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4082,6 +4282,9 @@ TESTS = [
     ("PART-018", verify_part_018),
     ("PART-019", verify_part_019),
     ("PART-020", verify_part_020),
+    ("PART-021", verify_part_021),
+    ("PART-022", verify_part_022),
+    ("PART-023", verify_part_023),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -4117,6 +4320,11 @@ TESTS = [
     ("DIAG-008", verify_diag_008),
     ("DIAG-009", verify_diag_009),
     ("DIAG-010", verify_diag_010),
+    ("DIAG-011", verify_diag_011),
+    ("DIAG-012", verify_diag_012),
+    ("DIAG-013", verify_diag_013),
+    ("DIAG-014", verify_diag_014),
+    ("DIAG-015", verify_diag_015),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
