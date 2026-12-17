@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Silent Sign Flip in Active PF Control; Guaranteed Crash in Ideal-Wall Mode)** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Coupling (`vacuum/`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](file:///home/moulin/Workspace/JOREK/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](file:///home/moulin/Workspace/JOREK/vacuum/vacuum_response.f90#L2935-L3001), [L369, L432](file:///home/moulin/Workspace/JOREK/vacuum/vacuum_response.f90#L369); [vacuum/vacuum.f90](file:///home/moulin/Workspace/JOREK/vacuum/vacuum.f90#L180), [L402](file:///home/moulin/Workspace/JOREK/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](file:///home/moulin/Workspace/JOREK/vacuum/mod_vacuum_fields.f90#L700-L709) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2935-L3001), [L369, L432](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L369); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L180), [L402](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/mod_vacuum_fields.f90#L700-L709) |
 | **Trigger Conditions** | **Bug A:** Free-boundary PF active feedback coil hitting `I_coils_max(i)`. **Bug B:** `freeboundary = .true.` with `resistive_wall = .false.` (ideal wall). **Bug C:** Vacuum-region synthetic diagnostics (`vacuum_plasma_fields`) |
 | **Git Provenance** | `9059e01c8` (2020-11-18, N. Schwarz — coil clamp); `990f95de0` (2024-08-14, F. J. Artola — `vacuum_plasma_fields`) |
 
@@ -14,7 +14,7 @@
 
 ## 1. Detailed Bug Descriptions & Mathematical Proofs
 
-### Bug A: Active PF Coil Current Limit Clamping Flips Sign & Violates `I_coils_max` ([vacuum/vacuum_response.f90:L2492-L2497](file:///home/moulin/Workspace/JOREK/vacuum/vacuum_response.f90#L2492-L2497))
+### Bug A: Active PF Coil Current Limit Clamping Flips Sign & Violates `I_coils_max` ([vacuum/vacuum_response.f90:L2492-L2497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2492-L2497))
 ```fortran
 ! vacuum/vacuum_response.f90:2492-2497 (BUGGY!)
 do i=1, n_coils
@@ -37,7 +37,7 @@ end do
   - Actual: $I_{\text{final}}^{\text{bug}} = 1200 - 5000 = \mathbf{-3800\,\text{A}}$ (**opposite sign** and **$3.17\times$ above `I_coils_max`**!).
   - Worse: in active vertical-position control, flipping the coil sign turns negative feedback into **positive feedback**, accelerating a VDE!
 
-### Bug B: Guaranteed SIGSEGV in Ideal-Wall Free-Boundary Mode ([vacuum/vacuum_response.f90:L2935-L3001](file:///home/moulin/Workspace/JOREK/vacuum/vacuum_response.f90#L2935-L3001))
+### Bug B: Guaranteed SIGSEGV in Ideal-Wall Free-Boundary Mode ([vacuum/vacuum_response.f90:L2935-L3001](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/vacuum/vacuum_response.f90#L2935-L3001))
 `response_m_e` and `response_m_j` are allocated only inside `matrix_multiplication` (`L991`), which is called only in `if (resistive_wall)`. In the `else ! (Ideal wall)` branch (`L2990–L2999`), both unallocated allocatables are assigned, sliced, and passed to `MPI_Allreduce` $\implies$ immediate SIGSEGV on step 0.
 
 ### Bug C: MPI Type Width Mismatches & Boundary Triangle Indexing
@@ -49,7 +49,7 @@ end do
 
 ## 2. Minimal Reproduction
 
-Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_vac_001`).
+Run `python3 verification/verify_all_derivations.py` (test `verify_vac_001`).
 
 ---
 

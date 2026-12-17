@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 1 (Silent +16% to +127% Rate Jump & +16% to +56% Gas Inventory Error)** |
 | **Category** | Massive Gas Injection (MGI) Source Term (`models/`) |
-| **Affected File(s)** | [models/mod_injection_source.f90](file:///home/moulin/Workspace/JOREK/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](file:///home/moulin/Workspace/JOREK/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
+| **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
 | **Affected Models** | `model401`, `model500`, `model501`, `model502`, `model600`, `model712`, `model750` |
 | **Trigger Conditions** | `ASDEX_MGI = .true.` (unaffected: `JET_MGI` and constant-rate `ns_amplitude`) |
 | **Git Provenance** | `08043628c` (2015-03-18, A. Fil) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In both [models/mod_injection_source.f90](file:///home/moulin/Workspace/JOREK/models/mod_injection_source.f90#L235-L247) and [models/mod_neutral_source.f90](file:///home/moulin/Workspace/JOREK/models/mod_neutral_source.f90#L136-L142), the ASDEX Upgrade Disruption Mitigation Valve (DMV) outflow rate is modeled in two phases: linear valve opening ($0 \le t < \Delta t_{\text{open}}$) and fully open exponential reservoir depletion ($t \ge \Delta t_{\text{open}}$):
+In both [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_injection_source.f90#L235-L247) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L136-L142), the ASDEX Upgrade Disruption Mitigation Valve (DMV) outflow rate is modeled in two phases: linear valve opening ($0 \le t < \Delta t_{\text{open}}$) and fully open exponential reservoir depletion ($t \ge \Delta t_{\text{open}}$):
 
 ```fortran
 ! models/mod_injection_source.f90:235-247 (BUGGY on L243; identical bug at mod_neutral_source.f90:140)
@@ -66,7 +66,7 @@ Integrating $\frac{d\ln N}{dt} = -\gamma_{\text{eff}}(t)$ with $N(0) = N_0$:
 
 ## 3. Minimal Reproduction
 
-Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_src_001`).
+Run `python3 verification/verify_all_derivations.py` (test `verify_src_001`).
 
 ---
 
@@ -89,4 +89,4 @@ Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verif
  
            ns_dNinj_dt = - prof_temp*gam*V_Dmv*1.d3*P_Dmv*N_barlitre
 ```
-Apply the identical fix to [models/mod_neutral_source.f90:L140](file:///home/moulin/Workspace/JOREK/models/mod_neutral_source.f90#L140).
+Apply the identical fix to [models/mod_neutral_source.f90:L140](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_neutral_source.f90#L140).

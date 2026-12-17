@@ -6,9 +6,9 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Silent Converged-Physics Error)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_Ti`, `var_Te`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5604-L5635) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5604-L5635) |
 | **Affected Models** | `model600` ONLY (`model183`, `model401`, `model712`, `model750` include `* r0_corr`/`* rho0_corr`) |
-| **Trigger Conditions** | `with_TiTe = .true.`, `with_impurities = .false.`, `thermalization = .true.` (**default** in [models/preset_parameters.f90](file:///home/moulin/Workspace/JOREK/models/preset_parameters.f90#L875)) |
+| **Trigger Conditions** | `with_TiTe = .true.`, `with_impurities = .false.`, `thermalization = .true.` (**default** in [models/preset_parameters.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L875)) |
 | **Git Provenance** | `e749632028` (2022-02-09, Di Hu — *"Merge remote-tracking branch 'origin/develop' into feature/model600-with-impurities"*) |
 
 ---
@@ -16,10 +16,10 @@
 ## 1. Detailed Bug Description
 
 In `model600`, two-temperature (`with_TiTe = .true.`) simulations evolve ion and electron pressures $p_i = n_i T_i$ and $p_e = n_e T_e$ via the weak forms of `var_Ti` and `var_Te`, adding the collisional electron–ion energy transfer term at:
-- [mod_elt_matrix_fft.f90:L1852](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1852): `+ v * BigR * dTi_e * xjac * tstep`
-- [mod_elt_matrix_fft.f90:L1932](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1932): `+ v * BigR * dTe_i * xjac * tstep`
+- [mod_elt_matrix_fft.f90:L1852](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1852): `+ v * BigR * dTi_e * xjac * tstep`
+- [mod_elt_matrix_fft.f90:L1932](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1932): `+ v * BigR * dTe_i * xjac * tstep`
 
-Inside `construct_thermalization_terms()`, the `with_impurities = .true.` branch ([L5516-L5540](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5516-L5540)) correctly computes:
+Inside `construct_thermalization_terms()`, the `with_impurities = .true.` branch ([L5516-L5540](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5516-L5540)) correctly computes:
 ```fortran
 if (Te_corr_eV < 10.) then
    lambda_e_bg = 23. - log((ne_SI*1.d-6)**0.5*Te_corr_eV**(-1.5))
@@ -30,7 +30,7 @@ endif
 dTe_i = (nu_e_imp + nu_e_bg) * (Ti0_corr - Te0_corr) * (r0_corr + alpha_e*rimp0_corr)
 ```
 
-However, the `else ! i.e. when with_impurities==.f.` branch ([L5599-L5635](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5599-L5635)) contains **three compounding bugs**:
+However, the `else ! i.e. when with_impurities==.f.` branch ([L5599-L5635](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5599-L5635)) contains **three compounding bugs**:
 
 ```fortran
 ! models/model600/mod_elt_matrix_fft.f90:5604-5634 (BUGGY)
@@ -65,7 +65,7 @@ Multiplying both sides by $\mu_0 t_{\text{norm}}$ and substituting $n_e = n_0 \t
 $$\frac{\partial (\tilde{\rho} \tilde{T}_e)}{\partial \tilde{t}} = \underbrace{\tilde{\nu}_{e,\text{bg}} (\tilde{T}_i - \tilde{T}_e) \cdot \tilde{\rho}}_{\text{Required }\texttt{dTe\_i} \;\propto\; \tilde{\rho}^2}.$$
 
 ### 2.2 Error Factor in `model600` (`with_impurities = .false.`)
-Because `nu_e_bg` at [L5605-L5614](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5605-L5614) already equals $\tilde{\nu}_{e,\text{bg}} \propto \tilde{\rho}$, omitting the factor $\tilde{\rho} = \texttt{r0\_corr}$ in `dTe_i` yields an effective temperature equilibration rate:
+Because `nu_e_bg` at [L5605-L5614](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5605-L5614) already equals $\tilde{\nu}_{e,\text{bg}} \propto \tilde{\rho}$, omitting the factor $\tilde{\rho} = \texttt{r0\_corr}$ in `dTe_i` yields an effective temperature equilibration rate:
 $$\left.\frac{d\tilde{T}_e}{d\tilde{t}}\right|_{\text{buggy}} = \frac{\texttt{dTe\_i}}{\tilde{\rho}} = \frac{\tilde{\nu}_{e,\text{bg}}}{\tilde{\rho}} (\tilde{T}_i - \tilde{T}_e) \quad\Longrightarrow\quad \frac{\nu_{\text{eff,buggy}}}{\nu_{\text{true}}} = \frac{1}{\texttt{r0\_corr}} \cdot \frac{\ln\Lambda_{\text{buggy}}}{\ln\Lambda_{\text{true}}}.$$
 
 Check the Coulomb logarithm error for $T_e \ge 10\,\text{eV}$ (NRL Formulary p. 34):
@@ -78,17 +78,17 @@ $$\Delta\ln\Lambda = \ln\Lambda_{\text{buggy}} - \ln\Lambda_{\text{true}} = \fra
 
 ### 2.3 Cross-Model Consistency Check
 Every other 2T model in JOREK has the `* r0_corr` / `* rho0_corr` factor:
-- [models/model401/mod_elt_matrix_fft.f90:L730](file:///home/moulin/Workspace/JOREK/models/model401/mod_elt_matrix_fft.f90#L730): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * r0_corr`
-- [models/model183/mod_elt_matrix_fft.f90:L510](file:///home/moulin/Workspace/JOREK/models/model183/mod_elt_matrix_fft.f90#L510): `eq(var_dTe_i,...) = nu_e_bg * (T0_e_corr - T0_i_corr) * rho0_corr`
-- [models/model712/mod_elt_matrix_fft.f90:L1068](file:///home/moulin/Workspace/JOREK/models/model712/mod_elt_matrix_fft.f90#L1068): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * rho0_corr`
-- [models/model750/mod_elt_matrix_fft.f90:L1371](file:///home/moulin/Workspace/JOREK/models/model750/mod_elt_matrix_fft.f90#L1371): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * rho0_corr`
-- [models/model600/mod_elt_matrix_fft.f90:L5540](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5540) (`with_impurities = .true.`): `dTe_i = (nu_e_imp + nu_e_bg) * (Ti0_corr - Te0_corr) * (r0_corr + alpha_e*rimp0_corr)`
+- [models/model401/mod_elt_matrix_fft.f90:L730](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model401/mod_elt_matrix_fft.f90#L730): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * r0_corr`
+- [models/model183/mod_elt_matrix_fft.f90:L510](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model183/mod_elt_matrix_fft.f90#L510): `eq(var_dTe_i,...) = nu_e_bg * (T0_e_corr - T0_i_corr) * rho0_corr`
+- [models/model712/mod_elt_matrix_fft.f90:L1068](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model712/mod_elt_matrix_fft.f90#L1068): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * rho0_corr`
+- [models/model750/mod_elt_matrix_fft.f90:L1371](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1371): `dTe_i = nu_e_bg * (Ti0_corr - Te0_corr) * rho0_corr`
+- [models/model600/mod_elt_matrix_fft.f90:L5540](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5540) (`with_impurities = .true.`): `dTe_i = (nu_e_imp + nu_e_bg) * (Ti0_corr - Te0_corr) * (r0_corr + alpha_e*rimp0_corr)`
 
 ---
 
 ## 3. Minimal Reproduction
 
-1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_001`).
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_001`).
 2. **JOREK 0D/Uniform-Box Test:**
    - Build `model600` with `WITH_TiTe` and **without** `WITH_Impurities` (`thermalization = .true.`).
    - Initialize a spatially uniform plasma with $\tilde{\rho} = 0.05$ ($n_e = 5\times 10^{18}\,\text{m}^{-3}$ for `central_density = 1.0`), $T_i = 200\,\text{eV}$, $T_e = 50\,\text{eV}$, zero sources, zero transport.
@@ -111,8 +111,8 @@ Every other 2T model in JOREK has the `* r0_corr` / `* rho0_corr` factor:
 
 ## 5. Fix Proposal
 
-Update the `else` branch of `construct_thermalization_terms()` in [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5599-L5635) to:
-1. Add the $T_e \ge 10\,\text{eV}$ Coulomb log branch matching [L5516-L5520](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5516-L5520).
+Update the `else` branch of `construct_thermalization_terms()` in [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5599-L5635) to:
+1. Add the $T_e \ge 10\,\text{eV}$ Coulomb log branch matching [L5516-L5520](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5516-L5520).
 2. Multiply `dTe_i` by `* r0_corr`.
 3. Include `* r0_corr`, `dTi0_corr_dT`/`dTe0_corr_dT`, and the full product rule in `ddTe_i_dTi`, `ddTe_i_dTe`, and `ddTe_i_drho` (exact match to the `with_impurities = .true.` branch at `rimp0_corr = 0`).
 

@@ -1,0 +1,19 @@
+name: Verify Bug Audit Docs & Math Proofs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run repository integrity checks and math verification suite
+        run: python3 scripts/check_docs.py

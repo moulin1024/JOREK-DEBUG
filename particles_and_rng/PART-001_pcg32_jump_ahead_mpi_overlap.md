@@ -6,7 +6,7 @@
 | **Status** | **Fixed on branch `bugfix/pcg32-jump-ahead` (`0facf48fb`, PR #90)**; still open in `upstream/develop` (`e0b2b812d`) |
 | **Severity** | **High — Tier 1 (Collapses Multi-MPI Monte Carlo Marker Statistics)** |
 | **Category** | RNG / Multi-MPI Kinetic Particle Initialization |
-| **Affected File(s)** | [tools/mod_pcg32.f90](file:///home/moulin/Workspace/JOREK/tools/mod_pcg32.f90), [tools/mod_pcg32_rng.f90](file:///home/moulin/Workspace/JOREK/tools/mod_pcg32_rng.f90); callers [particles/initialisers/mod_particle_group_init.f90](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_particle_group_init.f90#L132), [L149](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_particle_group_init.f90#L149), [particles/initialisers/mod_initialiser_functions.f90](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_initialiser_functions.f90#L713), [L1121](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_initialiser_functions.f90#L1121), [particles/initialisers/mod_import_experimental_dist.f90](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_import_experimental_dist.f90#L222) |
+| **Affected File(s)** | [tools/mod_pcg32.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_pcg32.f90), [tools/mod_pcg32_rng.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_pcg32_rng.f90); callers [particles/initialisers/mod_particle_group_init.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_particle_group_init.f90#L132), [L149](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_particle_group_init.f90#L149), [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L713), [L1121](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1121), [particles/initialisers/mod_import_experimental_dist.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_import_experimental_dist.f90#L222) |
 | **Trigger Conditions** | Multi-MPI (`n_mpi > 1`) kinetic/hybrid particle initialization using `pcg32_rng()` (hardcoded for `'maxwell'` and `'experimental'` initializers) |
 | **Git Provenance** | Introduced `11f59184c` (2018-04-17, D. van Vugt); `tae_loop` merged `88f871fd0` (2020-10-08); fixed `0facf48fb` (2026-12-15, PR #90) |
 
@@ -54,8 +54,8 @@ Compare adjacent ranks $r$ and $r+1$ within the **same** iteration $k$:
 
 ## 3. Minimal Reproduction
 
-1. Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_part_001`).
-2. Or run the FRUIT unit test added in PR #90: [tools/tests/mod_pcg32_test.f90](file:///home/moulin/Workspace/JOREK/tools/tests/mod_pcg32_test.f90) (tests scalar `jumpahead`, 32/64-bit round-trip, multi-dimensional `pcg32_rng%jump_ahead`, and the 4-rank × 3-iteration MPI superblock pattern).
+1. Run `python3 verification/verify_all_derivations.py` (test `verify_part_001`).
+2. Or run the FRUIT unit test added in PR #90: [tools/tests/mod_pcg32_test.f90](https://github.com/moulin1024/JOREK/blob/0facf48fbdeeeea68489a1ee39aa705044e4245e/tools/tests/mod_pcg32_test.f90) (tests scalar `jumpahead`, 32/64-bit round-trip, multi-dimensional `pcg32_rng%jump_ahead`, and the 4-rank × 3-iteration MPI superblock pattern).
 
 ---
 
@@ -71,7 +71,7 @@ Compare adjacent ranks $r$ and $r+1$ within the **same** iteration $k$:
 ## 5. Fix Proposal
 
 Already implemented and unit-tested in PR #90 (`0facf48fb`):
-1. Pass `delta = int(n, kind=c_int64_t)` (positive!) to `pcg32_advance_r` and overload `pcg32_jumpahead` for 32-bit and 64-bit step counts in [tools/mod_pcg32.f90](file:///home/moulin/Workspace/JOREK/tools/mod_pcg32.f90).
-2. Store `rng%n_dims` in `initialize_pcg32_rng` and scale `jump_ahead(delta)` by `int(delta, c_int64_t) * int(rng%n_dims, c_int64_t)` in [tools/mod_pcg32_rng.f90](file:///home/moulin/Workspace/JOREK/tools/mod_pcg32_rng.f90).
+1. Pass `delta = int(n, kind=c_int64_t)` (positive!) to `pcg32_advance_r` and overload `pcg32_jumpahead` for 32-bit and 64-bit step counts in [tools/mod_pcg32.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_pcg32.f90).
+2. Store `rng%n_dims` in `initialize_pcg32_rng` and scale `jump_ahead(delta)` by `int(delta, c_int64_t) * int(rng%n_dims, c_int64_t)` in [tools/mod_pcg32_rng.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_pcg32_rng.f90).
 3. Pass local `ifail` (not absent optional `ierr`) to `MPI_ABORT`.
 4. **Companion sibling bug to fix:** Check `tools/mod_sobseq_rng.f90:85-91, 136-145` (same absent `ierr` in `MPI_ABORT` + missing `* n_streams` stride in `jump_ahead_sobseq_rng`).

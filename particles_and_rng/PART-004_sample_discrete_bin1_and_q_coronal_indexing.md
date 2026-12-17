@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 1 (Shifts All Coronal Charge States Up by $+1$ to $+2$; Can Produce $q = Z+1$!)** |
 | **Category** | Sampling Utility & Kinetic Impurity Initialization (`tools/`, `particles/`) |
-| **Affected File(s)** | [tools/mod_sampling.f90](file:///home/moulin/Workspace/JOREK/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
+| **Affected File(s)** | [tools/mod_sampling.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406); [particles/initialisers/mod_initialiser_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777) |
 | **Trigger Conditions** | Any caller of `sample_discrete(p, u)` with `size(p) >= 3`, and **100% of calls to `q_coronal`** |
 | **Git Provenance** | `88f871fd0` (2020-10-08, G. Huijsmans) |
 
@@ -16,7 +16,7 @@
 
 There are **three compounding bugs** when sampling impurity charge states via `q_coronal`:
 
-### Bug A: `sample_discrete` never returns index `1` for `size(p) >= 3` ([tools/mod_sampling.f90:L384-L406](file:///home/moulin/Workspace/JOREK/tools/mod_sampling.f90#L384-L406))
+### Bug A: `sample_discrete` never returns index `1` for `size(p) >= 3` ([tools/mod_sampling.f90:L384-L406](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/tools/mod_sampling.f90#L384-L406))
 ```fortran
 ! tools/mod_sampling.f90:390-405 (BUGGY!)
 split = u*c(size(p,1))
@@ -36,7 +36,7 @@ do i=1,size(p,1)
 end do
 ```
 
-### Bug B: `q_coronal` passes 0-indexed `q(0:n_Z)` to 1-indexed `sample_discrete` ([mod_initialiser_functions.f90:L1758, L1776](file:///home/moulin/Workspace/JOREK/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777))
+### Bug B: `q_coronal` passes 0-indexed `q(0:n_Z)` to 1-indexed `sample_discrete` ([mod_initialiser_functions.f90:L1758, L1776](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/initialisers/mod_initialiser_functions.f90#L1758-L1777))
 ```fortran
 ! particles/initialisers/mod_initialiser_functions.f90:1758, 1766, 1775-1776 (BUGGY!)
 real*8 :: q(0:cor%n_Z)          ! 0-indexed: q(0)=neutral, q(1)=+1, ..., q(n_Z)=fully stripped
@@ -72,7 +72,7 @@ In Fortran, passing `q(0:n_Z)` to assumed-shape `real*8, intent(in) :: p(:)` res
 
 ## 3. Minimal Reproduction
 
-1. Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_part_004`).
+1. Run `python3 verification/verify_all_derivations.py` (test `verify_part_004`).
 2. For Neon (`n_Z = 10`) in a cold edge plasma where $q(0) = 0.99, q(1) = 0.01, q(2..10) = 0$: `q_coronal` returns `2` with **100% probability** instead of `0` (99%) / `1` (1%)! For hot core Neon where $q(10) = 1.0$: `q_coronal` returns **`11`** ($> Z_{\text{Ne}} = 10$)!
 
 ---

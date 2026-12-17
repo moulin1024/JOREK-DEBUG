@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Orders-of-Magnitude Overestimate of D/T-on-W Sputtering Yields)** |
 | **Category** | Plasma–Wall Interaction / Impurity Source (`particles/`) |
-| **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](file:///home/moulin/Workspace/JOREK/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](file:///home/moulin/Workspace/JOREK/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
+| **Affected File(s)** | [particles/mod_particle_wall_interaction.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1822-L1831), [L1861-L1863](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1861-L1863) |
 | **Trigger Conditions** | Fluid-driven wall sputtering (`type = "fluid sputter"`) or wall energy projection (`do_wall_projection = .true.`) with Deuterium (`fluid_Z = -2`) or Tritium (`fluid_Z = -3`) background plasma |
 | **Git Provenance** | `711d20d35` (2025-02-25, Daniel Maris) |
 
@@ -16,7 +16,7 @@
 
 In JOREK's wall-interaction module, negative integer codes in `this%fluid_Z` are used as an isotope encoding: `-1` = Protium (H, charge $q = 1$), `-2` = Deuterium (D, charge $q = 1$), `-3` = Tritium (T, charge $q = 1$), while positive integers denote impurity atomic numbers $Z$.
 
-At [particles/mod_particle_wall_interaction.f90:L1822-L1830](file:///home/moulin/Workspace/JOREK/particles/mod_particle_wall_interaction.f90#L1822-L1830), the code converts `this%fluid_Z` into ion charge state `q`:
+At [particles/mod_particle_wall_interaction.f90:L1822-L1830](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1822-L1830), the code converts `this%fluid_Z` into ion charge state `q`:
 
 ```fortran
 ! particles/mod_particle_wall_interaction.f90:1822-1831 (BUGGY!)
@@ -30,7 +30,7 @@ case("wall recomb")
 case("fluid sputter")
   yield = fluid_sputtering_yield(this%yield, T_e * K_BOLTZ/EL_CHG, q, 0.d0)
 ```
-And at [L1861-L1863](file:///home/moulin/Workspace/JOREK/particles/mod_particle_wall_interaction.f90#L1861-L1863), the same wrong `q` is used in incident wall energy flux:
+And at [L1861-L1863](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_particle_wall_interaction.f90#L1861-L1863), the same wrong `q` is used in incident wall energy flux:
 ```fortran
 Gamma_d * this%delta_t * (2.d0 * k_boltz * T_i + 3.d0 * k_boltz * q * T_e)
 ```
@@ -61,7 +61,7 @@ For Deuterium on Tungsten (Eckstein 2007 threshold $E_{\text{th}} \approx 220\,\
 
 ## 3. Minimal Reproduction
 
-1. Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_part_003`).
+1. Run `python3 verification/verify_all_derivations.py` (test `verify_part_003`).
 2. Call `fluid_sputtering_yield` for Deuterium (`fluid_Z = -2`) at $T_e = 35\,\text{eV}$ with `q = 1` vs `q = min(abs(-2), 4) = 2`: `q = 1` returns $0$ (below threshold) while `q = 2` returns substantial sputtering!
 
 ---

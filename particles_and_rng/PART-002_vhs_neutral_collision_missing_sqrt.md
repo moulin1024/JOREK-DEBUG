@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 1 (Silent Converged-Physics Transport Bias)** |
 | **Category** | Kinetic Neutral–Neutral Collisions (`particles/`) |
-| **Affected File(s)** | [particles/mod_neutral_collision.f90](file:///home/moulin/Workspace/JOREK/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](file:///home/moulin/Workspace/JOREK/particles/mod_neutral_collision.f90#L721)) |
+| **Affected File(s)** | [particles/mod_neutral_collision.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395) (also secondary typo at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721)) |
 | **Trigger Conditions** | Kinetic neutral simulations with neutral–neutral elastic collisions enabled |
 | **Git Provenance** | `24e5d8aef` (2025-05-27, Daniel Maris) |
 
@@ -14,7 +14,7 @@
 
 ## 1. Detailed Bug Description
 
-In [particles/mod_neutral_collision.f90:L395](file:///home/moulin/Workspace/JOREK/particles/mod_neutral_collision.f90#L395), the Variable Hard Sphere (VHS) center-of-mass polar deflection angle $\Theta \in [0, \pi]$ is sampled from uniform random number $U = \texttt{RN(4)} \in [0, 1]$ as:
+In [particles/mod_neutral_collision.f90:L395](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L395), the Variable Hard Sphere (VHS) center-of-mass polar deflection angle $\Theta \in [0, \pi]$ is sampled from uniform random number $U = \texttt{RN(4)} \in [0, 1]$ as:
 
 ```fortran
 ! particles/mod_neutral_collision.f90:395-396 (BUGGY: missing sqrt!)
@@ -22,7 +22,7 @@ Theta = PI - 2*asin(RN(4))
 alpha = TWOPI*RN(5)
 ```
 
-*(Also at [L721](file:///home/moulin/Workspace/JOREK/particles/mod_neutral_collision.f90#L721): checks `abs(dp(1))` three times instead of `dp(1), dp(2), dp(3)` in a momentum-conservation diagnostic check.)*
+*(Also at [L721](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/particles/mod_neutral_collision.f90#L721): checks `abs(dp(1))` three times instead of `dp(1), dp(2), dp(3)` in a momentum-conservation diagnostic check.)*
 
 ---
 
@@ -56,7 +56,7 @@ Computing the exact moments analytically:
 
 ## 3. Minimal Reproduction
 
-1. Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_part_002`).
+1. Run `python3 verification/verify_all_derivations.py` (test `verify_part_002`).
 2. Sample $10^6$ values of `Theta = PI - 2*asin(U)` vs `Theta = PI - 2*asin(sqrt(U))`: the buggy formula yields $\langle\cos\Theta\rangle = -0.3333$, $\langle 1 - \cos\Theta\rangle = 1.3333$ ($+33.3\%$), and $\langle\sin^2\Theta\rangle = 0.5333$ ($-20.0\%$).
 
 ---

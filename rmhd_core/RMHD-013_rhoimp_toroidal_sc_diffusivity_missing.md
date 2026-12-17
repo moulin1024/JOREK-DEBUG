@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Medium — Tier 2 (Breaks Field-Alignment & Total-vs-Impurity Mass Consistency)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_rhoimp`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1690) (also check `amat_k`/`amat_n`/`amat_kn` for `var_rhoimp`) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2203) vs. [L2173](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2173) and [L1690](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1690) (also check `amat_k`/`amat_n`/`amat_kn` for `var_rhoimp`) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | `use_sc = .true.`, `with_impurities = .true.`, `D_par_imp_sc_num /= 0`, `n_tor > 1` (3D) |
 | **Git Provenance** | `8c5cb44886` (2025-04-03, George Su — *"renamed D_prof_par to D_par_local, and using it for all elt_matrix modules"*) |
@@ -17,7 +17,7 @@
 
 In `model600`, parallel anisotropic diffusion $-\nabla\cdot(D_\parallel \hat{\mathbf{b}}\hat{\mathbf{b}}\cdot\nabla\rho_{\text{imp}})$ is split in weak form into a poloidal test-derivative part (`rhs_ij`, using `Bgrad_rho_star`) and a toroidal test-derivative part (`rhs_ij_k`, using `Bgrad_rho_k_star`).
 
-Compare total mass `var_rho` ([L1658, L1690](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1658-L1690)) with impurity mass `var_rhoimp` ([L2173, L2203](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2173-L2203)):
+Compare total mass `var_rho` ([L1658, L1690](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1658-L1690)) with impurity mass `var_rhoimp` ([L2173, L2203](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2173-L2203)):
 
 ```fortran
 ! var_rho (L1658 & L1690): BOTH poloidal and toroidal include + D_par_imp_sc_num*tau_sc

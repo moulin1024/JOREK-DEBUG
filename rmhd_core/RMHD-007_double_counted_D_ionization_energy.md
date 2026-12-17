@@ -6,16 +6,16 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 2 (Energy Conservation Violation in Combined Neutral+Impurity Runs)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_Te`, `var_T`) |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5377-L5390), [L1909-L1911](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1909-L1911), [L1947-L1973](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1947-L1973), [L2046-L2048](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2046-L2048), [L2085-L2111](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2085-L2111); [models/mod_atomic_coeff_deuterium.f90](file:///home/moulin/Workspace/JOREK/models/mod_atomic_coeff_deuterium.f90#L285-L286) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5377-L5390), [L1909-L1911](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1909-L1911), [L1947-L1973](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1947-L1973), [L2046-L2048](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2046-L2048), [L2085-L2111](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2085-L2111); [models/mod_atomic_coeff_deuterium.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L285-L286) |
 | **Affected Models** | `model600` (and `model750` if both flags enabled) |
-| **Trigger Conditions** | `with_impurities = .true.` **AND** `with_neutrals = .true.` (allowed for MGI, divertor detachment with impurities + fluid D neutrals, and pure-impurity SPI with fluid D neutrals; only SPI with `spi_quantity_bg > 0` stops at [initialise_parameters.f90:L399](file:///home/moulin/Workspace/JOREK/models/model600/initialise_parameters.f90#L399)) |
+| **Trigger Conditions** | `with_impurities = .true.` **AND** `with_neutrals = .true.` (allowed for MGI, divertor detachment with impurities + fluid D neutrals, and pure-impurity SPI with fluid D neutrals; only SPI with `spi_quantity_bg > 0` stops at [initialise_parameters.f90:L399](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L399)) |
 | **Git Provenance** | Present since `model600` merged `with_impurities` (`E_ion_bg = 13.6 eV` from `model501/502`) with `with_neutrals` (`ksi_ion_norm` + `LradDcont_corr` from `model500`) |
 
 ---
 
 ## 1. Detailed Bug Description
 
-In `construct_imp_charge_states()` ([L5368-L5390](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5368-L5390)), `model600` unconditionally sets the background-Deuterium ionization potential energy `E_ion_bg = 13.6 eV` whenever `with_impurities = .true.` and ADAS ionization energies are loaded:
+In `construct_imp_charge_states()` ([L5368-L5390](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5368-L5390)), `model600` unconditionally sets the background-Deuterium ionization potential energy `E_ion_bg = 13.6 eV` whenever `with_impurities = .true.` and ADAS ionization energies are loaded:
 
 ```fortran
 ! L5377, L5390:
@@ -24,15 +24,15 @@ E_ion_bg = 13.6 ! We neglect the small difference between hydrogen and deuterium
 E_ion_bg = E_ion_bg * EL_CHG*MU_ZERO*central_density*1.d20
 ```
 
-This variable enters the LHS time derivative, advection, and diffusion of `var_Te` ([L1947-L1973](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1947-L1973)) and `var_T` ([L2085-L2111](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2085-L2111)) as the ionization potential energy density $E_{\text{ion,bg}} (\rho - \rho_{\text{imp}})$ of ionized main-species Deuterium.
+This variable enters the LHS time derivative, advection, and diffusion of `var_Te` ([L1947-L1973](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1947-L1973)) and `var_T` ([L2085-L2111](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2085-L2111)) as the ionization potential energy density $E_{\text{ion,bg}} (\rho - \rho_{\text{imp}})$ of ionized main-species Deuterium.
 
-At the **exact same time**, when `with_neutrals = .true.`, `var_Te` ([L1909-L1911](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1909-L1911)) and `var_T` ([L2046-L2048](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2046-L2048)) ALSO include the explicit neutral-D ionization sink `- ksi_ion_norm * n_e * rn0 * Sion_T` ($13.7\,\text{eV}$) AND use `LradDcont_corr = LradDcont_T - Srec_T * ksi_ion_norm` ([mod_atomic_coeff_deuterium.f90:L285](file:///home/moulin/Workspace/JOREK/models/mod_atomic_coeff_deuterium.f90#L285)), which **already subtracted** the $13.7\,\text{eV}$ cascade potential energy from `LradDcont_T` on the assumption that D potential energy is **not** evolved on the LHS!
+At the **exact same time**, when `with_neutrals = .true.`, `var_Te` ([L1909-L1911](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1909-L1911)) and `var_T` ([L2046-L2048](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2046-L2048)) ALSO include the explicit neutral-D ionization sink `- ksi_ion_norm * n_e * rn0 * Sion_T` ($13.7\,\text{eV}$) AND use `LradDcont_corr = LradDcont_T - Srec_T * ksi_ion_norm` ([mod_atomic_coeff_deuterium.f90:L285](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_atomic_coeff_deuterium.f90#L285)), which **already subtracted** the $13.7\,\text{eV}$ cascade potential energy from `LradDcont_T` on the assumption that D potential energy is **not** evolved on the LHS!
 
 ---
 
 ## 2. Mathematical Derivation & Proof
 
-Let $\rho_D = \rho - \rho_{\text{imp}}$ denote the ionized Deuterium density. Subtracting `var_rhoimp` ([L2171-L2198](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2171-L2198)) from `var_rho` ([L1654-L1687](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1654-L1687)) yields the main-ion conservation law:
+Let $\rho_D = \rho - \rho_{\text{imp}}$ denote the ionized Deuterium density. Subtracting `var_rhoimp` ([L2171-L2198](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2171-L2198)) from `var_rho` ([L1654-L1687](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1654-L1687)) yields the main-ion conservation law:
 $$\frac{\partial \rho_D}{\partial t} + \nabla\cdot(\rho_D \mathbf{v}) - \nabla\cdot(D_D \nabla \rho_D) = S_{\text{bg}} + R_{\text{ion}} - R_{\text{rec}}.$$
 
 In `var_Te` (`L1909-L1973`), dividing the pressure equation by $(\gamma - 1)$ gives the electron internal-energy balance:
@@ -49,7 +49,7 @@ Because `LradDcont_T` contains Bremsstrahlung plus the recombination photon powe
 
 ## 3. Minimal Reproduction
 
-1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_007`).
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_007`).
 2. **JOREK 0D Test:** Compile `model600` with both `WITH_Impurities` and `WITH_Neutrals`, set $\rho_{\text{imp}} \equiv 0$, $T_e = 1.0\,\text{eV}$, $\rho = 1.0$, $\rho_n = 0$: as D recombines, $T_e$ **rises unphysically** by $\sim +13.6\,\text{eV}$ per recombined ion instead of cooling! At $T_e = 20\,\text{eV}$ with $\rho_n = 1.0$, ionizing neutrals drains $27.3\,\text{eV}$ per ionization instead of $13.6\,\text{eV}$.
 
 ---

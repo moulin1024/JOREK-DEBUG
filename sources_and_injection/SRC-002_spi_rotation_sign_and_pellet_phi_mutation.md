@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 1 (Inverted Toroidal Shard Velocity & Non-Orthogonal Speed Distortion; Corrupted $\phi$ Under Combined Pellet+MGI/SPI)** |
 | **Category** | Shattered Pellet & Pellet Injection (`models/pellet_module.f90`) |
-| **Affected File(s)** | [models/pellet_module.f90](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L837-L842), [L883-L896](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L883-L896) (`init_spi_pellets`); [L66-L68, L83, L95, L99](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L66-L99) (`pellet_source2`) |
+| **Affected File(s)** | [models/pellet_module.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L837-L842), [L883-L896](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L883-L896) (`init_spi_pellets`); [L66-L68, L83, L95, L99](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L66-L99) (`pellet_source2`) |
 | **Affected Models** | `model500`, `model501`, `model502`, `model600`, `model712`, `model750` |
 | **Trigger Conditions** | **Bug A:** Any SPI run with non-zero toroidal injector inclination (`spi_Vel_RxZref /= 0`); unaffected if purely radial (`spi_Vel_RxZref == 0`). **Bug B:** `use_pellet = .true.` combined with MGI/SPI in the same run (or OpenMP parallel assembly writing module globals) |
 | **Git Provenance** | `fad2d5949` (2019-08-24, D. Hu — SPI rotation); `0a65531be` (2020-04-09, D. Hu — `pellet_source2`) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-### Bug A: Non-Orthogonal Rotation Matrix & Inverted Toroidal Velocity in `init_spi_pellets` ([pellet_module.f90:L837-L842, L887-L895](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L887-L895))
+### Bug A: Non-Orthogonal Rotation Matrix & Inverted Toroidal Velocity in `init_spi_pellets` ([pellet_module.f90:L837-L842, L887-L895](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L887-L895))
 ```fortran
 ! Angles (L837-842):
 spi_rotation_01 = asin(spi_Vel_Zref/spi_Vel_totref)
@@ -32,11 +32,11 @@ spi_Vel_RxZ_tmp = spi_Vel_x * sin(spi_rotation_02) &
                   - cos(spi_rotation_02) * (-sin(spi_rotation_01)*spi_Vel_y + cos(spi_rotation_01)*spi_Vel_z)  ! BUG: `- cos` instead of `+ cos`!
 ```
 
-### Bug B: `pellet_source2` Mutates Caller's `phi` In-Place & Writes Module Globals Inside OpenMP ([pellet_module.f90:L66-L99](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L66-L99))
+### Bug B: `pellet_source2` Mutates Caller's `phi` In-Place & Writes Module Globals Inside OpenMP ([pellet_module.f90:L66-L99](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L66-L99))
 ```fortran
 if (phi .gt. PI) phi = 2*PI - phi   ! L68 and L83: mutates caller's `phi` in mod_elt_matrix_fft!
 ```
-In `model600` ([mod_elt_matrix_fft.f90:L1339-L1382](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1339-L1382)), `pellet_source2` is called **before** `total_neutral_source` / `total_imp_source` using the **same** local variable `phi`. Mutating `phi` mirrors $\phi \in (\pi, 2\pi)$ onto $(0, \pi)$ for all subsequent MGI/SPI source evaluations! Additionally, `pellet_source2` writes module-level globals (`pellet_particles`, `phys_pellet_volume`, `pellet_atomic`, etc.) inside an OpenMP parallel region (data race).
+In `model600` ([mod_elt_matrix_fft.f90:L1339-L1382](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1339-L1382)), `pellet_source2` is called **before** `total_neutral_source` / `total_imp_source` using the **same** local variable `phi`. Mutating `phi` mirrors $\phi \in (\pi, 2\pi)$ onto $(0, \pi)$ for all subsequent MGI/SPI source evaluations! Additionally, `pellet_source2` writes module-level globals (`pellet_particles`, `phys_pellet_volume`, `pellet_atomic`, etc.) inside an OpenMP parallel region (data race).
 
 ---
 
@@ -44,7 +44,7 @@ In `model600` ([mod_elt_matrix_fft.f90:L1339-L1382](file:///home/moulin/Workspac
 
 Let $\theta_1 = \texttt{spi\_rotation\_01}$, $\theta_2 = \texttt{spi\_rotation\_02}$, and let $u = -\sin\theta_1\, V_y + \cos\theta_1\, V_z$ (which satisfies $u^2 + V_Z^2 = V_y^2 + V_z^2$).
 
-Compute the squared norm of `(Vel_R, Vel_Z, Vel_RxZ)` from [L887-L895](file:///home/moulin/Workspace/JOREK/models/pellet_module.f90#L887-L895):
+Compute the squared norm of `(Vel_R, Vel_Z, Vel_RxZ)` from [L887-L895](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/pellet_module.f90#L887-L895):
 $$V_R^2 + V_{R\times Z}^2 = \left(V_x \cos\theta_2 - u\sin\theta_2\right)^2 + \left(V_x \sin\theta_2 \mathbf{-} u\cos\theta_2\right)^2$$
 $$= V_x^2 + u^2 \mathbf{- 4 V_x u \sin\theta_2 \cos\theta_2} \neq V_x^2 + u^2!$$
 
@@ -63,7 +63,7 @@ Two immediate mathematical failures follow:
 
 ## 3. Minimal Reproduction
 
-Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_src_002`). For a $45^\circ$ toroidally inclined SPI barrel ($V_R = -200\,\text{m/s}$, $V_{R\times Z} = +200\,\text{m/s}$, $V_Z = 0$, cone half-angle $20^\circ$):
+Run `python3 verification/verify_all_derivations.py` (test `verify_src_002`). For a $45^\circ$ toroidally inclined SPI barrel ($V_R = -200\,\text{m/s}$, $V_{R\times Z} = +200\,\text{m/s}$, $V_Z = 0$, cone half-angle $20^\circ$):
 - Axis shard gets $V_{R\times Z} = -200\,\text{m/s}$ (inverted!) instead of $+200\,\text{m/s}$.
 - Cone-edge shards have speed errors from **$-40.2\%$ to $+28.2\%$** ($|\mathbf{V}_{\text{shard}}|$ ranges from $169.0$ to $362.5\,\text{m/s}$ for nominal $282.8\,\text{m/s}$, since $|\mathbf{V}|/V_i = \sqrt{1 \mp \sin 40^\circ}$)!
 

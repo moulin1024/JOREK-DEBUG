@@ -1,26 +1,32 @@
-# JOREK Master Bug Audit Documentation
+# JOREK-DEBUG: Master Bug Audit Documentation
 
-This directory is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
+This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
-- **Audit Baseline:** `upstream/develop` (`e0b2b812d`) / current branch `bugfix/pcg32-jump-ahead` (`0facf48fb`, PR #90)
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](file:///home/moulin/Workspace/JOREK/bug_audit_docs/verification/verify_all_derivations.py) (**22/22 analytical & numerical checks passing**)
-- **Companion Top-Level Reports:** [deep_bug_audit_report.md](file:///home/moulin/Workspace/JOREK/deep_bug_audit_report.md) · [publication_impact_report.md](file:///home/moulin/Workspace/JOREK/publication_impact_report.md) · [math_refactoring_report.md](file:///home/moulin/Workspace/JOREK/math_refactoring_report.md)
+- **Audit Baseline:** `iterorganization/JOREK` `develop` (`e0b2b812d`) / PR #90 (`0facf48fb`)
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**22/22 analytical & numerical checks passing**)
+- **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
 ---
 
 ## Directory Structure
 
 ```text
-bug_audit_docs/
+JOREK-DEBUG/
 ├── README.md                                  # Master index, status tracker & maintenance guide
 ├── CHANGELOG.md                               # Versioned log of audits, proofs & PR fix transitions
 ├── .gitignore                                 # Ignore Python caches & editor temporary files
+├── .github/workflows/verify.yml               # GitHub Actions CI running check_docs.py
 ├── templates/
 │   └── BUG_REPORT_TEMPLATE.md                 # Standard template for adding new bug reports
 ├── scripts/
-│   └── check_docs.py                          # Repo integrity checker (index, links & math suite)
+│   ├── check_docs.py                          # Repo integrity checker (index, links & math suite)
+│   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
 │   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (22 checks)
+├── reports/                                   # Companion broad audit, publication & refactoring reports
+│   ├── deep_bug_audit_report.md
+│   ├── publication_impact_report.md
+│   └── math_refactoring_report.md
 ├── rmhd_core/                                 # Core reduced-MHD tokamak PDE RHS, BCs & Jacobians
 │   ├── RMHD-001_thermalization_missing_density.md
 │   ├── RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md
@@ -68,51 +74,51 @@ bug_audit_docs/
 
 | Bug ID | Document | Severity | Status | Affected Models | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
-| **`RMHD-001`** | [RMHD-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-001_thermalization_missing_density.md) | **Critical (T1)** | Open | `model600` | `with_TiTe=.true.`, `with_impurities=.false.`, default `thermalization=.true.` | `e749632028` (2022-02) | Missing `* r0_corr` & wrong $\ln\Lambda$ branch: $1/\tilde{\rho}$ error (**$53.5\times$** in SOL, $+16.6\text{–}21.1\%$ in core) |
-| **`RMHD-002`** | [RMHD-002](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md) | **Critical (T1)** | Open | `model600`, `model500` | `with_neutrals=.true.`, default `delta_n_convection=0` (and `tauIC=0` in `model600`) | `375d567687` / `43527a8b6e` (2025) + `model500` | $2\times$ ionization drag + energy leak; recombination runaway anti-drag ($v \propto \rho^{-2}$, $E_{\text{kin}} \propto \rho^{-3}$) |
-| **`RMHD-003`** | [RMHD-003](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | **Critical (T1)** | Open | `model600`, `model500` | `bc_natural_open=.true.`, default `min_sheath_angle=1.0`, `gamma_sheath_i=-0.111` | Initial open BC | Sign-reversed grazing heat flux (`+1.111` ion **heating** vs `-1.667` cooling; 1T $21\times$ too small or reversed) |
-| **`RMHD-004`** | [RMHD-004](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md) | **High (T1)** | Open | All RMHD (`303`, `401`, `500`–`502`, `600`) | Unconditional (`with_vpar=.true.`) | Legacy RMHD | Mass matrix drops $B_{\text{pol}}^2$: sound speed $+\sqrt{1+B_{\text{pol}}^2/B_\phi^2}$ ($+17\text{–}41\%$ in STs) + spurious conservative force $+v_\parallel B_{\text{pol}}^2\partial_t\rho$ |
-| **`RMHD-005`** | [RMHD-005](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md) | **Critical (T1)** | Open | `model600` | `with_TiTe=.false.`, `with_impurities=.true.` | `98367df1cd` (2022-02) | `rn0` used instead of `rimp0` in poloidal $\mathbf{B}\cdot\nabla T$: breaks $\mathbf{B}\cdot\nabla T = 0$ field-alignment by $\mathcal{O}(1)$ |
-| **`RMHD-006`** | [RMHD-006](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md) | **Critical (T1)** | Open | `model600`, `model750` | `with_TiTe=.false.`, `with_impurities=.true.` | `a80db6d7d2` (2022-03) | `alpha_e_bis` multiplies $d\alpha_e/dT_0$ by `Te0=T0/2`: misses 50% of $dZ_{\text{imp}}/dT$ in $\nabla P$ ($-33\%$ at $s_Z=2$) |
-| **`RMHD-007`** | [RMHD-007](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | **High (T2)** | Open | `model600` | `with_impurities=.true.` AND `with_neutrals=.true.` | `model600` merge | Double-counted D ionization ($27.3\,\text{eV}$ vs $13.6\,\text{eV}$) + **$+13.6\,\text{eV}$ free electron heating** on recombination |
-| **`RMHD-008`** | [RMHD-008](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-008_shock_capturing_uninitialized_test_function_v.md) | **High (T2)** | Open | `model600` | `use_sc=.true.`, `add_sources_in_sc=.true.`, `with_impurities=.true.` | `0096d08bf4` (2023-03) | Uninitialized/stale host test function `v *` inside `calculate_sc_quantities()` + missing `/BigR` and `E_ion_bg` SC errors |
-| **`RMHD-009`** | [RMHD-009](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-009_recombination_ion_energy_gamma_factor_and_density.md) | **High (T2)** | Open | `model600` | `with_neutrals=.true.` (cold recombining plasma; `+with_impurities` for `r0**2`) | `85808c935c` (2025-11) / `203ca153ae` (2026-02) | Spurious `(GAMMA-1)` in 1T drives $+\frac{1}{3}T_i R_{\text{rec}}$ artificial heating; `r0_corr**2` ignores $n_e n_D$ with impurities |
-| **`RMHD-010`** | [RMHD-010](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-010_vpar_inward_pinch_missing_BB2.md) | **High (T2)** | Open | `model600` | `with_vpar=.true.`, `V_prof_pinch /= 0` | `7c9342e9f8` (2026-03) | Missing `* BB2` ($6.25\times$ off at $2.5\,\text{T}$, $28.1\times$ at $5.3\,\text{T}$) + inverted Jacobian sign at `L3007`/`L3143` |
-| **`RMHD-011`** | [RMHD-011](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md) | **High (T2)** | Open | `model600` | `Wdia=.true.`, default `visco_old_setup=.false.` (+ `visco_T_dependent=.true.`) | `a690c33963` (2021-12) | `BigR**1` vs `BigR**3` breaks $\mathbf{v}_i=0$ cancellation by $R^2$ ($9\times$ JET, $38.4\times$ ITER) + `Ti0_x/y` with `dvisco_dT` ($2\times$ in 1T) |
-| **`RMHD-012`** | [RMHD-012](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md) | **Med–High (T2)** | Open | All RMHD (`303`, `500`, `600`, ...) | Pointwise `mach1` BC with non-Dirichlet $u$ ($u_b \neq 0$) | `c2618c1573` + legacy | Spurious `/ Btot` on `BigR**2 * U0_b/ps0_b`: $80\%$ error on $E\times B$ normal flux compensation at $B=5\,\text{T}$ |
-| **`RMHD-013`** | [RMHD-013](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md) | **Medium (T2)** | Open | `model600` | `use_sc=.true.`, `with_impurities=.true.`, `D_par_imp_sc_num /= 0`, 3D | `8c5cb44886` (2025-04) | Toroidal `rhs_ij_k(var_rhoimp)` omits `+ D_par_imp_sc_num*tau_sc`: cross-field leakage & `rho`/`rhoimp` mismatch |
-| **`RMHD-TIER3`** | [RMHD-TIER3](file:///home/moulin/Workspace/JOREK/bug_audit_docs/rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low–Med (T3)** | Open | `model600`, `model500` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` OOB in open BC, `fact_conservative_u` implicit `SAVE`, `Dn_perp_num`/factor tags, 6 Jacobian-only bugs |
+| **`RMHD-001`** | [RMHD-001](rmhd_core/RMHD-001_thermalization_missing_density.md) | **Critical (T1)** | Open | `model600` | `with_TiTe=.true.`, `with_impurities=.false.`, default `thermalization=.true.` | `e749632028` (2022-02) | Missing `* r0_corr` & wrong $\ln\Lambda$ branch: $1/\tilde{\rho}$ error (**$53.5\times$** in SOL, $+16.6\text{–}21.1\%$ in core) |
+| **`RMHD-002`** | [RMHD-002](rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md) | **Critical (T1)** | Open | `model600`, `model500` | `with_neutrals=.true.`, default `delta_n_convection=0` (and `tauIC=0` in `model600`) | `375d567687` / `43527a8b6e` (2025) + `model500` | $2\times$ ionization drag + energy leak; recombination runaway anti-drag ($v \propto \rho^{-2}$, $E_{\text{kin}} \propto \rho^{-3}$) |
+| **`RMHD-003`** | [RMHD-003](rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | **Critical (T1)** | Open | `model600`, `model500` | `bc_natural_open=.true.`, default `min_sheath_angle=1.0`, `gamma_sheath_i=-0.111` | Initial open BC | Sign-reversed grazing heat flux (`+1.111` ion **heating** vs `-1.667` cooling; 1T $21\times$ too small or reversed) |
+| **`RMHD-004`** | [RMHD-004](rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md) | **High (T1)** | Open | All RMHD (`303`, `401`, `500`–`502`, `600`) | Unconditional (`with_vpar=.true.`) | Legacy RMHD | Mass matrix drops $B_{\text{pol}}^2$: sound speed $+\sqrt{1+B_{\text{pol}}^2/B_\phi^2}$ ($+17\text{–}41\%$ in STs) + spurious conservative force $+v_\parallel B_{\text{pol}}^2\partial_t\rho$ |
+| **`RMHD-005`** | [RMHD-005](rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md) | **Critical (T1)** | Open | `model600` | `with_TiTe=.false.`, `with_impurities=.true.` | `98367df1cd` (2022-02) | `rn0` used instead of `rimp0` in poloidal $\mathbf{B}\cdot\nabla T$: breaks $\mathbf{B}\cdot\nabla T = 0$ field-alignment by $\mathcal{O}(1)$ |
+| **`RMHD-006`** | [RMHD-006](rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md) | **Critical (T1)** | Open | `model600`, `model750` | `with_TiTe=.false.`, `with_impurities=.true.` | `a80db6d7d2` (2022-03) | `alpha_e_bis` multiplies $d\alpha_e/dT_0$ by `Te0=T0/2`: misses 50% of $dZ_{\text{imp}}/dT$ in $\nabla P$ ($-33\%$ at $s_Z=2$) |
+| **`RMHD-007`** | [RMHD-007](rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | **High (T2)** | Open | `model600` | `with_impurities=.true.` AND `with_neutrals=.true.` | `model600` merge | Double-counted D ionization ($27.3\,\text{eV}$ vs $13.6\,\text{eV}$) + **$+13.6\,\text{eV}$ free electron heating** on recombination |
+| **`RMHD-008`** | [RMHD-008](rmhd_core/RMHD-008_shock_capturing_uninitialized_test_function_v.md) | **High (T2)** | Open | `model600` | `use_sc=.true.`, `add_sources_in_sc=.true.`, `with_impurities=.true.` | `0096d08bf4` (2023-03) | Uninitialized/stale host test function `v *` inside `calculate_sc_quantities()` + missing `/BigR` and `E_ion_bg` SC errors |
+| **`RMHD-009`** | [RMHD-009](rmhd_core/RMHD-009_recombination_ion_energy_gamma_factor_and_density.md) | **High (T2)** | Open | `model600` | `with_neutrals=.true.` (cold recombining plasma; `+with_impurities` for `r0**2`) | `85808c935c` (2025-11) / `203ca153ae` (2026-02) | Spurious `(GAMMA-1)` in 1T drives $+\frac{1}{3}T_i R_{\text{rec}}$ artificial heating; `r0_corr**2` ignores $n_e n_D$ with impurities |
+| **`RMHD-010`** | [RMHD-010](rmhd_core/RMHD-010_vpar_inward_pinch_missing_BB2.md) | **High (T2)** | Open | `model600` | `with_vpar=.true.`, `V_prof_pinch /= 0` | `7c9342e9f8` (2026-03) | Missing `* BB2` ($6.25\times$ off at $2.5\,\text{T}$, $28.1\times$ at $5.3\,\text{T}$) + inverted Jacobian sign at `L3007`/`L3143` |
+| **`RMHD-011`** | [RMHD-011](rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md) | **High (T2)** | Open | `model600` | `Wdia=.true.`, default `visco_old_setup=.false.` (+ `visco_T_dependent=.true.`) | `a690c33963` (2021-12) | `BigR**1` vs `BigR**3` breaks $\mathbf{v}_i=0$ cancellation by $R^2$ ($9\times$ JET, $38.4\times$ ITER) + `Ti0_x/y` with `dvisco_dT` ($2\times$ in 1T) |
+| **`RMHD-012`** | [RMHD-012](rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md) | **Med–High (T2)** | Open | All RMHD (`303`, `500`, `600`, ...) | Pointwise `mach1` BC with non-Dirichlet $u$ ($u_b \neq 0$) | `c2618c1573` + legacy | Spurious `/ Btot` on `BigR**2 * U0_b/ps0_b`: $80\%$ error on $E\times B$ normal flux compensation at $B=5\,\text{T}$ |
+| **`RMHD-013`** | [RMHD-013](rmhd_core/RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md) | **Medium (T2)** | Open | `model600` | `use_sc=.true.`, `with_impurities=.true.`, `D_par_imp_sc_num /= 0`, 3D | `8c5cb44886` (2025-04) | Toroidal `rhs_ij_k(var_rhoimp)` omits `+ D_par_imp_sc_num*tau_sc`: cross-field leakage & `rho`/`rhoimp` mismatch |
+| **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low–Med (T3)** | Open | `model600`, `model500` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` OOB in open BC, `fact_conservative_u` implicit `SAVE`, `Dn_perp_num`/factor tags, 6 Jacobian-only bugs |
 
 ### 2. Kinetic Particles & RNG (`particles_and_rng/`)
 
 | Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
-| **`PART-001`** | [PART-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md) | **High (T1)** | **Fixed (PR #90)** | `tools/mod_pcg32*.f90` | Multi-MPI `pcg32_rng()` (`'maxwell'`, `'experimental'` initializers) | `11f59184c` (2018-04) | Inverted `-delta` & missing `* n_dims`: **78.0%** scalar / **48.6%** 8D-vector clones on PR #90 benchmark; exact clones for $P > d$ |
-| **`PART-002`** | [PART-002](file:///home/moulin/Workspace/JOREK/bug_audit_docs/particles_and_rng/PART-002_vhs_neutral_collision_missing_sqrt.md) | **High (T1)** | Open | `particles/mod_neutral_collision.f90` | Kinetic neutral–neutral VHS elastic collisions | `24e5d8aef` (2025-05) | Missing `sqrt()` in `asin(RN(4))`: $\mathbb{E}[\cos\Theta] = -1/3$, $\sigma_M$ **$+33.3\%$** ($D_{nn}$ $-25\%$), $\sigma_\mu$ **$-20.0\%$** ($\eta_{nn}$ $+25\%$) |
-| **`PART-003`** | [PART-003](file:///home/moulin/Workspace/JOREK/bug_audit_docs/particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) | **Critical (T1)** | Open | `particles/mod_particle_wall_interaction.f90` | `"fluid sputter"` / wall projection with D (`-2`) or T (`-3`) | `711d20d35` (2025-02) | `min(abs(fluid_Z),4)` sets $q=2$ for D ($E_{\text{imp}}$ **$+60\%$**) & $q=3$ for T (**$+120\%$**); $10\text{–}100\times$ W sputtering error near threshold |
-| **`PART-004`** | [PART-004](file:///home/moulin/Workspace/JOREK/bug_audit_docs/particles_and_rng/PART-004_sample_discrete_bin1_and_q_coronal_indexing.md) | **High (T1)** | Open | `tools/mod_sampling.f90`, `mod_initialiser_functions.f90` | `sample_discrete` ($N\ge 3$) & 100% of `q_coronal` calls | `88f871fd0` (2020-10) | Bin 1 unreachable + 0/1-index mismatch + missing `* central_density`: shifts $q$ up by $+1/+2$, produces impossible $q = Z+1$ |
-| **`PART-005`** | [PART-005](file:///home/moulin/Workspace/JOREK/bug_audit_docs/particles_and_rng/PART-005_particle_evolution_imp_Prad_diagnostic_and_other_particle_bugs.md) | **Med–High** | Open | `particles/` (evolution, HB fields, relativistic pushers) | Diagnostic slot 7 `imp_P_rad`, HB fields, relativistic GC/FO pushers/restarts | 2020–2025 | `imp_P_rad` off by $1/\Delta t$ (**diagnostic only** — MHD cooling clean); HB `P_ttime` transposed; `len=23` restart truncation; missing `EL_CHG`; `int(p)` vs `int(q)` |
+| **`PART-001`** | [PART-001](particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md) | **High (T1)** | **Fixed (PR #90)** | `tools/mod_pcg32*.f90` | Multi-MPI `pcg32_rng()` (`'maxwell'`, `'experimental'` initializers) | `11f59184c` (2018-04) | Inverted `-delta` & missing `* n_dims`: **78.0%** scalar / **48.6%** 8D-vector clones on PR #90 benchmark; exact clones for $P > d$ |
+| **`PART-002`** | [PART-002](particles_and_rng/PART-002_vhs_neutral_collision_missing_sqrt.md) | **High (T1)** | Open | `particles/mod_neutral_collision.f90` | Kinetic neutral–neutral VHS elastic collisions | `24e5d8aef` (2025-05) | Missing `sqrt()` in `asin(RN(4))`: $\mathbb{E}[\cos\Theta] = -1/3$, $\sigma_M$ **$+33.3\%$** ($D_{nn}$ $-25\%$), $\sigma_\mu$ **$-20.0\%$** ($\eta_{nn}$ $+25\%$) |
+| **`PART-003`** | [PART-003](particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) | **Critical (T1)** | Open | `particles/mod_particle_wall_interaction.f90` | `"fluid sputter"` / wall projection with D (`-2`) or T (`-3`) | `711d20d35` (2025-02) | `min(abs(fluid_Z),4)` sets $q=2$ for D ($E_{\text{imp}}$ **$+60\%$**) & $q=3$ for T (**$+120\%$**); $10\text{–}100\times$ W sputtering error near threshold |
+| **`PART-004`** | [PART-004](particles_and_rng/PART-004_sample_discrete_bin1_and_q_coronal_indexing.md) | **High (T1)** | Open | `tools/mod_sampling.f90`, `mod_initialiser_functions.f90` | `sample_discrete` ($N\ge 3$) & 100% of `q_coronal` calls | `88f871fd0` (2020-10) | Bin 1 unreachable + 0/1-index mismatch + missing `* central_density`: shifts $q$ up by $+1/+2$, produces impossible $q = Z+1$ |
+| **`PART-005`** | [PART-005](particles_and_rng/PART-005_particle_evolution_imp_Prad_diagnostic_and_other_particle_bugs.md) | **Med–High** | Open | `particles/` (evolution, HB fields, relativistic pushers) | Diagnostic slot 7 `imp_P_rad`, HB fields, relativistic GC/FO pushers/restarts | 2020–2025 | `imp_P_rad` off by $1/\Delta t$ (**diagnostic only** — MHD cooling clean); HB `P_ttime` transposed; `len=23` restart truncation; missing `EL_CHG`; `int(p)` vs `int(q)` |
 
 ### 3. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
 | Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
-| **`SRC-001`** | [SRC-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | **High (T1)** | Open | `mod_injection_source.f90`, `mod_neutral_source.f90` | `ASDEX_MGI = .true.` (JET MGI unaffected) | `08043628c` (2015-03) | `exp(-dt_open/(2*gam))` instead of `exp(-dt_open*gam/2)`: Ne **$+27.5\text{–}43.9\%$** rate jump / **$+21.5\text{–}30.5\%$** extra mass; D2 **$+72.5\%$** jump / **$+42.0\%$** extra mass |
-| **`SRC-002`** | [SRC-002](file:///home/moulin/Workspace/JOREK/bug_audit_docs/sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md) | **High (T1)** | Open | `models/pellet_module.f90` | Toroidally inclined SPI (`spi_Vel_RxZref /= 0`); combined `use_pellet` + MGI/SPI | `fad2d5949` (2019-08) / `0a65531be` (2020-04) | `- cos` inverts toroidal shard velocity (`-V_RxZref`) & distorts cone speeds ($-40\%$ to $+28\%$); `pellet_source2` mutates caller `phi` |
+| **`SRC-001`** | [SRC-001](sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | **High (T1)** | Open | `mod_injection_source.f90`, `mod_neutral_source.f90` | `ASDEX_MGI = .true.` (JET MGI unaffected) | `08043628c` (2015-03) | `exp(-dt_open/(2*gam))` instead of `exp(-dt_open*gam/2)`: Ne **$+27.5\text{–}43.9\%$** rate jump / **$+21.5\text{–}30.5\%$** extra mass; D2 **$+72.5\%$** jump / **$+42.0\%$** extra mass |
+| **`SRC-002`** | [SRC-002](sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md) | **High (T1)** | Open | `models/pellet_module.f90` | Toroidally inclined SPI (`spi_Vel_RxZref /= 0`); combined `use_pellet` + MGI/SPI | `fad2d5949` (2019-08) / `0a65531be` (2020-04) | `- cos` inverts toroidal shard velocity (`-V_RxZref`) & distorts cone speeds ($-40\%$ to $+28\%$); `pellet_source2` mutates caller `phi` |
 
 ### 4. FEM Core, Vacuum/Free-Boundary, & Diagnostics (`fem_vacuum_and_diagnostics/`)
 
 | Bug ID | Document | Severity | Status | Affected Subsystem | Key Trigger | Provenance | Quantitative Impact |
 |---|---|---|---|---|---|---|---|
-| **`FEM-001`** | [FEM-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md) | **High (T1)** | Open | `elements/mod_interp.f90`, `basis_at_gaussian.f90`, `model183`, `mod_interp_splinear.f90` | Stellarator (`n_coord_tor > 1`), `model183` open BC, `L2D2interp_grad(..., dim=2)` | 2021–2024 | Negated `dHZ_coord` & `ddHZ`; `R_tphi/Z_tphi` use `H_s`; uninit `HZ_coord_pp(1,k)`; `model183` `/BigR` ($5.5\times$ in W7-X); `L2D2interp_grad` returns `0` |
-| **`VAC-001`** | [VAC-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md) | **Critical (T1)** | Open | `vacuum/vacuum_response.f90`, `vacuum.f90`, `mod_vacuum_fields.f90` | PF coil hitting `I_coils_max`; free-boundary ideal wall (`resistive_wall=.false.`) | 2020 / 2024 | PF clamp gives $s I_{\max} - \delta$ (sign flip & $> I_{\max}$); ideal-wall guaranteed SIGSEGV; MPI width mismatches; triangle indexing |
-| **`DIAG-001`** | [DIAG-001](file:///home/moulin/Workspace/JOREK/bug_audit_docs/fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md) | **High (Diag)** | Open | `diagnostics/new_diag/`, `mod_integrals3D`, `mod_energy3D`, `domains.f90` | Postprocessing `curvat_*`, `Mach_pol`, OpenMP 3D integrals, stellarator `energy3d`, upper X-point | 2011–2021 | `B_R`/`B_Z` dimensionally wrong (corrupts curvature); `Mach_pol` computed before `Vtheta`; 8 missing OMP reductions; loop var `i=5` in `get_chi` |
+| **`FEM-001`** | [FEM-001](fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md) | **High (T1)** | Open | `elements/mod_interp.f90`, `basis_at_gaussian.f90`, `model183`, `mod_interp_splinear.f90` | Stellarator (`n_coord_tor > 1`), `model183` open BC, `L2D2interp_grad(..., dim=2)` | 2021–2024 | Negated `dHZ_coord` & `ddHZ`; `R_tphi/Z_tphi` use `H_s`; uninit `HZ_coord_pp(1,k)`; `model183` `/BigR` ($5.5\times$ in W7-X); `L2D2interp_grad` returns `0` |
+| **`VAC-001`** | [VAC-001](fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md) | **Critical (T1)** | Open | `vacuum/vacuum_response.f90`, `vacuum.f90`, `mod_vacuum_fields.f90` | PF coil hitting `I_coils_max`; free-boundary ideal wall (`resistive_wall=.false.`) | 2020 / 2024 | PF clamp gives $s I_{\max} - \delta$ (sign flip & $> I_{\max}$); ideal-wall guaranteed SIGSEGV; MPI width mismatches; triangle indexing |
+| **`DIAG-001`** | [DIAG-001](fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md) | **High (Diag)** | Open | `diagnostics/new_diag/`, `mod_integrals3D`, `mod_energy3D`, `domains.f90` | Postprocessing `curvat_*`, `Mach_pol`, OpenMP 3D integrals, stellarator `energy3d`, upper X-point | 2011–2021 | `B_R`/`B_Z` dimensionally wrong (corrupts curvature); `Mach_pol` computed before `Vtheta`; 8 missing OMP reductions; loop var `i=5` in `get_chi` |
 
 ---
 
 ## Core Reduced-MHD Verification Ledger (Audited & Confirmed Clean)
 
-During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90)), `model303`, and `model500`, the following foundational reduced-MHD PDE operators were independently derived from first principles and **verified mathematically sound** (no RHS physics bugs found):
+During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90)), `model303`, and `model500`, the following foundational reduced-MHD PDE operators were independently derived from first principles and **verified mathematically sound** (no RHS physics bugs found):
 
 1. **Induction equation (`var_psi`):** Ohm's law, $E\times B$ advection $[\psi, u] + \frac{F_0}{R}\partial_\phi u$, resistive diffusion $-\eta(j - j_0)$, hyper-resistivity $\eta_{\text{num}}\nabla^2 j$, Hall / electron diamagnetic $\nabla_\parallel p_e$, bootstrap current, and Taylor–Galerkin stabilization.
 2. **Toroidal current definition (`var_j`):** Weak form of $j = \Delta^* \psi = R^2\nabla\cdot(R^{-2}\nabla\psi)$ including exact cylindrical $R$-weight cancellation.
@@ -130,16 +136,16 @@ During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](fi
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, `file://` link & line-bound check, plus all 22 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 22 math/numerical proofs):
 
 ```bash
-python3 bug_audit_docs/scripts/check_docs.py
+python3 scripts/check_docs.py
 ```
 
-Or run only the standalone mathematical verification suite ([verification/verify_all_derivations.py](file:///home/moulin/Workspace/JOREK/bug_audit_docs/verification/verify_all_derivations.py), stdlib-only):
+Or run only the standalone mathematical verification suite ([verification/verify_all_derivations.py](verification/verify_all_derivations.py), stdlib-only):
 
 ```bash
-python3 bug_audit_docs/verification/verify_all_derivations.py
+python3 verification/verify_all_derivations.py
 ```
 
 Expected exit code: `0` (`22/22 passed, 0 failed`).
@@ -148,16 +154,20 @@ Expected exit code: `0` (`22/22 passed, 0 failed`).
 
 ## Git Maintenance Workflow
 
-This folder is maintained as a standalone Git repository (`main` branch) with a local `pre-commit` hook that automatically executes `python3 scripts/check_docs.py` before every commit.
+This repository (`git@github.com:moulin1024/JOREK-DEBUG.git`) runs CI automatically via `.github/workflows/verify.yml` and provides a version-controlled `pre-commit` hook. On any fresh clone, enable the local hook once with:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
 
 ### Adding a New Bug Entry
-1. Copy [templates/BUG_REPORT_TEMPLATE.md](file:///home/moulin/Workspace/JOREK/bug_audit_docs/templates/BUG_REPORT_TEMPLATE.md) into the matching category folder (`rmhd_core/`, `particles_and_rng/`, `sources_and_injection/`, or `fem_vacuum_and_diagnostics/`).
-2. Add a matching `verify_<bug_id>()` test to [verification/verify_all_derivations.py](file:///home/moulin/Workspace/JOREK/bug_audit_docs/verification/verify_all_derivations.py).
-3. Add a row to the Master Bug Registry in this `README.md` and note the addition in [CHANGELOG.md](file:///home/moulin/Workspace/JOREK/bug_audit_docs/CHANGELOG.md).
+1. Copy [templates/BUG_REPORT_TEMPLATE.md](templates/BUG_REPORT_TEMPLATE.md) into the matching category folder (`rmhd_core/`, `particles_and_rng/`, `sources_and_injection/`, or `fem_vacuum_and_diagnostics/`).
+2. Add a matching `verify_<bug_id>()` test to [verification/verify_all_derivations.py](verification/verify_all_derivations.py).
+3. Add a row to the Master Bug Registry in this `README.md` and note the addition in [CHANGELOG.md](CHANGELOG.md).
 4. Commit using a conventional prefix, e.g. `audit(rmhd): add RMHD-014 ...`.
 
 ### Updating Status When a Fix Lands Upstream
 1. Update the bug document's `Status` field with the JOREK PR number and commit SHA (e.g., `Fixed (PR #123, <sha>)`).
-2. Update the corresponding row in `README.md` and log the transition in [CHANGELOG.md](file:///home/moulin/Workspace/JOREK/bug_audit_docs/CHANGELOG.md).
+2. Update the corresponding row in `README.md` and log the transition in [CHANGELOG.md](CHANGELOG.md).
 3. Commit with `status(<id>): mark <ID> fixed in JOREK PR #...`.
 4. **Never conflate Jacobian-only bugs with RHS physics bugs:** Place Jacobian-only, diagnostic, or edge-case issues in `RMHD-TIER3` (or tag them explicitly as `Diagnostic Only` / `Jacobian Only`).

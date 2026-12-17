@@ -6,14 +6,14 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High (Diagnostics Only — Underlying MHD State Unaffected)** |
 | **Category** | Postprocessing & Live Diagnostics (`diagnostics/`, `models/domains.f90`) |
-| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](file:///home/moulin/Workspace/JOREK/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](file:///home/moulin/Workspace/JOREK/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](file:///home/moulin/Workspace/JOREK/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](file:///home/moulin/Workspace/JOREK/diagnostics/mod_integrals3D.f90); [diagnostics/mod_energy3D.f90](file:///home/moulin/Workspace/JOREK/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](file:///home/moulin/Workspace/JOREK/models/domains.f90#L78-L86); [diagnostics/jorek2vtk.f90](file:///home/moulin/Workspace/JOREK/diagnostics/jorek2vtk.f90#L1492) |
+| **Affected File(s)** | [diagnostics/new_diag/mod_expression.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1302), [L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1336-L1337), [L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497); [diagnostics/mod_integrals3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_integrals3D.f90); [diagnostics/mod_energy3D.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/mod_energy3D.f90#L99); [models/domains.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/domains.f90#L78-L86); [diagnostics/jorek2vtk.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/jorek2vtk.f90#L1492) |
 | **Git Provenance** | `f37a63e3c` (2011, `domains`), `c961e0554` (2014, `Mach_pol`), `9515b7407` (2019, `Bnorm`), `e2a439232` (2020, `B_R/B_Z`), `f8249b389` (2021, `mod_energy3D`) |
 
 ---
 
 ## 1. Detailed Bug Descriptions & Mathematical Proofs
 
-### 1.1 Dimensionally Wrong `B_R`, `B_Z` (Corrupts `curvat_*`, `gradPdotCurv`) in `new_diag` ([mod_expression.f90:L1297-L1302, L1336-L1337](file:///home/moulin/Workspace/JOREK/diagnostics/new_diag/mod_expression.f90#L1297-L1338))
+### 1.1 Dimensionally Wrong `B_R`, `B_Z` (Corrupts `curvat_*`, `gradPdotCurv`) in `new_diag` ([mod_expression.f90:L1297-L1302, L1336-L1337](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1297-L1338))
 ```fortran
 ! Reduced-MHD (L1336-1337) and Full-MHD (L1297-1298, where Btot isn't even computed until L1302!!):
 B_R = ( BR_R + BZ_R + Bp_R ) / Btot   ! BUG: missing BR*, BZ*, Btor*!
@@ -23,7 +23,7 @@ B_Z = ( BR_Z + BZ_Z + Bp_Z ) / Btot   ! BUG: missing BR*, BZ*, Btor*!
 $$\frac{\partial |\mathbf{B}|}{\partial R} = \frac{B_R \partial_R B_R + B_Z \partial_R B_Z + B_\phi \partial_R B_\phi}{|\mathbf{B}|}, \qquad \frac{\partial |\mathbf{B}|}{\partial Z} = \frac{B_R \partial_Z B_R + B_Z \partial_Z B_Z + B_\phi \partial_Z B_\phi}{|\mathbf{B}|}.$$
 Omitting the factors `BR`, `BZ`, `Btor` in the numerator makes `B_R` and `B_Z` **dimensionally wrong** ($[\text{m}^{-1}]$ instead of $[\text{T}/\text{m}]$, off by a factor of $1/|\mathbf{B}|$ and missing the signs of $B_R, B_Z, B_\phi$!). In Full-MHD (`L1297–L1298`), it also reads stale/uninitialized `Btot` computed 4 lines later at `L1302`! Directly corrupts magnetic curvature `curvat_R/Z/phi` and interchange drive `gradPdotCurv` in `jorek2_postproc`.
 
-### 1.2 `Mach_pol` Computed 2 Lines Before `Vtheta` ([mod_expression.f90:L1494-L1497](file:///home/moulin/Workspace/JOREK/diagnostics/new_diag/mod_expression.f90#L1494-L1497))
+### 1.2 `Mach_pol` Computed 2 Lines Before `Vtheta` ([mod_expression.f90:L1494-L1497](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/diagnostics/new_diag/mod_expression.f90#L1494-L1497))
 ```fortran
 Mach_par = Vpar0 / Vsound          ! L1493
 Mach_pol = Vtheta / Vsound         ! L1494: BUG — Vtheta has not been computed yet (0.0 or stale)!
@@ -45,7 +45,7 @@ In `diagnostics/mod_energy3D.f90:99`, after `do i = 1, 4` finishes (`i = 5`), `g
 
 ## 2. Minimal Reproduction
 
-Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_diag_001`).
+Run `python3 verification/verify_all_derivations.py` (test `verify_diag_001`).
 
 ---
 

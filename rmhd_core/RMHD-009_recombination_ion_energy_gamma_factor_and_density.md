@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 2 (33% Wrong Recombination Cooling / Artificial Heating in 1T; Wrong Impurity Scaling in 1T & 2T)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`, `var_Ti`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians in `amat(var_Ti, ...)` and `amat(var_T, ...)`) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians in `amat(var_Ti, ...)` and `amat(var_T, ...)`) |
 | **Affected Models** | `model600` (`model500` omits recombination ion thermal sink altogether) |
 | **Trigger Conditions** | `with_neutrals = .true.` in cold recombining plasmas ($T_e \lesssim 5\,\text{eV}$); `r0_corr**2` bug also requires `with_impurities = .true.` |
 | **Git Provenance** | `85808c935c` (2025-11-12, `var_T` L2051) and `203ca153ae` (2026-02-06, `var_Ti` L1862) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-Compare the recombination ion thermal energy sink in 2T (`var_Ti`, [L1862](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1862)) vs. 1T (`var_T`, [L2051](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2051)):
+Compare the recombination ion thermal energy sink in 2T (`var_Ti`, [L1862](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1862)) vs. 1T (`var_T`, [L2051](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2051)):
 
 ```fortran
 ! var_Ti (L1862 — 2T): coefficient 1.0 (CORRECT), density r0_corr**2 (WRONG with impurities)
@@ -25,7 +25,7 @@ Compare the recombination ion thermal energy sink in 2T (`var_Ti`, [L1862](file:
 - (GAMMA-1.) * v * 0.5d0 * T0 * BigR * r0_corr * r0_corr * Srec_T * xjac * tstep * factor(var_T,23)
 ```
 
-Compare against the recombination rate used in continuity (`var_rho`, [L1669](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1669)) and continuum radiation (`var_Te`/`var_T`, [L1911](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1911), [L2048](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2048)):
+Compare against the recombination rate used in continuity (`var_rho`, [L1669](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1669)) and continuum radiation (`var_Te`/`var_T`, [L1911](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1911), [L2048](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2048)):
 ```fortran
 - v * (r0+alpha_e*rimp0) * (r0-rimp0) * BigR * Srec_T
 ```
@@ -58,7 +58,7 @@ Both `L1862` and `L2051` use `r0_corr * r0_corr` instead of `n_e * n_D = (r0_cor
 
 ## 3. Minimal Reproduction
 
-1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_009`).
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_009`).
 2. **JOREK 0D Test:** Run `model600` in 1T vs. 2T (with $T_i = T_e = T/2$ and zero radiation) at $T_e = 1\,\text{eV}$, `with_neutrals = .true.`: in 2T (`L1862`) $T_i$ stays strictly constant during pure recombination, whereas in 1T (`L2051`) $T$ **increases** unphysically by $(1/\rho)^{1/3}$ on the ion component!
 
 ---

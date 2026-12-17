@@ -6,16 +6,16 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Default-Option Sign-Reversed Boundary Heat Flux)** |
 | **Category** | Reduced-MHD Open-Boundary Natural Sheath BC (`var_Ti`, `var_T`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L346-L358) (+ Jacobians `L436-458`); [models/model500/mod_boundary_matrix_open.f90](file:///home/moulin/Workspace/JOREK/models/model500/mod_boundary_matrix_open.f90#L266) |
+| **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L346-L358) (+ Jacobians `L436-458`); [models/model500/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_matrix_open.f90#L266) |
 | **Affected Models** | `model600` (severe in 2T for **all** physical $\gamma_{sh,i}$; wrong/reversed in 1T for $\gamma_{sh} < 6.67$); `model500` (1T) |
-| **Trigger Conditions** | `bc_natural_open = .true.`, `bcs(i)%natural%Ti = .true.` (or `%T`), default `min_sheath_angle = 1.d0` ([models/preset_parameters.f90:L97](file:///home/moulin/Workspace/JOREK/models/preset_parameters.f90#L97)) and default `gamma_sheath_i = -1.11d-1` ([L85](file:///home/moulin/Workspace/JOREK/models/preset_parameters.f90#L85)) |
+| **Trigger Conditions** | `bc_natural_open = .true.`, `bcs(i)%natural%Ti = .true.` (or `%T`), default `min_sheath_angle = 1.d0` ([models/preset_parameters.f90:L97](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L97)) and default `gamma_sheath_i = -1.11d-1` ([L85](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/preset_parameters.f90#L85)) |
 | **Git Provenance** | Present since initial `model600` open BC implementation (`gamma_sheath_i` default from Stangeby $\gamma_{sh,i} = 2.5$) |
 
 ---
 
 ## 1. Detailed Bug Description
 
-In [models/model600/mod_boundary_matrix_open.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L346-L358), the natural sheath heat-flux boundary integral adds both the field-aligned conductive sheath term (`vpar0 * ps0_s * normal_sign3`) and the grazing-angle minimum diffusive heat-flux floor (`cs0 * BigR * dl * c_angle`, where `c_angle = min_sheath_angle * pi / 180` defaults to $1^\circ = 0.01745\,\text{rad}$):
+In [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L346-L358), the natural sheath heat-flux boundary integral adds both the field-aligned conductive sheath term (`vpar0 * ps0_s * normal_sign3`) and the grazing-angle minimum diffusive heat-flux floor (`cs0 * BigR * dl * c_angle`, where `c_angle = min_sheath_angle * pi / 180` defaults to $1^\circ = 0.01745\,\text{rad}$):
 
 ```fortran
 ! models/model600/mod_boundary_matrix_open.f90:347-358 (BUGGY on lines 349, 353, 356)
@@ -38,7 +38,7 @@ endif
 ## 2. Mathematical Derivation & Proof
 
 ### 2.1 Why `(gamma_sheath_i - 1.0)` Is Negative
-As documented in [docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md](file:///home/moulin/Workspace/JOREK/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L175-L218) and implemented in [models/model600/initialise_parameters.f90](file:///home/moulin/Workspace/JOREK/models/model600/initialise_parameters.f90#L288-L305), the JOREK conductive sheath factors are obtained by subtracting the parallel convective + kinetic enthalpy flux carried by $\mathbf{v}_\parallel\cdot\mathbf{n}$ from the physical Stangeby sheath transmission factors ($\gamma = 5/3$):
+As documented in [docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L175-L218) and implemented in [models/model600/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L288-L305), the JOREK conductive sheath factors are obtained by subtracting the parallel convective + kinetic enthalpy flux carried by $\mathbf{v}_\parallel\cdot\mathbf{n}$ from the physical Stangeby sheath transmission factors ($\gamma = 5/3$):
 
 $$\gamma_{\text{sheath},i} = (\gamma - 1)\left(\gamma_{sh,i}^{\text{Stangeby}} - 1 - \gamma\right), \qquad \gamma_{\text{sheath},e} = (\gamma - 1)\left(\gamma_{sh,e}^{\text{Stangeby}} - 1\right),$$
 $$\gamma_{\text{sheath}} = (\gamma - 1)\left(\frac{1}{2}\gamma_{sh}^{\text{Stangeby}} - 1 - \frac{\gamma}{2}\right).$$
@@ -58,11 +58,11 @@ At normal incidence ($\mathbf{v}_\parallel\cdot\mathbf{n} > 0$), the volume adve
 
 At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is designed to provide a minimum diffusive sink):
 1. There is **zero** parallel velocity flux across the wall ($\mathbf{v}_\parallel\cdot\mathbf{n} = 0$), so **zero** convective enthalpy or kinetic energy leaves via the volume terms!
-2. Instead, the `c_angle` term in `var_rho` ([L344](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L344)) applies a diffusive particle sink $\left.\partial_t \rho\right|_{\text{min}} = -\rho c_s \theta_{\min}$.
-3. Using the JOREK pressure-equation identity $\rho\partial_t T_i = \partial_t(\rho T_i) - T_i \partial_t \rho$, the temperature evolution driven by the grazing-angle boundary terms at [L344](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L344) and [L349](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L349) is:
+2. Instead, the `c_angle` term in `var_rho` ([L344](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L344)) applies a diffusive particle sink $\left.\partial_t \rho\right|_{\text{min}} = -\rho c_s \theta_{\min}$.
+3. Using the JOREK pressure-equation identity $\rho\partial_t T_i = \partial_t(\rho T_i) - T_i \partial_t \rho$, the temperature evolution driven by the grazing-angle boundary terms at [L344](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L344) and [L349](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L349) is:
    $$\left.\rho\frac{\partial T_i}{\partial t}\right|_{\text{grazing}} = \left[ -(\gamma_{\text{sheath},i} - 1) - (-1) \right] \rho T_i c_s \theta_{\min} = (2 - \gamma_{\text{sheath},i}) \rho T_i c_s \theta_{\min}.$$
    For default $\gamma_{\text{sheath},i} = -0.111$, this equals **`+2.111 * r0 * Ti0 * cs0 * c_angle > 0`**!
-4. By contrast, to impose the documented purely diffusive minimum heat flux ([sheath_heatflux_bc.md:L226](file:///home/moulin/Workspace/JOREK/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
+4. By contrast, to impose the documented purely diffusive minimum heat flux ([sheath_heatflux_bc.md:L226](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
    $$\left.\mathbf{Q}_s\cdot\mathbf{n}\right|_{\min} = -\frac{\kappa_s}{\gamma - 1}\nabla T_s\cdot\mathbf{n} = \gamma_{sh,s}^{\text{Stangeby}} n_s k_B T_s c_s \sin\theta_{\min},$$
    the boundary integral $+\oint v (\kappa_s \nabla T_s\cdot\mathbf{n})\,dS$ in the pressure equation $\partial_t(n_s T_s)$ must be:
    - Ions (2T): $-(\gamma - 1)\gamma_{sh,i}^{\text{Stangeby}}\, r_0 T_i c_s R\,dl\,\sin\theta_{\min}$ (always strictly negative = cooling; with $\gamma_{sh,i} = 2.5$, coeff $= -1.667$, driving $\rho\partial_t T_i = -0.667\,\rho T_i c_s\theta_{\min} < 0$).
@@ -73,7 +73,7 @@ At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is 
 
 ## 3. Minimal Reproduction
 
-1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_003`).
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_003`).
 2. **JOREK Divertor/Grazing-Wall Test:**
    - Run `model600` (`with_TiTe = .true.`) with `bc_natural_open = .true.`, `bcs(i)%natural%Ti = .true.`, `bcs(i)%natural%rho = .true.`, `gamma_i_stangeby = 2.5` (or default `gamma_sheath_i = -0.111`), and default `min_sheath_angle = 1.0` on any wall/limiter/divertor segment with grazing field lines ($|\mathbf{b}\cdot\mathbf{n}| \ll 0.017$).
    - Observe the boundary heat flux integral on `var_Ti`: it is **positive** (heat flowing from the wall *into* the plasma), producing an artificial hot ion boundary layer along grazing wall segments.
@@ -91,7 +91,7 @@ At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is 
 
 ## 5. Fix Proposal
 
-Use the Stangeby sheath transmission coefficients (already computed and stored in `phys_module` by [initialise_parameters.f90:L288-L305](file:///home/moulin/Workspace/JOREK/models/model600/initialise_parameters.f90#L288-L305)!) for the purely diffusive `c_angle` minimum heat flux, and use `sin(min_sheath_angle * PI / 180.d0)` (matching [sheath_heatflux_bc.md:L226](file:///home/moulin/Workspace/JOREK/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
+Use the Stangeby sheath transmission coefficients (already computed and stored in `phys_module` by [initialise_parameters.f90:L288-L305](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/initialise_parameters.f90#L288-L305)!) for the purely diffusive `c_angle` minimum heat flux, and use `sin(min_sheath_angle * PI / 180.d0)` (matching [sheath_heatflux_bc.md:L226](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
 
 ```diff
 --- a/models/model600/mod_boundary_matrix_open.f90
@@ -120,4 +120,4 @@ Use the Stangeby sheath transmission coefficients (already computed and stored i
              endif
 ```
 
-Update the matching `c_angle` terms in `amat(var_Ti, var_rho/Ti/Te)`, `amat(var_Te, var_rho/Te/Ti)`, and `amat(var_T, var_rho/T)` ([L436-L458](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_matrix_open.f90#L436-L458)) — note also that `amat(var_Ti, var_Te)` and `amat(var_Te, var_Ti)` should include `+ v * gamma_min_i * r0 * Ti0 * cs_Te * BigR * dl * c_angle * theta * tstep` (and symmetric for `Te`) since $c_s = \sqrt{\gamma(T_i + T_e)}$. Apply the same 1T fix to [models/model500/mod_boundary_matrix_open.f90:L266](file:///home/moulin/Workspace/JOREK/models/model500/mod_boundary_matrix_open.f90#L266).
+Update the matching `c_angle` terms in `amat(var_Ti, var_rho/Ti/Te)`, `amat(var_Te, var_rho/Te/Ti)`, and `amat(var_T, var_rho/T)` ([L436-L458](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_matrix_open.f90#L436-L458)) — note also that `amat(var_Ti, var_Te)` and `amat(var_Te, var_Ti)` should include `+ v * gamma_min_i * r0 * Ti0 * cs_Te * BigR * dl * c_angle * theta * tstep` (and symmetric for `Te`) since $c_s = \sqrt{\gamma(T_i + T_e)}$. Apply the same 1T fix to [models/model500/mod_boundary_matrix_open.f90:L266](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_matrix_open.f90#L266).

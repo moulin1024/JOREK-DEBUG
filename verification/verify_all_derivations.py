@@ -6,7 +6,7 @@ Verifies every mathematical derivation, conservation-law proof, finite-differenc
 check, and quantitative error figure cited in bug_audit_docs/.
 
 Usage:
-    python3 bug_audit_docs/verification/verify_all_derivations.py
+    python3 verification/verify_all_derivations.py
 
 Uses Python standard library only (no external dependencies).
 """

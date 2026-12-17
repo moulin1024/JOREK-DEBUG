@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **High — Tier 2 (Undefined Behavior / Uninitialized Memory Read Corrupting All SC Diffusivities)** |
 | **Category** | Reduced-MHD Shock-Capturing Stabilization (`calculate_sc_quantities`) |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1483-L1490), [L5209-L5210](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5209-L5210), [L5242](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5242), [L5255](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5255), [L5282-L5304](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5282-L5304) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1483-L1490), [L5209-L5210](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5209-L5210), [L5242](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5242), [L5255](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5255), [L5282-L5304](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5282-L5304) |
 | **Affected Models** | `model600` ONLY |
 | **Trigger Conditions** | `use_sc = .true.`, `add_sources_in_sc = .true.`, and `with_impurities = .true.` (secondary SC bugs also trigger whenever `use_sc = .true.` + `with_impurities = .true.`) |
 | **Git Provenance** | `0096d08bf4` (2023-03-20, Ashish Bhole — *"extending shock-capturing scheme for impurities"*) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In `element_matrix_fft`, `calculate_sc_quantities()` is called at [L1484](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1484) **outside** the `do im = n_tor_start, n_tor_end` loop and **before** the test function `v` is computed at [L1490](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1490):
+In `element_matrix_fft`, `calculate_sc_quantities()` is called at [L1484](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1484) **outside** the `do im = n_tor_start, n_tor_end` loop and **before** the test function `v` is computed at [L1490](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1490):
 
 ```fortran
 ! L1483-1490:
@@ -26,7 +26,7 @@ do im = n_tor_start, n_tor_end
   v = H(i,j,ms,mt) * element%size(i,j) * HHZ(im,mp)
 ```
 
-Because `calculate_sc_quantities()` is an internal (`CONTAINS`) subroutine sharing host scope, lines [L5283-L5284](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5283-L5284) (2T) and [L5301-L5302](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5301-L5302) (1T) silently reference host variable `v` (a copy-paste remnant from `rhs_ij`):
+Because `calculate_sc_quantities()` is an internal (`CONTAINS`) subroutine sharing host scope, lines [L5283-L5284](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5283-L5284) (2T) and [L5301-L5302](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5301-L5302) (1T) silently reference host variable `v` (a copy-paste remnant from `rhs_ij`):
 
 ```fortran
 ! L5282-5285 (2T):
@@ -60,7 +60,7 @@ src_p = src_p                                                                   
 
 1. Build `model600` with `WITH_Impurities` and `DEBUG=1` (signaling NaN initialization).
 2. Enable `use_sc = .true.` and `add_sources_in_sc = .true.` with any non-zero impurity radiation (`Lrad > 0` or `frad_bg > 0`).
-3. **Result:** Immediate `SIGFPE` (floating-point invalid operation) on the very first element's first Gauss point at [L5283](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5283) or [L5301](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5301). In non-`DEBUG` optimized builds, `tau_sc` silently incorporates random stack garbage on point 1 and wrong basis-dependent `v` weights on all subsequent points.
+3. **Result:** Immediate `SIGFPE` (floating-point invalid operation) on the very first element's first Gauss point at [L5283](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5283) or [L5301](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5301). In non-`DEBUG` optimized builds, `tau_sc` silently incorporates random stack garbage on point 1 and wrong basis-dependent `v` weights on all subsequent points.
 
 ---
 

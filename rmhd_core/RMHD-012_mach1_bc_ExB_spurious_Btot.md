@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Medium–High — Tier 2 (Dimensionally Wrong Boundary Condition for Non-Dirichlet $u$)** |
 | **Category** | Reduced-MHD Boundary Conditions (`mod_boundary_conditions.f90`) |
-| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_conditions.f90#L540-L543), [L557-L558](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_conditions.f90#L557-L558); [models/model303/mod_boundary_conditions.f90](file:///home/moulin/Workspace/JOREK/models/model303/mod_boundary_conditions.f90#L511-L514); [models/model500/mod_boundary_conditions.f90](file:///home/moulin/Workspace/JOREK/models/model500/mod_boundary_conditions.f90) (plus `model305`, `model401`, `model501`, `model502`) |
+| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L540-L543), [L557-L558](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L557-L558); [models/model303/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model303/mod_boundary_conditions.f90#L511-L514); [models/model500/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model500/mod_boundary_conditions.f90) (plus `model305`, `model401`, `model501`, `model502`) |
 | **Affected Models** | **All reduced-MHD models** |
 | **Trigger Conditions** | Pointwise Mach-1 BC (`mach_one_bnd_integral = .false.`, `bcs(i)%mach1 = .true.`) AND non-uniform stream function $u$ along the target ($u_b \neq 0$, e.g., sheath-potential or floating $u$ BC; masked when `bcs(i)%dirichlet%u = .true.` sets $u \equiv 0 \Rightarrow u_b = 0$) |
 | **Git Provenance** | `c2618c1573` (2022-10-23 in `model600`; inherited from legacy `model303`/`model500`) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-In [models/model600/mod_boundary_conditions.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_conditions.f90#L540-L543), the pointwise Bohm–Chodura Mach-1 boundary condition (including the $E\times B$ normal drift correction) is coded as:
+In [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L540-L543), the pointwise Bohm–Chodura Mach-1 boundary condition (including the $E\times B$ normal drift correction) is coded as:
 
 ```fortran
 ! models/model600/mod_boundary_conditions.f90:540-543 (BUGGY: spurious `/ Btot` on U0_b/ps0_b!)
@@ -24,13 +24,13 @@ Mach1BC_v = - 1.0
 Mach1BC_T =         + direction / Btot * factor * cs0_T
 Mach1BC_u =                                           + factor / Btot * BigR**2 * element_size_0/ps0_b
 ```
-(and identically in `dMach1BC` / `dMach1BC_ubb` at [L557-L558](file:///home/moulin/Workspace/JOREK/models/model600/mod_boundary_conditions.f90#L557-L558)).
+(and identically in `dMach1BC` / `dMach1BC_ubb` at [L557-L558](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_boundary_conditions.f90#L557-L558)).
 
 ---
 
 ## 2. Mathematical Derivation & Proof
 
-In JOREK reduced-MHD ([docs/physics/base_fluid_models/RMHD/rmhd_model.md:L71](file:///home/moulin/Workspace/JOREK/docs/physics/base_fluid_models/RMHD/rmhd_model.md#L71)):
+In JOREK reduced-MHD ([docs/physics/base_fluid_models/RMHD/rmhd_model.md:L71](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/docs/physics/base_fluid_models/RMHD/rmhd_model.md#L71)):
 $$\mathbf{B}_{\text{pol}} = +\frac{1}{R}(\psi_Z \hat{R} - \psi_R \hat{Z}), \qquad \mathbf{v}_{E\times B} = -R(u_Z \hat{R} - u_R \hat{Z}), \qquad \mathbf{v} = \mathbf{v}_{E\times B} + v_\parallel \mathbf{B}.$$
 
 Along a boundary curve parameterized by boundary coordinate $b$ with tangent $\mathbf{t} = (R_b, Z_b)/dl$ and outward unit normal $\mathbf{n} = \pm (-Z_b, R_b)/dl$:
@@ -56,7 +56,7 @@ $$v_\parallel - R^2\frac{u_b}{\psi_b} = \frac{\text{direction}}{B}\, c_s \quad\L
 
 ## 3. Minimal Reproduction
 
-1. Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_012`).
+1. Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_012`).
 2. Set `bcs(i)%dirichlet%u = .false.` with a prescribed target potential gradient $u_b \neq 0$ at $B = 5\,\text{T}$: the resulting total normal velocity $\mathbf{v}\cdot\mathbf{n}$ misses $c_s |\hat{\mathbf{b}}\cdot\mathbf{n}|$ by $\left(1 - \frac{1}{B}\right)\mathbf{v}_{E\times B}\cdot\mathbf{n}$ ($80\%$ error on the $E\times B$ drift compensation at $5\,\text{T}$!).
 
 ---

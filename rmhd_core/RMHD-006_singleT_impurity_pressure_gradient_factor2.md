@@ -6,7 +6,7 @@
 | **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`) |
 | **Severity** | **Critical — Tier 1 (Corrupted $\nabla P$ Force in Perpendicular & Parallel Momentum)** |
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`, `var_vpar`, `var_psi`) via `construct_pressure()` |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5662-L5692); also [models/model750/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model750/mod_elt_matrix_fft.f90#L5141) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5662-L5692); also [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L5141) |
 | **Affected Models** | `model600` (and `model750`), 1T impurity mode ONLY (`model501` is unaffected) |
 | **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` |
 | **Git Provenance** | `a80db6d7d2` (2022-03-17, Di Hu — *"Simplified and corrected the calculation of the impurity charge state terms"*) |
@@ -15,7 +15,7 @@
 
 ## 1. Detailed Bug Description
 
-When unifying 1T (`model501`) and 2T (`model502`) into `model600`, `construct_pressure()` ([L5641-L5693](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5641-L5693)) always builds total pressure and its spatial derivatives as `P0 = Pi0 + Pe0`, `P0_x = Pi0_x + Pe0_x`, etc., using `alpha_e_bis` inside `Pe0_x/y/s/t/p`:
+When unifying 1T (`model501`) and 2T (`model502`) into `model600`, `construct_pressure()` ([L5641-L5693](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5641-L5693)) always builds total pressure and its spatial derivatives as `P0 = Pi0 + Pe0`, `P0_x = Pi0_x + Pe0_x`, etc., using `alpha_e_bis` inside `Pe0_x/y/s/t/p`:
 
 ```fortran
 ! construct_imp_charge_states() (L5360-5363, L5403, L5433-5443):
@@ -51,7 +51,7 @@ $$\frac{\partial P_e}{\partial \xi} = (\rho_\xi + \rho_{\text{imp},\xi}\alpha_e)
 $$= (\rho_\xi + \rho_{\text{imp},\xi}\alpha_e) T_e + \left[ \rho + \rho_{\text{imp}}\left(\alpha_e + \frac{d\alpha_e}{dT_0}\cdot \mathbf{2 T_e}\right) \right] T_{e,\xi}$$
 $$= (\rho_\xi + \rho_{\text{imp},\xi}\alpha_e) T_e + \left[ \rho + \rho_{\text{imp}}\left(\alpha_e + \frac{d\alpha_e}{dT_0}\cdot \mathbf{T_0}\right) \right] T_{e,\xi}!!$$
 
-Compare with what `construct_pressure()` actually computes when [L5436](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5436) sets `alpha_e_bis = alpha_e + dalpha_e_dT * Te0`:
+Compare with what `construct_pressure()` actually computes when [L5436](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5436) sets `alpha_e_bis = alpha_e + dalpha_e_dT * Te0`:
 $$\left(\frac{\partial P_e}{\partial \xi}\right)_{\text{buggy}} = (\rho_\xi + \rho_{\text{imp},\xi}\alpha_e) T_e + \left[ \rho + \rho_{\text{imp}}\left(\alpha_e + \mathbf{\frac{1}{2}}\frac{d\alpha_e}{dT_0} T_0\right) \right] T_{e,\xi}.$$
 
 Adding `Pi0_x` gives total pressure gradient:
@@ -67,17 +67,17 @@ For an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$), the exact
 
 ### Affected RHS Terms
 `P0_s, P0_t, P0_p, Pe0_s, Pe0_t, Pe0_p` enter directly into:
-1. Perpendicular momentum pressure drive (`var_u`, [L1578](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1578)): `+ BigR**2 * (v_s * p0_t - v_t * p0_s)`
-2. Parallel acoustic pressure drive (`var_vpar`, [L1702-L1703](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1702-L1703)): `- v * F0/BigR * P0_p - v * (P0_s * ps0_t - P0_t * ps0_s)`
-3. Hall / electron diamagnetic induction (`var_psi`, [L1556-L1557](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L1556-L1557)): `Pe0_s, Pe0_t, Pe0_p`
+1. Perpendicular momentum pressure drive (`var_u`, [L1578](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1578)): `+ BigR**2 * (v_s * p0_t - v_t * p0_s)`
+2. Parallel acoustic pressure drive (`var_vpar`, [L1702-L1703](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1702-L1703)): `- v * F0/BigR * P0_p - v * (P0_s * ps0_t - P0_t * ps0_s)`
+3. Hall / electron diamagnetic induction (`var_psi`, [L1556-L1557](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L1556-L1557)): `Pe0_s, Pe0_t, Pe0_p`
 
-*(Note: `var_T` advection [L2004-L2015](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L2004-L2015) uses `alpha_imp_bis = alpha_imp + dalpha_imp_dT * T0` directly — which IS exact — creating a direct thermodynamic inconsistency between the $\nabla P$ used in momentum and the $\nabla P$ used in energy!)*
+*(Note: `var_T` advection [L2004-L2015](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L2004-L2015) uses `alpha_imp_bis = alpha_imp + dalpha_imp_dT * T0` directly — which IS exact — creating a direct thermodynamic inconsistency between the $\nabla P$ used in momentum and the $\nabla P$ used in energy!)*
 
 ---
 
 ## 3. Minimal Reproduction
 
-1. **Analytical / Numerical Verification:** Run `python3 bug_audit_docs/verification/verify_all_derivations.py` (test `verify_rmhd_006`).
+1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_006`).
 2. **Finite-Difference Check on `construct_pressure()`:**
    - Evaluate `P0(T0 + eps)` and `P0(T0 - eps)` with `with_TiTe = .false., with_impurities = .true.` at $T_e = 10\,\text{eV}$ (Ar or Ne), `r0 = 1.0`, `rimp0 = 0.5`, `T0_x = 1.0`, `r0_x = rimp0_x = 0.0`.
    - Compare `(P0(T0 + eps) - P0(T0 - eps)) / (2*eps)` against `P0_x`: `P0_x` misses **exactly half** of `rimp0 * dalpha_imp_dT * T0 * T0_x`!
@@ -95,7 +95,7 @@ For an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$), the exact
 
 ## 5. Fix Proposal
 
-In `construct_imp_charge_states()` ([models/model600/mod_elt_matrix_fft.f90](file:///home/moulin/Workspace/JOREK/models/model600/mod_elt_matrix_fft.f90#L5433-L5443)), `dalpha_e_dT` is $\frac{d\alpha_e}{dT_e}$ when `with_TiTe = .true.` and $\frac{d\alpha_e}{dT_0}$ when `with_TiTe = .false.`. Using `T_or_Te` (`Te0` in 2T, `T0` in 1T) — or equivalently setting `alpha_e_bis = alpha_e + dalpha_e_dT * T0` in the `else` branch — makes `Pe0_x/y/s/t/p` and `P0_x/y/s/t/p` exact in **both** 1T and 2T! (And similarly for the second-derivative terms in `Pe0_ss/tt/st/xx/yy/xy` using `T_or_Te` and fixing `d2Z_imp_dT2`, see `RMHD-TIER3`.)
+In `construct_imp_charge_states()` ([models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model600/mod_elt_matrix_fft.f90#L5433-L5443)), `dalpha_e_dT` is $\frac{d\alpha_e}{dT_e}$ when `with_TiTe = .true.` and $\frac{d\alpha_e}{dT_0}$ when `with_TiTe = .false.`. Using `T_or_Te` (`Te0` in 2T, `T0` in 1T) — or equivalently setting `alpha_e_bis = alpha_e + dalpha_e_dT * T0` in the `else` branch — makes `Pe0_x/y/s/t/p` and `P0_x/y/s/t/p` exact in **both** 1T and 2T! (And similarly for the second-derivative terms in `Pe0_ss/tt/st/xx/yy/xy` using `T_or_Te` and fixing `d2Z_imp_dT2`, see `RMHD-TIER3`.)
 
 ```diff
 --- a/models/model600/mod_elt_matrix_fft.f90
@@ -115,4 +115,4 @@ In `construct_imp_charge_states()` ([models/model600/mod_elt_matrix_fft.f90](fil
 +  endif
 ```
 
-Apply the identical fix to [models/model750/mod_elt_matrix_fft.f90:L5141-L5142](file:///home/moulin/Workspace/JOREK/models/model750/mod_elt_matrix_fft.f90#L5141-L5142). Also check all `amat` blocks in 1T mode that differentiate `P0_s/t/p` w.r.t. `T` (`amat(var_u, var_T)`, `amat(var_vpar, var_T)`, `amat(var_psi, var_T)`) to ensure they use `alpha_imp_bis` / fixed `alpha_e_bis` consistently.
+Apply the identical fix to [models/model750/mod_elt_matrix_fft.f90:L5141-L5142](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L5141-L5142). Also check all `amat` blocks in 1T mode that differentiate `P0_s/t/p` w.r.t. `T` (`amat(var_u, var_T)`, `amat(var_vpar, var_T)`, `amat(var_psi, var_T)`) to ensure they use `alpha_imp_bis` / fixed `alpha_e_bis` consistently.

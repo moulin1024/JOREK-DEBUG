@@ -15,7 +15,8 @@ All notable additions, mathematical verification updates, and bug-status transit
   - `SRC-001` (ASDEX DMV exponential formula) and `SRC-002` (SPI rotation sign & `pellet_source2` `phi` mutation).
 - **Added 3 FEM, Vacuum & Diagnostic Documents (`fem_vacuum_and_diagnostics/`):**
   - `FEM-001`, `VAC-001`, and `DIAG-001`.
-- **Added Automated Tooling:**
+- **Added Automated Tooling & GitHub Integration:**
   - `verification/verify_all_derivations.py` (22/22 standalone math & numerical assertions passing).
-  - `scripts/check_docs.py` (link, README-index, and math-suite validator).
-  - `templates/BUG_REPORT_TEMPLATE.md` and local Git `pre-commit` hook.
+  - `scripts/check_docs.py` (README-index, portable relative link, pinned JOREK GitHub source line-bound, and math-suite validator).
+  - `.github/workflows/verify.yml` (GitHub Actions CI), `templates/BUG_REPORT_TEMPLATE.md`, and `scripts/hooks/pre-commit`.
+  - Archived companion top-level reports into `reports/` and converted all internal/source links to portable relative + immutable pinned GitHub blob URLs for `moulin1024/JOREK-DEBUG`.
