@@ -1,0 +1,61 @@
+# CORE-006: `resistivity()` Overwrites `eta_T` Before Product-Rule Differentiation + `model750` Induction Omits $\nabla_{\rho,\rho_{\text{imp}}}\eta \times \mathbf{B}$
+
+| Field | Value |
+|---|---|
+| **Bug ID** | `CORE-006` |
+| **Status** | Open (Confirmed in `upstream/develop` `e0b2b812d`; escalated from `RMHD-TIER3` item 5.1) |
+| **Severity** | **Critical — Tier 1 in Full-MHD `model750` (Spurious Volumetric EMF in Converged RHS); Jacobian Bug in RMHD** |
+| **Category** | Shared Resistivity Derivatives (`models/mod_plasma_functions.f90`) & Full-MHD Induction (`models/model750/`) |
+| **Affected File(s)** | [models/mod_plasma_functions.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), [L1754](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1754), [L1768](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1768), [L1784](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1784) |
+| **Affected Models** | Converged PDE RHS in `model750`; Newton Jacobians in `model600`, `model501`, `model502`, `model750` |
+| **Trigger Conditions** | `with_impurities = .true.` or `eta_coul_log_dep = .true.` |
+| **Git Provenance** | `1b7814be13` (2023-02-09, Ashish Bhole in `model750`); `mod_plasma_functions.f90` impurity/Coulomb-log extensions |
+
+---
+
+## 1. Detailed Bug Description
+
+1. **In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231):**
+   `eta_T` is overwritten with `eta_T * eta_coef` (`L199`) and `eta_T * lnA / lnA_center` (`L218`) **before** being used as the undifferentiated base resistivity in `deta_dr0`, `deta_drimp0`, and `deta_dT`!
+   ```fortran
+   eta_T       = eta_T * eta_coef                                                ! BUG: mutates eta_T first!
+   deta_dr0    = eta_T * deta_coef_dZeff * dZ_eff_dr0 * dr0_corr_dn              ! Extra factor of eta_coef!
+   deta_drimp0 = eta_T * deta_coef_dZeff * dZ_eff_drimp0 * drimp0_corr_dn        ! Extra factor of eta_coef!
+   deta_dT     = deta_dT * eta_coef + eta_T * deta_coef_dZeff * dZ_eff_dT        ! Extra factor of eta_coef!
+   ...
+   eta_T       = eta_T * lnA / lnA_center                                        ! BUG: mutates eta_T again!
+   deta_dT     = (deta_dT * lnA + eta_T * dlnA_dT) / lnA_center                  ! Extra factor of lnA/lnA_center!
+   ```
+2. **In Full-MHD [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605):**
+   Unlike reduced-MHD (where `deta_dT` enters only Jacobians), Full-MHD integrates $-\int \eta\,\mathbf{v}\cdot(\nabla\times\mathbf{B})\,dV$ by parts directly in the **PDE RHS** (`L1754, L1768, L1784`) using `eta_R, eta_Z, eta_p` — which BOTH uses the buggy `deta_dT` AND completely omits the density-gradient terms `+ deta_drho0 * rho0_{R,Z,p} + deta_drhoimp0 * rhoimp0_{R,Z,p}`!
+
+---
+
+## 2. Mathematical Derivation & Proof
+
+1. Let $\eta = \eta_0(T)\, f(Z_{\text{eff}}(T, \rho, \rho_{\text{imp}}))\, \frac{\ln\Lambda}{\ln\Lambda_0}$. By the product rule:
+   $$\frac{\partial\eta}{\partial T} = \left(\eta_0' f + \eta_0 f'\frac{\partial Z_{\text{eff}}}{\partial T}\right)\frac{\ln\Lambda}{\ln\Lambda_0} + \eta_0 f \frac{(\ln\Lambda)'}{\ln\Lambda_0}.$$
+   Because `L199` overwrites $\eta_0 \to \eta_0 f$, `L207` computes $\eta_0 f^2$ on the $Z_{\text{eff}}$-derivative term — amplifying it by an extra factor of **`eta_coef` $\approx 6.5\text{–}11\times$** in Argon plasmas! Similarly `L218` amplifies the $\ln\Lambda$-derivative term by an extra factor of $\ln\Lambda / \ln\Lambda_0$.
+2. In Full-MHD induction:
+   $$\int\left[-\eta\nabla\times\mathbf{v} - (\nabla\eta_{\text{coded}})\times\mathbf{v}\right]\cdot\mathbf{B}\,dV = -\int\eta\mathbf{v}\cdot(\nabla\times\mathbf{B})\,dV + \int\left[(\nabla\eta_{\text{true}} - \nabla\eta_{\text{coded}})\times\mathbf{B}\right]\cdot\mathbf{v}\,dV.$$
+   Any error in $\nabla\eta_{\text{coded}}$ (both the missing $\nabla_{\rho,\rho_{\text{imp}}}\eta$ terms and the $f\times$-inflated $\partial\eta/\partial T$) injects a **spurious non-conservative volumetric EMF** $(\nabla\eta_{\text{true}} - \nabla\eta_{\text{coded}})\times\mathbf{B}$ into all three components of $\partial_t\mathbf{A}$!
+
+---
+
+## 3. Minimal Reproduction
+
+Run `python3 verification/verify_all_derivations.py` (test `verify_core_006`).
+
+---
+
+## 4. Impact Analysis
+
+- **Full-MHD `model750` (`with_impurities = .true.` or `eta_coul_log_dep = .true.`):** Converged magnetic evolution is directly corrupted by spurious volumetric EMF across every impurity plume or density gradient!
+- **Reduced-MHD (`model600`):** Degrades Newton convergence (Jacobian-only).
+
+---
+
+## 5. Fix Proposal
+
+1. In [models/mod_plasma_functions.f90:L198-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L198-L231), save `eta_base = eta_T` before `eta_T = eta_T * eta_coef` (and before `eta_T = eta_T * lnA / lnA_center`) and use `eta_base` in every derivative product-rule term.
+2. In [models/model750/mod_elt_matrix_fft.f90:L1597-L1605](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/model750/mod_elt_matrix_fft.f90#L1597-L1605), include `+ deta_drho0 * rho0_{R,Z,p} + deta_drhoimp0 * rhoimp0_{R,Z,p}` in `eta_R, eta_Z, eta_p`.

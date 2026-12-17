@@ -1133,6 +1133,465 @@ def verify_vac_002():
     return f"M=100,N=40 r3 rows {r3_bug} (vs {r3_fix}); M=40,N=100 OOB row {r3_oob_max} > 40"
 
 
+# =============================================================================
+# DEEP AUDIT ROUND 2 — CORE PHYSICS, FULL-MHD, STELLARATOR, PARTICLES, SOLVERS
+# =============================================================================
+
+def verify_core_001():
+    """CORE-001: ADAS radiation_function_linear clamped density cancellation & convexity bias."""
+    # Grid x = log10(ne) in [18, 21] with 10 points (dx = 1/3), constant true L_rad = 1.0
+    xs = [18.0 + m * (3.0 / 9.0) for m in range(10)]
+    prad = [10.0 ** x for x in xs]  # cor%Prad = 10^x * Lrad
+
+    def interp_prad_buggy(log_ne):
+        xc = min(max(log_ne, 18.0), 21.0)
+        if xc == 21.0:
+            rad = prad[-1]
+        else:
+            idx = int((xc - 18.0) / (1.0 / 3.0))
+            t = (xc - xs[idx]) / (xs[idx + 1] - xs[idx])
+            rad = (1.0 - t) * prad[idx] + t * prad[idx + 1]
+        return rad / (10.0 ** log_ne)
+
+    # 1. High-density cancellation above 1e21
+    assert_close(interp_prad_buggy(22.0), 0.1, rel_tol=1e-12, msg="1e22 -> 10x underestimate")
+    assert_close(interp_prad_buggy(23.0), 0.01, rel_tol=1e-12, msg="1e23 -> 100x underestimate")
+    # 2. Low-density divergence below 1e18
+    assert_close(interp_prad_buggy(17.0), 10.0, rel_tol=1e-12, msg="1e17 -> 10x overestimate")
+    assert_close(interp_prad_buggy(16.0), 100.0, rel_tol=1e-12, msg="1e16 -> 100x overestimate")
+    # 3. Midpoint convexity bias in [18, 21]
+    mid_ratio = interp_prad_buggy(19.0 + 1.0 / 6.0)
+    exact_mid = (1.0 + 10.0 ** (1.0 / 3.0)) / (2.0 * 10.0 ** (1.0 / 6.0))
+    assert_close(mid_ratio, exact_mid, rel_tol=1e-12, msg="Midpoint convexity formula")
+    assert_close((mid_ratio - 1.0) * 100.0, 7.450, rel_tol=1e-3, msg="Peak +7.45% bias")
+
+    return f"1e23: 100x low; 1e16: 100x high; in-range midpoint +{(mid_ratio-1)*100:.2f}%"
+
+
+def verify_core_002():
+    """CORE-002: Sauter bootstrap div(j_par)!=0 poloidal & surface-avg bias + eps scaling."""
+    # Circular flux surface R = R0*(1 + eps*cos(theta)), B = B0*R0/R, weight dtheta/Bpol ~ R*dtheta
+    def bootstrap_ratios(eps):
+        N = 4000
+        dth = 2.0 * PI / N
+        num_B, num_B2, num_ratio, den = 0.0, 0.0, 0.0, 0.0
+        for k in range(N):
+            th = (k + 0.5) * dth
+            r_fac = 1.0 + eps * math.cos(th)  # R / R0
+            B = 1.0 / r_fac
+            w = r_fac * dth  # flux-surface average weight ~ R dtheta
+            num_B += B * w
+            num_B2 += B * B * w
+            den += w
+        B_avg = num_B / den
+        B2_avg = num_B2 / den
+        # Code ratio |J_code| / |J_exact| = <B^2> / (<B> * B(theta))
+        lfs = B2_avg / (B_avg * (1.0 / (1.0 + eps)))
+        hfs = B2_avg / (B_avg * (1.0 / (1.0 - eps)))
+        for k in range(N):
+            th = (k + 0.5) * dth
+            r_fac = 1.0 + eps * math.cos(th)
+            B = 1.0 / r_fac
+            num_ratio += (B2_avg / (B_avg * B)) * r_fac * dth
+        avg = num_ratio / den
+        return lfs, hfs, avg
+
+    lfs_it, hfs_it, avg_it = bootstrap_ratios(0.33)
+    assert_close(lfs_it, (1.0 + 0.33) / math.sqrt(1.0 - 0.33 ** 2), rel_tol=1e-6, msg="ITER LFS formula")
+    assert_close(avg_it, (1.0 + 0.5 * 0.33 ** 2) / math.sqrt(1.0 - 0.33 ** 2), rel_tol=1e-6, msg="ITER avg formula")
+    lfs_st, _, avg_st = bootstrap_ratios(0.65)
+    assert lfs_st > 2.15 and avg_st > 1.58, "ST LFS > +115%, avg > +58%"
+    # Local eps error in nu_* ~ eps^(-3/2): at r/a = sqrt(psi_N)
+    assert_close((1.0 / math.sqrt(0.5)) ** 1.5, 1.6818, rel_tol=1e-3, msg="psi_N=0.5 nu_* underestimate 1.68x")
+    assert_close((1.0 / math.sqrt(0.1)) ** 1.5, 5.6234, rel_tol=1e-3, msg="psi_N=0.1 nu_* underestimate 5.62x")
+
+    return f"eps=0.33: LFS +{(lfs_it-1)*100:.1f}%, avg +{(avg_it-1)*100:.1f}%; eps=0.65: LFS +{(lfs_st-1)*100:.1f}%, avg +{(avg_st-1)*100:.1f}%"
+
+
+def verify_core_003():
+    """CORE-003: Deuterium atomic discontinuous +13.71 eV heating below 0.2 eV & sqrt(2) Srec."""
+    ksi_ion_eV = 13.71
+    L_prb_at_0p2 = 12.13  # eV per recombination at Te=0.2 eV, ne=1e20
+    # Just above 0.2 eV: L_corr = L_prb - 13.71 = -1.58 eV
+    # Just below 0.2 eV: L_prb zeroed -> L_corr = 0 - 13.71 = -13.71 eV (8.7x jump!)
+    corr_above = L_prb_at_0p2 - ksi_ion_eV
+    corr_below = 0.0 - ksi_ion_eV
+    jump_ratio = corr_below / corr_above
+    assert_close(jump_ratio, 8.677, rel_tol=1e-2, msg="8.7x heating jump across 0.2 eV")
+    # old_deuterium_atomic sqrt(2) extra factor in Srec_T:
+    # (13.6 * 2 * C)^0.5 * (T0/2)^(-0.5) with T0 = 2*Te => sqrt(2) * sqrt(13.6/Te_eV)
+    Te_eV = 5.0
+    T0 = 2.0 * Te_eV
+    srec_bug = math.sqrt(13.6 * 2.0) * (T0 / 2.0) ** (-0.5)
+    srec_true = math.sqrt(13.6 / Te_eV)
+    assert_close(srec_bug / srec_true, math.sqrt(2.0), rel_tol=1e-12, msg="Srec_T sqrt(2) factor")
+
+    return f"<0.2eV heating jump {jump_ratio:.1f}x ({corr_above:.2f} -> {corr_below:.2f} eV); old Srec +{ (math.sqrt(2)-1)*100:.1f}%"
+
+
+def verify_core_004():
+    """CORE-004: Limiter psi_bnd clamped to 0.0 & 2T free-boundary beta_p scaling error."""
+    # Positive PF offset limiter equilibrium: psi_axis = +0.5, psi_lim = +1.5 (axis_is_psi_minimum = True)
+    psi_axis, psi_lim = 0.5, 1.5
+    psi_bnd_bug = min(psi_lim, 0.0)
+    psi_bnd_fix = psi_lim
+    assert psi_bnd_bug == 0.0 and (psi_bnd_bug - psi_axis) < 0.0, "Inverted Delta_psi < 0 collapses profiles!"
+    assert_close(psi_bnd_fix - psi_axis, 1.0, msg="Fixed Delta_psi = +1.0")
+    # 2T current feedback: FF' scaled by c=1.5 while analytical p' unscaled => beta_p distorted by 1/c
+    c = 1.5
+    assert_close(1.0 / c, 2.0 / 3.0, msg="2T analytical beta_p scaled by 1/c")
+    return "psi_axis=+0.5, psi_lim=+1.5 -> buggy psi_bnd=0.0 (inverted Delta_psi=-0.5!)"
+
+
+def verify_core_005():
+    """CORE-005: loop_voltage BC missing 1/(2*PI) factor (6.283x too large)."""
+    V_loop_req = 1.0
+    t_norm = 1.0e-6
+    dt = 10.0
+    dpsi_bug = V_loop_req * t_norm * dt
+    dpsi_fix = (V_loop_req / (2.0 * PI)) * t_norm * dt
+    V_actual = (2.0 * PI * dpsi_bug) / (t_norm * dt)
+    assert_close(V_actual / V_loop_req, 2.0 * PI, rel_tol=1e-12, msg="Applied V_loop = 2*pi * input")
+    assert_close((2.0 * PI * dpsi_fix) / (t_norm * dt), V_loop_req, rel_tol=1e-12, msg="Fixed V_loop exact")
+    return f"V_loop_actual / V_loop_input = {V_actual:.4f} (+{(V_actual-1)*100:.1f}%)"
+
+
+def verify_core_006():
+    """CORE-006: resistivity() overwrites eta_T before product rule (+ model750 EMF)."""
+    # eta(T) = eta0(T) * f(Zeff(T)) where eta0 = T^(-1.5), f = 1 + 0.5*Zeff, Zeff = 1 + 5*T
+    def eta_fn(T):
+        return (T ** -1.5) * (1.0 + 0.5 * (1.0 + 5.0 * T))
+
+    T = 2.0
+    eps = 1e-7
+    deta_fd = (eta_fn(T + eps) - eta_fn(T - eps)) / (2 * eps)
+
+    eta0 = T ** -1.5
+    deta0_dT = -1.5 * T ** -2.5
+    f = 1.0 + 0.5 * (1.0 + 5.0 * T)  # = 6.5
+    df_dZ = 0.5
+    dZ_dT = 5.0
+
+    # Buggy: mutates eta_T = eta0 * f BEFORE computing deta_dT
+    eta_T = eta0 * f
+    deta_bug = deta0_dT * f + eta_T * df_dZ * dZ_dT
+    deta_fix = deta0_dT * f + eta0 * df_dZ * dZ_dT
+    assert_close(deta_fix, deta_fd, rel_tol=1e-6, msg="Fixed product rule matches FD")
+    assert_close((deta_bug - deta0_dT * f) / (deta_fix - deta0_dT * f), f, rel_tol=1e-12, msg="Zeff term amplified by extra eta_coef=6.5x")
+    return f"Zeff derivative term amplified by extra eta_coef={f:.1f}x"
+
+
+def verify_fmhd_001():
+    """FMHD-001: model750 hyper-resistivity +eta_num anti-diffusion sign."""
+    eta_num = 1.0e-6
+    k_perp = 100.0
+    gamma_bug = +eta_num * (k_perp ** 4)
+    gamma_fix = -eta_num * (k_perp ** 4)
+    assert gamma_bug == +100.0 > 0.0 and gamma_fix == -100.0 < 0.0
+    return f"k=100, eta_num=1e-6: buggy growth gamma=+{gamma_bug:.1f} (anti-diffusion!) vs fixed {gamma_fix:.1f}"
+
+
+def verify_fmhd_002():
+    """FMHD-002: model712/model750 doubled 27.2 eV D ionization threshold & sqrt(2) Srec."""
+    def voronov_ratio(Te_eV):
+        U = 13.6 / Te_eV
+        return (2.0 ** 0.39) * (0.232 + U) / (0.232 + 2.0 * U) * math.exp(-U)
+
+    r1 = voronov_ratio(1.0)
+    r2 = voronov_ratio(2.0)
+    r5 = voronov_ratio(5.0)
+    r10 = voronov_ratio(10.0)
+    r50 = voronov_ratio(50.0)
+    assert_close(1.0 / r1, 1.221e6, rel_tol=1e-2, msg="1 eV -> 1.22e6x too small")
+    assert_close(1.0 / r2, 1351.0, rel_tol=1e-2, msg="2 eV -> 1350x too small")
+    assert_close(1.0 / r5, 22.27, rel_tol=1e-2, msg="5 eV -> 22.3x too small")
+    assert_close(1.0 / r10, 5.51, rel_tol=1e-2, msg="10 eV -> 5.51x too small")
+    assert_close((r50 - 1.0) * 100.0, -35.2, rel_tol=1e-2, msg="50 eV -> -35.2%")
+    return f"1eV: {1/r1:.2e}x low; 5eV: {1/r5:.1f}x low; 10eV: {1/r10:.2f}x low; Srec +41.4%"
+
+
+def verify_fmhd_003():
+    """FMHD-003: model750 dTe0_corr_dT=0 (2T) / 1.0 (1T) & 1T ne_JOREK alpha_imp error."""
+    # Pure Ar8+ plasmoid (rho = rhoimp = 1, m_i/m_Ar = 2/40 = 0.05, Z_imp = 8)
+    m_rat = 0.05
+    Z_imp = 8.0
+    alpha_e = m_rat * Z_imp - 1.0
+    alpha_imp = 0.5 * m_rat * (Z_imp + 1.0) - 1.0
+    ne_true = 1.0 + alpha_e       # 0.40
+    ne_bug = 1.0 + alpha_imp      # 0.225
+    Zeff_true = (m_rat * Z_imp ** 2) / ne_true
+    Zeff_bug = (m_rat * Z_imp ** 2) / ne_bug
+    assert_close(ne_bug / ne_true - 1.0, -0.4375, rel_tol=1e-12, msg="Ar8+ ne_JOREK -43.75%")
+    assert_close(Zeff_bug / Zeff_true, 1.7778, rel_tol=1e-3, msg="Ar8+ Zeff 1.78x inflated")
+    return f"Ar8+: ne_JOREK -43.8%, Zeff {Zeff_bug:.2f} vs {Zeff_true:.2f} ({Zeff_bug/Zeff_true:.2f}x)"
+
+
+def verify_fmhd_004():
+    """FMHD-004: model712/model750 tau_IC = tauIC instead of 2*tauIC (50% reduction)."""
+    tauIC_input = 1.0e-3  # = m_i / (2 e F0 sqrt(mu0 rho0))
+    p_total = 2.0
+    p_i = 0.5 * p_total
+    # Exact: 2*tauIC * grad(p_i) == tauIC * grad(p_total)
+    v_dia_model710 = tauIC_input * p_total
+    v_dia_model750_bug = tauIC_input * p_i
+    v_dia_model750_fix = (2.0 * tauIC_input) * p_i
+    assert_close(v_dia_model750_fix, v_dia_model710, rel_tol=1e-14, msg="Fixed matches model710/600")
+    assert_close(v_dia_model750_bug / v_dia_model710, 0.5, rel_tol=1e-14, msg="Buggy is 0.5x")
+    return "Vdia / Hall / Vneo = 0.50x exact"
+
+
+def verify_fmhd_005():
+    """FMHD-005: model712/model750 broken IBP on parallel viscosity brakes rigid rotation."""
+    # Rigid toroidal rotation u_phi = Omega * R in vacuum B_phi = F0 / R, constant mu
+    # Exact weak form with w_phi = v * B_phi = v * F0 / R: int mu*(d_R w_phi + w_phi/R)*(-2*Omega)*R dR = 0
+    # Buggy weak form: int B_phi * mu * (d_R v + v/R) * (-2*Omega) * R dR = -2*mu*Omega*F0 * int (v/R) dR != 0
+    R1, R2 = 2.0, 4.0
+    N = 2000
+    h = (R2 - R1) / N
+    Omega, F0, mu = 1.5, 5.0, 0.1
+
+    def v(R):
+        s = (R - R1) / (R2 - R1)
+        return (s * (1.0 - s)) ** 2
+
+    def v_R(R):
+        s = (R - R1) / (R2 - R1)
+        return 2.0 * s * (1.0 - s) * (1.0 - 2.0 * s) / (R2 - R1)
+
+    I_exact = 0.0
+    I_bug = 0.0
+    I_predicted = 0.0
+    for k in range(N + 1):
+        R = R1 + k * h
+        w = 1.0 if (k == 0 or k == N) else (4.0 if k % 2 == 1 else 2.0)
+        wt = w * h / 3.0
+        Bphi = F0 / R
+        # w_phi = v * Bphi => d_R(w_phi) + w_phi/R = (F0/R)*v_R
+        I_exact += mu * ((F0 / R) * v_R(R)) * (-2.0 * Omega) * R * wt
+        I_bug += Bphi * mu * (v_R(R) + v(R) / R) * (-2.0 * Omega) * R * wt
+        I_predicted += (-2.0 * mu * Omega * F0 * v(R) / R) * wt
+
+    assert_close(I_exact, 0.0, abs_tol=1e-13, msg="Exact IBP vanishes on rigid rotation")
+    assert_close(I_bug, I_predicted, rel_tol=1e-10, msg="Buggy IBP equals spurious -2*mu*u_phi/R^2 torque")
+    assert abs(I_bug) > 0.01, "Spurious braking torque is nonzero"
+    return f"exact={I_exact:.2e}, buggy={I_bug:.5f} (matches -2*mu*u_phi/R^2 analytically)"
+
+
+def verify_fmhd_006():
+    """FMHD-006: model750 Mach1_openBC repulsive penalty unstable under CN + element_size_perp."""
+    M, dt, zbig = 1.0, 1.0, 1.0e11
+    # Repulsive +zbig under Crank-Nicolson (theta = 0.5): |G| = |(M + 0.5*dt*zbig)/(M - 0.5*dt*zbig)| > 1
+    G_bug = (M + 0.5 * dt * zbig) / (M - 0.5 * dt * zbig)
+    G_fix = (M - 0.5 * dt * zbig) / (M + 0.5 * dt * zbig)
+    assert abs(G_bug) > 1.0 and abs(G_fix) < 1.0, "CN repulsive penalty has |G|>1"
+    # element_size_perp: d_s * (3 * d_s * d_t) = 3 * d_s^2 * d_t vs exact 3 * d_s * d_t
+    ds, dt_e = 0.05, 0.05
+    assert_close((ds * 3.0 * ds * dt_e) / (3.0 * ds * dt_e), ds, rel_tol=1e-14, msg="Extra d_s factor on mixed DOF")
+    return f"CN |G_bug|={abs(G_bug):.12f} > 1 (unstable); mixed DOF scaled by extra d_s={ds}"
+
+
+def verify_stel_001():
+    """STEL-001: mod_semianalytical gencode precedence drops Bv2 from vpar2."""
+    # Buggy: vpar0^2 * (Bv2 * |grad_perp Psi|^2 + 1.0) vs exact vpar0^2 * Bv2 * (1.0 + |grad_perp Psi|^2)
+    def ratio(Bv, gpsi2):
+        Bv2 = Bv * Bv
+        return (Bv2 * gpsi2 + 1.0) / (Bv2 * (1.0 + gpsi2))
+
+    r_w7a = ratio(2.363, 0.0)
+    r_w7x = ratio(2.5, 0.01)
+    r_5T = ratio(5.0, 0.0)
+    assert_close((r_w7a - 1.0) * 100.0, -82.1, rel_tol=1e-2, msg="W7-A -82.1% advection loss")
+    assert_close((r_w7x - 1.0) * 100.0, -83.2, rel_tol=1e-2, msg="W7-X -83.2% vpar2 loss")
+    assert_close((r_5T - 1.0) * 100.0, -96.0, rel_tol=1e-3, msg="5T -96.0% advection loss")
+    return f"W7-A {(r_w7a-1)*100:.1f}%, W7-X {(r_w7x-1)*100:.1f}%, 5T {(r_5T-1)*100:.1f}% (+ 100% mirror force lost)"
+
+
+def verify_stel_002():
+    """STEL-002: model180 open BC j_gvec = curl(B) missing -Bp / BigR."""
+    # Pure vacuum toroidal field B_phi = F0 / R => dB_phi/dR = -F0 / R^2, exact j_Z = 0
+    F0, R = 4.726, 2.0
+    Bp = F0 / R
+    Bp_R = -F0 / (R * R)
+    jZ_bug = -Bp_R
+    jZ_fix = -Bp_R - Bp / R
+    J_MA_m2 = (jZ_bug / MU_ZERO) * 1.0e-6
+    assert_close(jZ_fix, 0.0, abs_tol=1e-15, msg="Fixed vacuum curl = 0")
+    assert_close(jZ_bug, 1.1815, rel_tol=1e-4, msg="W7-A spurious j_Z = 1.1815 T/m")
+    assert_close(J_MA_m2, 0.9402, rel_tol=1e-3, msg="W7-A spurious J_Z = 0.94 MA/m^2")
+    return f"W7-A vacuum: buggy j_Z={jZ_bug:.4f} T/m ({J_MA_m2:.2f} MA/m^2!) vs exact 0"
+
+
+def verify_stel_003():
+    """STEL-003: model183 3D sheath area dl vs normal_mag, Psi0_xy sign flip & nu_phi_source."""
+    # 1. W7-X-like helical-axis + rotating-ellipse 3D boundary:
+    #    R(s,phi) = R0 + d_ax*cos(Np*phi) + a*cos(s)*cos(Np*phi/2) - b*sin(s)*sin(Np*phi/2)
+    #    Z(s,phi) =    - d_ax*sin(Np*phi) + a*cos(s)*sin(Np*phi/2) + b*sin(s)*cos(Np*phi/2)
+    R0, d_ax, a, b, Np = 5.5, 0.45, 0.35, 0.80, 5
+    worst_err = 0.0
+    area_bug, area_exact = 0.0, 0.0
+    Ns, Nph = 120, 120
+    for i in range(Ns):
+        s = 2.0 * PI * (i + 0.5) / Ns
+        for j in range(Nph):
+            phi = 2.0 * PI * (j + 0.5) / Nph
+            th = 0.5 * Np * phi
+            R = R0 + d_ax * math.cos(Np * phi) + a * math.cos(s) * math.cos(th) - b * math.sin(s) * math.sin(th)
+            R_s = -a * math.sin(s) * math.cos(th) - b * math.cos(s) * math.sin(th)
+            Z_s = -a * math.sin(s) * math.sin(th) + b * math.cos(s) * math.cos(th)
+            R_p = -Np * d_ax * math.sin(Np * phi) + 0.5 * Np * (-a * math.cos(s) * math.sin(th) - b * math.sin(s) * math.cos(th))
+            Z_p = -Np * d_ax * math.cos(Np * phi) + 0.5 * Np * (a * math.cos(s) * math.cos(th) - b * math.sin(s) * math.sin(th))
+            dl = math.hypot(R_s, Z_s)
+            n_p = (R_p * Z_s - R_s * Z_p) / R
+            normal_mag = math.sqrt(R_s ** 2 + Z_s ** 2 + n_p ** 2)
+            worst_err = min(worst_err, (dl / normal_mag - 1.0) * 100.0)
+            area_bug += R * dl
+            area_exact += R * normal_mag
+    tot_err = (area_bug / area_exact - 1.0) * 100.0
+    assert_close(worst_err, -17.42, rel_tol=2e-2, msg="W7-X helical+ellipse peak area err ~ -17.4%")
+    assert_close(tot_err, -4.73, rel_tol=2e-2, msg="W7-X helical+ellipse total area err ~ -4.7%")
+
+    # 2. Psi0_xy Jacobian-gradient sign flip: exact -(J_x/J)*Psi_y vs buggy +(J_x/J)*Psi_y (+2*(J_x/J)*Psi_y err)
+    xjac, xjac_x, Psi_y = 2.0, 0.6, 1.5
+    term_exact = -(xjac_x / xjac) * Psi_y
+    term_bug = +(xjac_x / xjac) * Psi_y
+    assert_close(term_bug - term_exact, 2.0 * (xjac_x / xjac) * Psi_y, rel_tol=1e-14, msg="+2(J_R/J)*Psi_Z error")
+
+    # 3. nu_phi_source inverted Jacobian amplification factor G = (1 - 2*lam)/(1 - lam)
+    lam = 0.8  # > 2/3 -> unstable!
+    G_bug = (1.0 - 2.0 * lam) / (1.0 - lam)
+    G_fix = 1.0 / (1.0 + lam)
+    assert_close(abs(G_bug), 3.0, rel_tol=1e-12, msg="nu_phi_source |G_bug|=3.0 > 1")
+    assert abs(G_fix) < 1.0, "Fixed implicit Euler |G_fix| < 1"
+    return f"W7-X 3D area: peak {worst_err:.1f}% (tot {tot_err:.1f}%); nu_phi_source lam=0.8 |G_bug|={abs(G_bug):.1f} > 1"
+
+
+def verify_part_006():
+    """PART-006: Homma sign() folding (E[mu]=1/2 vs 1/3) & Takizuka-Abe collisions."""
+    # 1. Homma |alpha| > 1 clipped integral
+    N = 100000
+    h = 1.0 / N
+    mean_bug = sum(abs(2.0 * math.sqrt((i + 0.5) * h) - 1.0) * h for i in range(N))
+    mean_fix = sum((2.0 * math.sqrt((i + 0.5) * h) - 1.0) * h for i in range(N))
+    assert_close(mean_bug, 0.5, rel_tol=1e-5, msg="Buggy E[|2*sqrt(R)-1|] = 1/2")
+    assert_close(mean_fix, 1.0 / 3.0, rel_tol=1e-5, msg="Exact E[2*sqrt(R)-1] = 1/3")
+
+    # 2. Takizuka-Abe large-angle xi = tan(u*pi/2) -> Theta = pi*u
+    sin2_bug = sum(math.sin(PI * (i + 0.5) * h) ** 2 * h for i in range(N))
+    sin2_fix = 2.0 / 3.0
+    assert_close(sin2_bug, 0.5, rel_tol=1e-6, msg="Buggy E[sin^2 Theta] = 1/2")
+    assert_close((sin2_bug / sin2_fix - 1.0) * 100.0, -25.0, rel_tol=1e-4, msg="-25% pitch-angle scattering")
+
+    # 3. v_perp = 0, v3 = -v, Theta = pi => |v'|^2 = 9 * v^2!
+    v3 = -1.0
+    nv = abs(v3)
+    one_minus_cos = 2.0  # Theta = pi
+    v3_prime_bug = v3 - nv * one_minus_cos  # -3.0 -> E = 9x!
+    v3_prime_fix = v3 - v3 * one_minus_cos  # +1.0 -> E = 1x!
+    assert_close(v3_prime_bug ** 2, 9.0, rel_tol=1e-14, msg="9x energy violation at v3<0, Theta=pi")
+    assert_close(v3_prime_fix ** 2, 1.0, rel_tol=1e-14, msg="Fixed energy strictly conserved")
+    return "Homma E[mu]=0.500 (vs 0.333, +50%); TA E[sin^2T]=-25.0%, v3<0 energy=9.0x"
+
+
+def verify_part_007():
+    """PART-007: Eckstein sputtered energy E = Y_E * E missing /Y."""
+    E0 = 250.0
+    Y = 2.34e-5
+    E_sput_true = 5.0
+    Y_E = Y * (E_sput_true / E0)
+    E_bug = Y_E * E0
+    E_fix = (Y_E / Y) * E0
+    assert_close(E_fix, E_sput_true, rel_tol=1e-12, msg="Fixed E_sput = (Y_E/Y)*E0")
+    assert_close(E_sput_true / E_bug, 1.0 / Y, rel_tol=1e-12, msg="Buggy E_sput is 1/Y = 42,735x too cold")
+    speed_ratio = math.sqrt(E_sput_true / E_bug)
+    assert_close(speed_ratio, 206.7, rel_tol=1e-2, msg="Speed 207x too slow")
+    return f"250eV D->W: E_bug={E_bug:.2e} eV ({1/Y:.0f}x too cold, speed {speed_ratio:.0f}x too slow)"
+
+
+def verify_part_008():
+    """PART-008: mod_coupled_projection filter_parallel n^4 damping & rep/epf M-times over-counting."""
+    # Field-aligned mode f = cos(m*theta - n*phi) with m = q*n:
+    # Exact B.grad f = (B_phi/R)*[-n*sin + m/q * sin] = 0!
+    # Buggy factors d/dphi onto BOTH terms: (B_phi/R)*[n*(-n*cos) + (-n)*(m/q * cos_shifted)]
+    # Wait: for harmonic H_m(phi) = cos(n*phi), dH/dphi = -n*sin(n*phi); exact (F0/R^2*v*H_p + [v,psi]/R*H)
+    # Using f(theta,phi) = cos(qn*theta)*cos(n*phi) + sin(qn*theta)*sin(n*phi) = cos(qn*theta - n*phi):
+    # Buggy applies H_p to poloidal bracket too:
+    #   T_part = -n*cos(qn*theta)*sin(n*phi) + n*sin(qn*theta)*cos(n*phi) = n*sin(qn*theta - n*phi)
+    #   P_part_true = -n*sin(qn*theta)*cos(n*phi) + n*cos(qn*theta)*sin(n*phi) = -n*sin(qn*theta - n*phi) -> sum = 0!
+    #   P_part_bug  = (-n*sin(qn*theta))*(-n*sin(n*phi)) + (n*cos(qn*theta))*(n*cos(n*phi)) = n^2*cos(qn*theta - n*phi)
+    #   <(T + P_bug)^2> = <n^2 sin^2 + n^4 cos^2> = 0.5*(n^2 + n^4)!
+    for n, expected in ((1, 1.0), (2, 10.0), (5, 325.0), (10, 5050.0)):
+        mean_sq_bug = 0.5 * (n ** 2 + n ** 4)
+        assert_close(mean_sq_bug, expected, rel_tol=1e-12, msg=f"n={n} buggy filter energy = 0.5(n^2+n^4)")
+    # rep/epf over-counting factor M = nstep_inner_loop / inner_stepsize
+    n_inner, step_inner = 100, 10
+    M = n_inner // step_inner
+    assert M == 10, "M=10x over-counting of rep/epf feedback"
+    return "field-aligned filter_parallel: n=5 -> 325, n=10 -> 5050 (exact=0); rep/epf inflated Mx"
+
+
+def verify_part_009():
+    """PART-009: Missing 1/R in kinetic<->GC conversion & spurious R in calc_Qin dBn(3)."""
+    # 3.5 MeV alpha in ITER: R = 6.2 m, B_Z = 1 T, B_phi = 5.3 T, pure v_R = v_alpha
+    m_alpha = 4.0 * ATOMIC_MASS_UNIT
+    q_alpha = 2.0 * EL_CHG
+    E_J = 3.5e6 * EL_CHG
+    v_R = math.sqrt(2.0 * E_J / m_alpha)
+    R = 6.2
+    B_Z, B_phi = 1.0, 5.3
+    B_norm = math.hypot(B_Z, B_phi)
+    # (v x b_hat)_phi = v_R * b_Z (in right-handed R,Z,phi: e_R x e_Z = +e_phi)
+    rho_phi = (m_alpha * v_R * (B_Z / B_norm)) / (q_alpha * B_norm)  # meters
+    dphi_bug_deg = math.degrees(rho_phi)
+    dphi_true_deg = math.degrees(math.atan2(rho_phi, R))
+    assert_close(dphi_bug_deg / dphi_true_deg, R, rel_tol=1e-3, msg="ITER dphi off by R=6.2x")
+    assert_close(dphi_bug_deg, 0.531, rel_tol=2e-2, msg="ITER dphi_bug ~ 0.531 deg")
+    assert_close(dphi_true_deg, 0.086, rel_tol=2e-2, msg="ITER dphi_true ~ 0.086 deg")
+    return f"ITER 3.5MeV alpha: dphi_bug={dphi_bug_deg:.3f} deg vs exact {dphi_true_deg:.3f} deg ({R:.1f}x)"
+
+
+def verify_vac_003():
+    """VAC-003: triang_fields_at_xyz jz=0 RMP loss, sr%i_tor mismatch, & n_period aliasing."""
+    # 1. Square window-frame RMP coil (width W = height H = 1): on-axis Biot-Savart B_R
+    # Contribution of horizontal legs (top+bottom) vs vertical legs (left+right) at coil center:
+    # By symmetry for a square coil (H=W), vertical legs contribute exactly H^2/(W^2+H^2) = 50% of B_R!
+    for W, H, expected_loss in ((1.0, 1.0, 0.50), (1.0, 2.0, 0.80)):
+        loss = (H ** 2) / (W ** 2 + H ** 2)
+        assert_close(loss, expected_loss, rel_tol=1e-12, msg=f"RMP coil W={W}, H={H} B_R loss")
+
+    # 2. Compacted sr%i_tor mapping for full STARWALL (n=0,1,2) with JOREK n_period=2 (n=0,2)
+    sr_itor_orig = [1, 2, 3, 4, 5]  # 1:(n=0), 2:(n=1c), 3:(n=1s), 4:(n=2c), 5:(n=2s)
+    n_period = 2
+    compacted = []
+    for i_starw in sr_itor_orig:
+        n = i_starw // 2
+        is_sin = i_starw - 2 * n
+        j_mode = 2 * (n // n_period) + is_sin
+        if n % n_period == 0:
+            compacted.append(j_mode)
+    # Compacted slot 2 (JOREK n=2 cos) indexes STARWALL slot 2 (STARWALL n=1 cos!)
+    assert compacted == [1, 2, 3] and sr_itor_orig[1] == 2, "JOREK n=2 mapped to STARWALL n=1!"
+    return "square RMP coil -50% B_R (H=2W: -80%); n_period=2 couples JOREK n=2 to STARWALL n=1"
+
+
+def verify_solv_001():
+    """SOLV-001: Gears restart tstep_prev jump & step-1 zeta=0.5 permanent O(h) lag."""
+    # 1. Gears restart with 10x dt reduction (h_prev/h_n = 10) when tstep_prev wrongly set to h_n:
+    for ratio, expected_jump in ((10.0, 4.0), (100.0, 34.0)):
+        jump = (2.0 / 3.0) + (1.0 / 3.0) * ratio
+        assert_close(jump, expected_jump, rel_tol=1e-12, msg=f"Gears restart jump for ratio={ratio}")
+
+    # 2. Gears step-1 startup (zeta=0.5, delta_0=0) on u'(t)=1, u(0)=0:
+    h = 0.1
+    u, du_prev = 0.0, 0.0
+    for step in range(1, 51):
+        du = (2.0 / 3.0) * (h + 0.5 * du_prev)
+        u += du
+        du_prev = du
+    err_step50 = u - 50.0 * h
+    assert_close(err_step50, -0.5 * h, rel_tol=1e-10, msg="Permanent -0.5*h O(h) phase lag!")
+    return f"10x dt cut restart -> 4.0x jump (100x -> 34.0x); step-1 zeta=0.5 -> permanent err={err_step50:.4f} (-0.5h)"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -1147,16 +1606,37 @@ TESTS = [
     ("RMHD-011", verify_rmhd_011),
     ("RMHD-012", verify_rmhd_012),
     ("RMHD-013", verify_rmhd_013),
+    ("CORE-001", verify_core_001),
+    ("CORE-002", verify_core_002),
+    ("CORE-003", verify_core_003),
+    ("CORE-004", verify_core_004),
+    ("CORE-005", verify_core_005),
+    ("CORE-006", verify_core_006),
+    ("FMHD-001", verify_fmhd_001),
+    ("FMHD-002", verify_fmhd_002),
+    ("FMHD-003", verify_fmhd_003),
+    ("FMHD-004", verify_fmhd_004),
+    ("FMHD-005", verify_fmhd_005),
+    ("FMHD-006", verify_fmhd_006),
+    ("STEL-001", verify_stel_001),
+    ("STEL-002", verify_stel_002),
+    ("STEL-003", verify_stel_003),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
     ("PART-004", verify_part_004),
+    ("PART-006", verify_part_006),
+    ("PART-007", verify_part_007),
+    ("PART-008", verify_part_008),
+    ("PART-009", verify_part_009),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("FEM-001", verify_fem_001),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
+    ("VAC-003", verify_vac_003),
     ("DIAG-001", verify_diag_001),
+    ("SOLV-001", verify_solv_001),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),

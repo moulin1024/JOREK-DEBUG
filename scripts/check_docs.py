@@ -28,9 +28,13 @@ import sys
 
 CATEGORIES = (
     "rmhd_core",
+    "core_physics",
+    "full_mhd",
+    "stellarator",
     "particles_and_rng",
     "sources_and_injection",
     "fem_vacuum_and_diagnostics",
+    "solvers_and_timestepping",
     "tools_and_numerics",
     "fixed",
 )
@@ -89,7 +93,12 @@ def main():
 
     bug_docs = []
     for cat in CATEGORIES:
-        bug_docs.extend(sorted(glob.glob(os.path.join(repo_root, cat, "*.md"))))
+        bug_docs.extend(
+            p
+            for p in sorted(glob.glob(os.path.join(repo_root, cat, "*.md")))
+            # *_claude.md files are review companions, not bug records
+            if not p.endswith("_claude.md")
+        )
 
     all_md = sorted(
         p

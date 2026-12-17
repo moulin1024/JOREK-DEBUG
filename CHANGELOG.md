@@ -2,6 +2,38 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.4.0] - 2026-12-17 — Deep Audit Round 2 (21 New Critical/High Bugs Across All Subsystems)
+
+- **Shared Core Physics (`core_physics/`, 6 new Tier-1 Critical records):**
+  - `CORE-001`: ADAS `radiation_function_linear` clamped $[10^{18}, 10^{21}]$ `Prad` divided by unclamped `10**density` ($10\text{–}100\times$ radiation suppression in SPI/MGI above $10^{21}\,\text{m}^{-3}$, blow-up below $10^{18}$, $+7.45\%$ convexity bias everywhere), plus `nimp_bg(1)` and `dLrad_dNe` bugs.
+  - `CORE-002`: Sauter bootstrap current violates $\nabla\cdot\mathbf{j}_\parallel = 0$ ($+40.9\%$ LFS / $+11.7\%$ avg at $\epsilon=0.33$; $+117.1\%$ LFS / $+59.4\%$ avg at $\epsilon=0.65$), `abs(Jb)` destroys counter-current bootstrap, broken $q$/$\epsilon$/SOL splines, and 0/1-based spline indexing bug.
+  - `CORE-003`: Deuterium atomic tables produce discontinuous $+13.71\,\text{eV}$/recomb electron heating below $0.2\,\text{eV}$ ($8.7\times$ jump) and at all $T_e$ in `old_deuterium_atomic`, $\sqrt{2}$ inflated `Srec_T`, and `rec_rate_to_kinetic` indexing `scd(1)`.
+  - `CORE-004`: Limiter `psi_bnd` clamped against hardcoded `0.d0`, 2T analytical free-boundary `current_FB_fact` ignoring `Ti`/`Te`, and `n_jropes` RHS overwrite & `0/0` NaN.
+  - `CORE-005`: `loop_voltage` boundary condition missing `/ (2*PI)` ($6.283\times$ too large in `model600` & `model183`).
+  - `CORE-006`: `resistivity()` overwrites `eta_T` before product rule (escalated from `RMHD-TIER3` to Tier-1 RHS in Full-MHD `model750`) + omitted $\nabla_{\rho,\rho_{\text{imp}}}\eta\times\mathbf{B}$ in `model750` induction.
+- **Full-MHD Tokamak Models (`full_mhd/`, 6 new Tier-1 Critical records):**
+  - `FMHD-001`: `model750` `+ eta_num` hyper-resistivity anti-diffusion ($\gamma = +\eta_{\text{num}} k_\perp^4 > 0$).
+  - `FMHD-002`: `model712`/`model750` doubled $27.2\,\text{eV}$ D ionization threshold ($1.22\times 10^6\times$ too small at $1\,\text{eV}$) & $\sqrt{2}$ inflated recombination.
+  - `FMHD-003`: `model750` `dTe0_corr_dT = 0` in 2T (erasing impurity latent heat) / `1.0` in 1T (doubling it), 1T `ne_JOREK` `alpha_imp` error ($1.78\times$ Ar$^{8+}$ $Z_{\text{eff}}$), and `frad_bg = 0`.
+  - `FMHD-004`: `model712`/`model750` `tau_IC = tauIC` instead of `2*tauIC` halving all diamagnetic, Hall, and neoclassical terms.
+  - `FMHD-005`: `model712`/`model750` broken integration by parts on parallel viscosity braking stress-free rigid rotation ($-\frac{2\mu}{R^2}u_\phi$).
+  - `FMHD-006`: 3-component neutral anti-drag + wrong friction heating, 6-bug `model750` VMS cluster, repulsive `+zbig` `Mach1_openBC`, squared $d_s$ `element_size_perp`, inverted `Bp0_R/Z`, and non-FFT ELM preconditioner halving.
+- **Stellarator JOREK3D (`stellarator/`, 3 new Tier-1 Critical records):**
+  - `STEL-001`: `mod_semianalytical.f90` missing parentheses around `addcode` drops $B_v^2$ from `vpar2`/`v2` in `model183` ($-82.1\%$ W7-A, $-83.2\%$ W7-X, $-96.0\%$ at $5\,\text{T}$, $100\%$ mirror-force loss).
+  - `STEL-002`: `model180` open BC `j_gvec` omits `-Bp/BigR` ($+0.94\,\text{MA/m}^2$ fake vacuum current in W7-A) and ignores non-Dommaschk fields.
+  - `STEL-003`: `model183` flipped `Psi0_xy` sign, axisymmetric `dl` vs 3D `normal_mag` ($-17.4\%$ peak / $-4.7\%$ total W7-X sheath area), 3 `mod_chi.f90` errors, unstable `nu_phi_source` (`|G|=3.0`), and missing `delta_p` Gears scaling.
+- **Kinetic Particles (`particles_and_rng/`, 4 new Tier-1 Critical records):**
+  - `PART-006`: Homma `sign()` hemisphere folding ($\mathbb{E}[\mu]=1/2$ vs $1/3$, $+48\text{–}96\%$ heat-flux bias) and Takizuka–Abe `tan(u*pi/2)` ($-25\%$ scattering & $9\times$ energy violation at $v_\perp < 10^{-14}, v_3 < 0$).
+  - `PART-007`: Default Eckstein sputtered energy `E = Y_E * E` missing `/ Y` ($42{,}735\times$ too cold for $250\,\text{eV}$ D$\to$W), `T_e` vs `T_i` in `fluid_sputtering_yield`, $\sqrt{m_{\text{ion}}/m_0}$ bug, and `0/0` NaNs.
+  - `PART-008`: `mod_coupled_projection` `filter_parallel` $n^4$ damping & $n=0$ vanishing, `rep`/`epf` $M\times$ over-counting, 6 projection bugs, and $10^{20}\times$ missing density in `mod_radiation`.
+  - `PART-009`: All 6 kinetic $\leftrightarrow$ GC conversions missing $1/R$ ($6.2\times$ in ITER), `calc_Qin` spurious `R*dBn(3)`, `push_gc_rk4` frozen stage-1/missing $1/q$, and relativistic GC bugs.
+- **Vacuum & Solvers (`fem_vacuum_and_diagnostics/`, `solvers_and_timestepping/`, 2 new Tier-1 Critical records):**
+  - `VAC-003`: Resistive-wall step-$n$ `tstep`/`Y_coils0` bug, compacted `sr%i_tor` harmonic mismatch, `triang_fields_at_xyz` `jz=0` ($50\text{–}80\%$ RMP $B_R$ loss) + hardcoded `my_id=0`, and `n_period > 1` aliasing.
+  - `SOLV-001`: Broken Newton solver frozen linear residual, STRUMPACK 1-based `row_ptr`/col wrap/unsorted BCOO, PaStiX 6 dangling stack `spm2`, and Gears restart `tstep_prev` ($4\text{–}34\times$ jump) & step-1 `zeta=0.5` ($-\frac{1}{2}h$ lag).
+- **Tooling & Verification:**
+  - Extended `verification/verify_all_derivations.py` to **49/49** passing standalone math & numerical proofs.
+  - Registered all **51** bug records and expanded `core_watch_files` in `jorek_baseline.json` and `scripts/check_docs.py`.
+
 ## [0.3.0] - 2026-12-17 — Fixed Bug Archive (`fixed/`) & All Branched Fixes
 
 - **Fixed & Archived (`fixed/`):**

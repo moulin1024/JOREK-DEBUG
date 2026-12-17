@@ -11,8 +11,26 @@
     "models/model500/mod_elt_matrix_fft.f90",
     "models/model500/mod_boundary_matrix_open.f90",
     "models/model303/mod_elt_matrix_fft.f90",
+    "models/mod_impurity.f90",
+    "models/mod_coronal.f90",
+    "models/mod_bootstrap_functions.f90",
+    "models/mod_atomic_coeff_deuterium.f90",
+    "models/equilibrium.f90",
+    "models/mod_plasma_functions.f90",
+    "models/model712/mod_elt_matrix_fft.f90",
+    "models/model750/mod_elt_matrix_fft.f90",
+    "models/model750/mod_boundary_matrix_open.f90",
+    "models/mod_semianalytical.f90",
+    "models/mod_chi.f90",
+    "models/model180/mod_boundary_matrix_open.f90",
+    "models/model183/mod_equations.f90",
+    "models/model183/mod_boundary_matrix_open.f90",
+    "particles/mod_collisions.f90",
     "particles/mod_neutral_collision.f90",
     "particles/mod_particle_wall_interaction.f90",
+    "particles/diagnostics/mod_coupled_projection.f90",
+    "vacuum/vacuum_response.f90",
+    "solvers/mod_newton_solver.f90",
     "models/mod_injection_source.f90",
     "models/pellet_module.f90"
   ],
@@ -143,6 +161,141 @@
       "pr": null,
       "fix_sha": null
     },
+    "CORE-001": {
+      "doc": "core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-002": {
+      "doc": "core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-003": {
+      "doc": "core_physics/CORE-003_deuterium_atomic_lowT_recomb_heating_and_scd.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-004": {
+      "doc": "core_physics/CORE-004_equilibrium_limiter_psibnd_2T_fb_and_jropes.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-005": {
+      "doc": "core_physics/CORE-005_loop_voltage_bc_missing_2pi.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "CORE-006": {
+      "doc": "core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-001": {
+      "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-002": {
+      "doc": "full_mhd/FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-003": {
+      "doc": "full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-004": {
+      "doc": "full_mhd/FMHD-004_diamagnetic_hall_neo_halved_tau_IC.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-005": {
+      "doc": "full_mhd/FMHD-005_parallel_viscosity_broken_ibp_rigid_rotation_braking.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-006": {
+      "doc": "full_mhd/FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-001": {
+      "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-002": {
+      "doc": "stellarator/STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-003": {
+      "doc": "stellarator/STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "PART-001": {
       "doc": "particles_and_rng/PART-001_pcg32_jump_ahead_mpi_overlap.md",
       "status": "fixed_in_pr",
@@ -185,6 +338,42 @@
       "status": "open",
       "severity": "medium-high",
       "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-006": {
+      "doc": "particles_and_rng/PART-006_homma_sign_folding_and_takizuka_abe_collisions.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-007": {
+      "doc": "particles_and_rng/PART-007_eckstein_sputtering_energy_missing_div_Y_and_wall_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-008": {
+      "doc": "particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-009": {
+      "doc": "particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
       "fix_sha": null
@@ -235,11 +424,29 @@
       "pr": null,
       "fix_sha": "0c40b14c945f764e3f4ac41d632b7ceb815a20e1"
     },
+    "VAC-003": {
+      "doc": "fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
     "DIAG-001": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-001_new_diag_curvature_machpol_and_integrals3D.md",
       "status": "open",
       "severity": "high",
       "tier": 2,
+      "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-001": {
+      "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 1,
       "verified_sha": "e0b2b812d24a8abdd69353fac54f3fc97d3ce68e",
       "pr": null,
       "fix_sha": null

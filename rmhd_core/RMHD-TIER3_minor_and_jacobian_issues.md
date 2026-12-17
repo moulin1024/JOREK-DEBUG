@@ -56,7 +56,7 @@ This document tracks all verified Tier 3 (edge-case, diagnostic-only, thread-saf
 ---
 
 ## 5. Confirmed Jacobian-Only Bugs (Degrade Newton Convergence, Do NOT Bias Converged RHS)
-1. **[models/mod_plasma_functions.f90:L117, L121, L199-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L117-L231):**
+1. **[models/mod_plasma_functions.f90:L117, L121, L199-L231](https://github.com/iterorganization/JOREK/blob/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e/models/mod_plasma_functions.f90#L117-L231)** *(Escalated to [CORE-006](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) — Jacobian-only in RMHD, but Tier-1 RHS physics bug in Full-MHD `model750`)*:
    - `resistivity()` overwrites `eta_T = eta_T * eta_coef` (`L199`) and `eta_T = eta_T * lnA / lnA_center` (`L218`) *before* using `eta_T` in the product-rule derivatives `deta_dr0`, `deta_drimp0`, `deta_dT`, `d2eta_d2T` (multiplying the derivative second terms by an extra `eta_coef` or `lnA/lnA_center`).
    - `coulomb_log_ei()` omits `**2` on `dTe_corr_eV_dT` in `d2lnA_dT2` (`L117`, `L121`).
    - **Fix:** Save `eta_T_prev = eta_T` (and `deta_dT_prev = deta_dT`) before updating `eta_T`, and square `dTe_corr_eV_dT**2` at `L117`/`L121`.
