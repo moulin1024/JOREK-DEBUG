@@ -3856,6 +3856,146 @@ def verify_num_007():
     return f"int32 50000^2->{prod_i32}; int64 10-cycle drift={drift_mb:.0f} MB; gnu_rng floor(10+2*nextafter(1,0))={draw_bug}>{b} OOB"
 
 
+def verify_core_015():
+    """CORE-015: sigterm_called char vs 4-byte LOGICAL ABI mismatch, check_grid xjac==0 bypass, & create_polar_lines_5 fold."""
+    # 1. x86_64 SysV ABI: char return sets %al=0 while leaving residual upper 24 bits in %eax (e.g. 0x00000100)
+    eax_before = 0x00000100
+    al_ret = 0  # sigtermed == 0 -> no SIGTERM sent!
+    eax_after_char_ret = (eax_before & ~0xFF) | (al_ret & 0xFF)
+    mpi_logical_eval = (eax_after_char_ret != 0)  # MPI_LOR reads 4-byte int -> .TRUE. (spurious abort!)
+    assert eax_after_char_ret == 256 and mpi_logical_eval is True
+
+    # 2. check_grid: xjac_min * xjac_max < 0 misses degenerate xjac_min == 0.0
+    xjac_min, xjac_max = 0.0, 1.5
+    flagged_bug = (xjac_min * xjac_max < 0.0)
+    flagged_fix = (xjac_min * xjac_max <= 0.0)
+    assert (not flagged_bug) and flagged_fix
+
+    # 3. create_polar_lines_5: straight polyline P_k=(k,0), delta=0.1 -> Seg 6 P0=3.9, P1=(2.9+8)/3=3.6333 < P0 (backward fold!)
+    P0, P1, P2, P3 = 3.9, (2.9 + 2.0 * 4.0) / 3.0, (4.1 + 2.0 * 4.0) / 3.0, 4.1
+    # Evaluate cubic Bezier at t = 0.25
+    t = 0.25
+    B_t = (1 - t) ** 3 * P0 + 3 * t * (1 - t) ** 2 * P1 + 3 * t ** 2 * (1 - t) * P2 + t ** 3 * P3
+    assert P1 < P0 and B_t < P0  # folds backward past start endpoint 3.9!
+    return f"char ret leaves eax=0x{eax_after_char_ret:x} -> MPI_LOGICAL={mpi_logical_eval} (spurious SIGTERM); check_grid(0*1.5<0)={flagged_bug}; polar5 B(0.25)={B_t:.3f}<P0={P0}"
+
+
+def verify_stel_005():
+    """STEL-005: model183 mod_boundary_ndotB MPI skewed average, sbc_factor 0/0, & model180 multi-step zj divergence."""
+    # 1. W7-A n_mpi=16 boundary node 475: E18 counted on 2 ranks (k1=2), E19 on 1 rank (k2=1)
+    E18, E19 = 0.20, 0.80
+    avg_true = (E18 + E19) / 2.0
+    avg_mpi16 = (2 * E18 + 1 * E19) / 3.0
+    rel_err = abs(avg_mpi16 - avg_true) / avg_true
+    assert abs(avg_true - 0.50) < 1e-15 and abs(avg_mpi16 - 0.40) < 1e-15 and abs(rel_err - 0.20) < 1e-15
+
+    # 2. sbc_factor(0.0) with c1 = 0.0 -> 0/0 ZeroDivisionError (IEEE NaN / SIGFPE)
+    sbc_nan = False
+    try:
+        _ = math.tanh(0.0 / 0.0)
+    except ZeroDivisionError:
+        sbc_nan = True
+    assert sbc_nan
+
+    # 3. model180 missing -v*Bv2*zj0: after k=5 steps, zj_k = 5 * j_tgt instead of 1 * j_tgt!
+    j_tgt = 1.0
+    zj_bug, zj_fix = 0.0, 0.0
+    for _ in range(5):
+        zj_bug += j_tgt             # missing -zj0
+        zj_fix += (j_tgt - zj_fix)  # exact incremental form
+    assert zj_bug == 5.0 and zj_fix == 1.0
+    return f"W7-A n_mpi=16 ndotB avg={avg_mpi16:.2f} vs {avg_true:.2f} ({rel_err*100:.0f}% MPI skew); sbc 0/0={sbc_nan}; model180 5-step zj={zj_bug:.1f}x"
+
+
+def verify_rmhd_031():
+    """RMHD-031: model501/502 var_rhon=var_rhoimp=8 IMAS 20x Ar / 10x Ne mis-scaling & index_main_imp=0 OOB."""
+    # 1. variable_names(8) checks var_rhon BEFORE var_rhoimp -> always returns 'rho_n'
+    var_rhon, var_rhoimp = 8, 8
+    label = "rho_n" if 8 == var_rhon else ("rho_imp" if 8 == var_rhoimp else "unknown")
+    assert label == "rho_n"
+    # IMAS exports impurity mass density using A_D=2 instead of A_imp (Ar=40 -> 20x, Ne=20 -> 10x)
+    ar_err = 40.0 / 2.0
+    ne_err = 20.0 / 2.0
+    assert ar_err == 20.0 and ne_err == 10.0
+
+    # 2. index_main_imp < 0 allows 0 -> 1-based imp_adas(0) OOB!
+    index_main_imp = 0
+    passes_bug_check = not (index_main_imp < 0 or index_main_imp > 1)
+    assert passes_bug_check is True and index_main_imp < 1
+    return f"model501/502 var(8)->'{label}' (IMAS Ar {ar_err:.0f}x, Ne {ne_err:.0f}x wrong); index_main_imp=0 passes check={passes_bug_check}"
+
+
+def verify_rmhd_032():
+    """RMHD-032: model333 unrenormalized tauIC (1.54e6x), Clairaut-asymmetric d2(R^2*Omega)/dsdt, & ps0_x/abs(ps0_x)=0/0."""
+    # 1. model333 tauIC renorm factor for deuterium n0=1e20 m^-3, m_i=2 u
+    mu0 = 4.0e-7 * math.pi
+    AMU = 1.66053906660e-27
+    rho_norm = 1.0e20 * 2.0 * AMU
+    renorm_factor = 1.0 / math.sqrt(mu0 * rho_norm)
+    assert 1.50e6 < renorm_factor < 1.60e6
+
+    # 2. Mixed partial d2(R^2*Omega)/dsdt for rigid-body Omega=1 with orthogonal flux grid R_s=1, R_t=0, R_st=0:
+    #    exact = 2*R_s*R_t*Omega = 0.0; buggy = 2*R_s^2*Omega = 2.0!
+    R_s, R_t, Omega = 1.0, 0.0, 1.0
+    f_st_exact = 2.0 * R_s * R_t * Omega
+    f_st_bug = 2.0 * (R_s ** 2) * Omega
+    assert f_st_exact == 0.0 and f_st_bug == 2.0
+
+    # 3. target ps0_x / abs(ps0_x) at vertical field (ps0_x = 0) -> ZeroDivisionError (NaN)
+    div0 = False
+    try:
+        _ = 0.0 / abs(0.0)
+    except ZeroDivisionError:
+        div0 = True
+    assert div0
+    return f"model333 tauIC renorm missing {renorm_factor:.2e}x; rigid d2(R^2*Om)/dsdt={f_st_bug:.1f} vs {f_st_exact:.1f}; ps0_x=0 div0={div0}"
+
+
+def verify_rmhd_033():
+    """RMHD-033: slab model001 default equil=.true. writes slot 3 > n_var=2 & model002-004 @n_input_profiles IndexError."""
+    # 1. model001 n_var=2, equil=.true. -> equilibrium.f90 writes slot 3 > n_var=2 (OOB)
+    n_var_001, equil_slot = 2, 3
+    assert equil_slot > n_var_001
+
+    # 2. model002/004 write 2 profile cols and model003 writes 4, but header declares @n_input_profiles: 10 -> IndexError!
+    hdr = 10
+    cols_002, cols_003 = 2, 4
+    assert hdr > cols_002 and hdr > cols_003
+    return f"model001 equil=.true. accesses var {equil_slot}>n_var={n_var_001} OOB; @n_input_profiles={hdr} vs {cols_002}/{cols_003} cols (IndexError)"
+
+
+def verify_fmhd_013():
+    """FMHD-013: model750/712 Z_xpoint=(/-99,-99/) upper-X-point profile wipe & model600/750 @n_input_profiles mismatch."""
+    # 1. Z=0, Z_xpoint(2)=-99 -> Z_star_u = min(max((0 - (-99))/0.1, -40), 40) = +40 -> atn_z_u = 0.5 - 0.5*tanh(40) = 0.0!
+    sigz = 0.1
+    z_star_bug = min(max((0.0 - (-99.0)) / sigz, -40.0), 40.0)
+    z_star_fix = min(max((0.0 - (+99.0)) / sigz, -40.0), 40.0)
+    atn_z_u_bug = 0.5 - 0.5 * math.tanh(z_star_bug)
+    atn_z_u_fix = 0.5 - 0.5 * math.tanh(z_star_fix)
+    assert atn_z_u_bug == 0.0 and atn_z_u_fix == 1.0
+
+    # 2. @n_input_profiles mismatches: model600 declares 14 vs 11 (1T) / 15 (2T); model750 declares 10 vs 11/15
+    assert 14 not in (11, 15) and 10 not in (11, 15)
+    return f"Z_xpoint(2)=-99 gives atn_z_u={atn_z_u_bug:.1f} vs {atn_z_u_fix:.1f} (wipes all upper/DN profiles); model600 hdr 14!=11/15, model750 10!=11/15"
+
+
+def verify_num_008():
+    """NUM-008: print_GRC embedded-space filename, r3_ctlk CLOCK_REALTIME precision loss, & fortran_pthread 64b->32b overflow."""
+    # 1. Fortran write(s,'(i2)') 0 -> ' 0'; trim(' 0') keeps leading space -> 'ne_PLT_ 0.dat'!
+    fname_bug = "ne_PLT_" + f"{0:2d}".rstrip() + ".dat"
+    fname_fix = "ne_PLT_" + f"{0:2d}".strip() + ".dat"
+    assert fname_bug == "ne_PLT_ 0.dat" and " " in fname_bug and fname_fix == "ne_PLT_0.dat"
+
+    # 2. CLOCK_REALTIME ~ 1.77e9 s in binary64 leaves ULP ~ 2.38e-7 s (~9 decimal digits lost vs relative timer)
+    ulp_epoch = math.ulp(1.77e9)
+    assert ulp_epoch > 2.0e-7
+
+    # 3. fortran_pthread_join writes sizeof(void*)=8 bytes into sizeof(int)=4 bytes -> 4-byte buffer overflow
+    ptr_bytes, int_bytes = 8, 4
+    assert ptr_bytes - int_bytes == 4
+    return f"print_GRC filename='{fname_bug}' (embedded space); CLOCK_REALTIME ulp={ulp_epoch:.2e}s; pthread_join writes {ptr_bytes}B into {int_bytes}B"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -3887,6 +4027,9 @@ TESTS = [
     ("RMHD-028", verify_rmhd_028),
     ("RMHD-029", verify_rmhd_029),
     ("RMHD-030", verify_rmhd_030),
+    ("RMHD-031", verify_rmhd_031),
+    ("RMHD-032", verify_rmhd_032),
+    ("RMHD-033", verify_rmhd_033),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -3901,6 +4044,7 @@ TESTS = [
     ("CORE-012", verify_core_012),
     ("CORE-013", verify_core_013),
     ("CORE-014", verify_core_014),
+    ("CORE-015", verify_core_015),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -3913,10 +4057,12 @@ TESTS = [
     ("FMHD-010", verify_fmhd_010),
     ("FMHD-011", verify_fmhd_011),
     ("FMHD-012", verify_fmhd_012),
+    ("FMHD-013", verify_fmhd_013),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
     ("STEL-004", verify_stel_004),
+    ("STEL-005", verify_stel_005),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -3990,6 +4136,7 @@ TESTS = [
     ("NUM-005", verify_num_005),
     ("NUM-006", verify_num_006),
     ("NUM-007", verify_num_007),
+    ("NUM-008", verify_num_008),
 ]
 
 

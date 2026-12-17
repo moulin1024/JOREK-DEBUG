@@ -97,7 +97,13 @@
     "matrix/mod_global_matrix_structure.f90",
     "tools/tr_module.f90",
     "models/model333/mod_elt_matrix_fft.f90",
-    "models/ffprime.f90"
+    "models/ffprime.f90",
+    "tools/set_trap_sigterm.c",
+    "grids/grid_utils/check_grid.f90",
+    "models/model183/mod_boundary_ndotB.f90",
+    "models/model501/mod_model_settings.f90",
+    "models/model500/initialise_parameters.f90",
+    "models/model750/init_live_data_model.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -370,6 +376,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-031": {
+      "doc": "rmhd_core/RMHD-031_model501_502_var_rhon_aliases_var_rhoimp_and_model500_worker_uninit_crash.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-032": {
+      "doc": "rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "RMHD-033": {
+      "doc": "rmhd_core/RMHD-033_slab_model001_004_equil_default_oob_crash_and_model003_uninit_live_data.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -505,6 +538,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "CORE-015": {
+      "doc": "core_physics/CORE-015_sigterm_called_c_char_fortran_logical_abi_mismatch_and_check_grid_mpi_deadlock.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "FMHD-001": {
       "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
       "status": "open",
@@ -613,6 +655,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "FMHD-013": {
+      "doc": "full_mhd/FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md",
+      "status": "open",
+      "severity": "high",
+      "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "STEL-001": {
       "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
       "status": "open",
@@ -645,6 +696,15 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-005": {
+      "doc": "stellarator/STEL-005_model183_ndotb_mpi_skewed_average_sbc_divzero_and_model180_rtree_eq_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1319,6 +1379,15 @@
       "status": "open",
       "severity": "severe",
       "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "NUM-008": {
+      "doc": "tools_and_numerics/NUM-008_pastix_getmem_uninit_besselk_rounding_abort_r3_ctlk_abi_print_mpi_and_pthread_ub.md",
+      "status": "open",
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
