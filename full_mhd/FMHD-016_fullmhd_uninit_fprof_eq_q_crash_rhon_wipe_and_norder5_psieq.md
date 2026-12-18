@@ -8,7 +8,7 @@
 | **Category** | Full-MHD Equilibrium, Safety Factor & Initialization (`models/`, `diagnostics/`, `models/model7{10,11,12,50}/`) |
 | **Affected File(s)** | [models/equilibrium.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L695-L706); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L86-L98); [diagnostics/q_profile.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/q_profile.f90#L30-L42); [models/model750/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L120-L175); [models/model712/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/initial_conditions.f90#L104-L152); [models/model710/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/initial_conditions.f90#L85-L122); [models/model711/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/initial_conditions.f90#L99-L136) |
 | **Affected Models** | **All Full-MHD models** (`model710`, `model711`, `model712`, `model750`) |
-| **Trigger Conditions** | **Live Default (Bug 1):** Every Full-MHD startup equilibrium (`equilibrium.f90:700`). **Live Default with Neutrals (Bug 2):** `model712` and `model750` (`with_neutrals=.true.`). **Live High-Order (Bug 3):** Any Full-MHD run with `n_order >= 5`. |
+| **Trigger Conditions** | **Bug 1:** First `equilibrium(..., .true.)` startup diagnostic (`qprofile.dat` and `write_ps = .true.` `DEBUG=1` `SIGILL`; bootstrap $q$-splines rebuild cleanly after `initial_conditions`). **Bug 2:** `model712`/`model750` (`with_neutrals = .true.`) when user sets non-default `rhon_0`/`rhon_1`/`rhon_file`. **Bug 3:** Full-MHD `n_order >= 5` (`jorek2vtk` `psi_eq` output). |
 | **Git Provenance** | Full-MHD equilibrium & initialization pipeline ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
 
 ---
@@ -38,7 +38,7 @@ All four Full-MHD `initial_conditions.f90` files carry the comment:
 - **Live `DEBUG=1` + MUMPS Reproduction (`jorek_model750` on official `reg_tests/testcases/inxflow_750_TiTe_rhon`, `963d5790a`):**
   - `qprofile.dat` is filled with subnormal heap garbage on every single flux surface: `q = -2.01e-313` to `-4.74e-313` (instead of physical $q \sim 1.1\text{--}4.0$).
   - Under default `write_ps = .true.`, `q_profile.f90:36` passes those subnormal `q` values to `plots/ppplib.f:3274` (`ASCL`), immediately crashing the binary with **`SIGILL`** (FPE trap).
-  - Even with `write_ps = .false.`, `qprofile.dat` and all downstream neoclassical tables built from `surface_list%flux_surfaces(i)%q` during `equilibrium.f90:703-740` are permanently corrupted (`q ≈ 0`, `B_tot2 = B_pol^2` with zero toroidal field!).
+  - With `write_ps = .false.`, `qprofile.dat` written during the first `equilibrium(..., .true.)` call is corrupted (`q ≈ 0`, `B_tot2 = B_pol^2` with zero toroidal field); `equilibrium.f90:703-740` builds neoclassical $T$/$n$ profiles without reading `q`, and time-stepping bootstrap $q$-splines are rebuilt at `jorek2_main.f90:709-710` after `initial_conditions` sets `Fprof_eq`.
   *(Distinct from [DIAG-002](../fem_vacuum_and_diagnostics/DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md), which covers missing perturbed $B_\phi$ and the outer `Fgi` overwrite during time stepping.)*
 
 ### 1.2 `model712` & `model750` Unconditionally Wipe Just-Initialized `var_rhon` to `0` / `1e-10`
@@ -69,7 +69,7 @@ if (n_order .le. 3) then
   enddo
 endif ! if n_order<=3
 ```
-Because `node%psi_eq(:)` is only copied inside `if (n_order .le. 3)`, **every Full-MHD `n_order >= 5` simulation starts with `psi_eq = 0.d0` across the entire mesh** (corrupting every perturbation diagnostic and equilibrium-referenced operator). *(Distinct from [FMHD-014](FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md), which covers the unguarded `Poisson(..., var_Ti/Te/rhon)` OOB crash in `model750`.)*
+Because `node%psi_eq(:)` is only copied inside `if (n_order .le. 3)`, **every Full-MHD `n_order >= 5` simulation starts with `psi_eq = 0.d0` across the entire mesh** (corrupting `diagnostics/jorek2vtk.f90:880`, the sole Full-MHD reader of `node%psi_eq`). *(Distinct from [FMHD-014](FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md), which covers the unguarded `Poisson(..., var_Ti/Te/rhon)` OOB crash in `model750`.)*
 
 ---
 

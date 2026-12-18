@@ -218,8 +218,8 @@
     "RMHD-005": {
       "doc": "rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md",
       "status": "open",
-      "severity": "severe",
-      "tier": 1,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -227,8 +227,8 @@
     "RMHD-006": {
       "doc": "rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md",
       "status": "open",
-      "severity": "severe",
-      "tier": 1,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -695,8 +695,8 @@
     "FMHD-003": {
       "doc": "full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md",
       "status": "open",
-      "severity": "severe",
-      "tier": 1,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -920,8 +920,8 @@
     "STEL-007": {
       "doc": "stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1786,8 +1786,8 @@
     "SOLV-002": {
       "doc": "solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1894,8 +1894,8 @@
     "SOLV-014": {
       "doc": "solvers_and_timestepping/SOLV-014_model307_variable_dt_gears_lost_fb_fact_kinetic_psibnd_and_rmp_restart.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1903,8 +1903,8 @@
     "SOLV-015": {
       "doc": "solvers_and_timestepping/SOLV-015_keep_n0_const_frozen_n0_deltas_bdf2_wall_and_particle_corruption.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
