@@ -614,8 +614,8 @@
     "CORE-012": {
       "doc": "core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
