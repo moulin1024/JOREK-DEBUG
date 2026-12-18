@@ -5178,8 +5178,9 @@ def verify_diag_024():
     # 3. mod_catalyst_adaptor len=12 truncates 'psi_perturbed' // '\0' (14 chars -> loses null terminator)
     var_name = "psi_perturbed"
     buf12 = (var_name + "\x00")[:12]
-    assert step1_false_turn and step_scatter_m > 0.187 and "\x00" not in buf12
-    return f"poincare step-1 false turn={step1_false_turn}, 1keV step scatter={100*step_scatter_m:.1f} cm; 12-char Catalyst null-terminated={'\\x00' in buf12}"
+    has_nul = "\x00" in buf12
+    assert step1_false_turn and step_scatter_m > 0.187 and not has_nul
+    return f"poincare step-1 false turn={step1_false_turn}, 1keV step scatter={100*step_scatter_m:.1f} cm; 12-char Catalyst null-terminated={has_nul}"
 
 
 def verify_solv_015():
