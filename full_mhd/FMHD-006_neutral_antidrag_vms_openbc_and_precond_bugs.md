@@ -38,7 +38,10 @@
 
 ## 2. Minimal Reproduction
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_006`).
+1. **Analytical / Unit Check:** Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_006`).
+2. **Live `DEBUG=1` + MUMPS Reproduction (`jorek_model750`, `963d5790a`, official `inxflow_750_TiTe_rhon`):**
+   - With `use_vms = .true., use_sc = .false.`: immediate **`SIGILL` (`exit = 132`)** on Element 1 of `construct global matrix` inside `add_vms_to_rhs` (`L5763` reading uninitialized `sNaN` trial derivatives `rhon_R/RR/ZZ`); changing `L5763` to `v_R, v_RR, v_ZZ` immediately makes all 3 timesteps pass MUMPS solve with **`exit = 0`**.
+   - With `use_sc = .true., use_vms = .false.`: immediate **`SIGILL` (`exit = 132`)** on Element 1 inside `L4475: if (use_sc) call add_vms_to_elm()` reading uninitialized `vms_*` operators; fixing `L4475` (`use_sc` $\to$ `use_vms`) together with [FMHD-017](FMHD-017_model750_uninit_phi_sc_sigill_and_vms_elm_corruptions.md) (`L5450`) restores **`exit = 0`**.
 
 ---
 

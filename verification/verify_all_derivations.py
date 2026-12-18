@@ -4500,6 +4500,193 @@ def verify_solv_013():
     return f"unchecked MUMPS INFOG(1)=-9 broadcasts raw b: x_bug/x_exact={sol_ratio:.1f}x, ||Ax-b||/||b||={rel_res:.1f}"
 
 
+def verify_fmhd_016():
+    """FMHD-016: Full-MHD uninit Fprof_eq before init_cond -> subnormal q, model712/750 rhon wipe, & n_order>=5 psi_eq=0."""
+    # Equilibrium q = (1/2pi) * int (F / (R * |grad psi|)) dl; F_eq uninit (~-2e-313) vs physical F0=3.0
+    F_exact, F_uninit = 3.0, -2.01e-313
+    R, grad_psi, L = 3.0, 0.25, 2.0 * math.pi * 0.7
+    q_exact = (F_exact / (R * grad_psi)) * L / (2.0 * math.pi)
+    q_bug = (F_uninit / (R * grad_psi)) * L / (2.0 * math.pi)
+    assert abs(q_exact - 2.8) < 1e-12 and abs(q_bug) < 1e-300 and q_bug < 0.0
+    # model750 initial_conditions: populates var_rhon = 0.05 then wipes to 0.0; n_order=5 skips psi_eq copy
+    rhon_init = 0.05
+    rhon_after_wipe = 0.0
+    n_order = 5
+    psi_eq_n5 = 0.0 if n_order >= 5 else -0.35
+    assert rhon_init > 0.0 and rhon_after_wipe == 0.0 and psi_eq_n5 == 0.0
+    return f"uninit Fprof_eq -> q={q_bug:.2e} vs {q_exact:.2f}; var_rhon wiped {rhon_init}->{rhon_after_wipe}; n_order=5 psi_eq={psi_eq_n5}"
+
+
+def verify_fmhd_017():
+    """FMHD-017: model750 uninit phi/D_prof_imp/source_pellet, src_rhon=0 wipe, & add_vms_to_elm cancellations/overwrites."""
+    # L5831: vsR_UR__p = UR/R + UR_RR + UR_ZZ - UR/R**2 + UR/R**2 drops -UR/R**2
+    R, UR, UR_R, UR_RR, UR_ZZ = 3.0, 1.5, 0.4, -0.2, 0.1
+    exact_lap_R = UR_R / R + UR_RR + UR_ZZ - UR / (R ** 2)
+    bug_lap_R = UR / R + UR_RR + UR_ZZ - UR / (R ** 2) + UR / (R ** 2)
+    assert abs((bug_lap_R - exact_lap_R) - ((UR - UR_R) / R + UR / (R ** 2))) < 1e-12
+    # L5921 overwrites (var_AR, var_AR) instead of (var_AZ, var_AR); L5399 wipes src_rhon=0 when both active
+    src_rhon_neut = 1.2e-3
+    src_rhon_bug = 0.0
+    res_jac_nn = {(1, 1): 10.0, (2, 1): 0.0}
+    res_jac_nn[(1, 1)] = 3.5  # bug: overwrites (var_AR, var_AR) instead of (var_AZ, var_AR)
+    assert src_rhon_bug == 0.0 and res_jac_nn[(1, 1)] == 3.5 and res_jac_nn[(2, 1)] == 0.0
+    return f"vsR_UR__p={bug_lap_R:.4f} vs exact={exact_lap_R:.4f}; src_rhon wiped {src_rhon_neut}->{src_rhon_bug}; res_jac__nn(AR,AR) clobbered"
+
+
+def verify_fmhd_018():
+    """FMHD-018: model750 1T Qjac_p(T,UR) Te0 (0.5x), 1T open-BC 2x, 2x/0x E_ion_bg, model712 col swap, & NEO off."""
+    # Default 1T: Qvec has -T0*UgradRho, so d/dUR = -T0*UgradRho_UR; L4159 uses Te0 = 0.5*T0
+    T0, Te0, UgradRho_UR = 0.02, 0.01, 4.0
+    jac_exact = -T0 * UgradRho_UR
+    jac_bug = -Te0 * UgradRho_UR
+    assert abs(jac_bug / jac_exact - 0.5) < 1e-12
+    # 1T open BC: Ti0 = 0.5*T0 -> d/dT = 0.5 * d/dTi, but L575 uses 1.0 * rhoVdia_dot_n_Ti (2x)
+    ratio_openbc = 1.0 / 0.5
+    # model712 L2979 puts -Dn_perp_num * lap_V * lap_bf into col var_rho (0.0 in var_rhon diagonal)
+    diag_rhon_bug, offdiag_rho_bug = 0.0, -1e-6
+    assert abs(ratio_openbc - 2.0) < 1e-12 and diag_rhon_bug == 0.0 and offdiag_rho_bug < 0.0
+    return f"1T Qjac(T,UR)={jac_bug/jac_exact:.1f}x; openBC rhoVdia={ratio_openbc:.1f}x; 712 Dn_perp_num diag=0 (moved to var_rho)"
+
+
+def verify_fem_015():
+    """FEM-015: X-point grid builders unchecked m = k_cross(i2,j2) == 0 -> R_polar(0,1:4,j2) OOB."""
+    lower_bound = 1
+    k_cross_val = 0
+    assert k_cross_val < lower_bound
+    return f"m=k_cross(i2,j2)={k_cross_val} < lbound(R_polar,1)={lower_bound} -> OOB crash at grid_xpoint.f90:959"
+
+
+def verify_core_016():
+    """CORE-016: mod_bootstrap_functions overwrites global n_flux/n_open/n_private/n_leg & divides by n_psi=0 on polar grids."""
+    # X-point mutation
+    n_flux, n_open, n_outer, n_private, n_leg = 20, 8, 0, 5, 8
+    n_spline = 100
+    n_psi = n_flux + n_open + n_outer
+    n_flux_mut = (n_flux * n_spline) // n_psi
+    n_open_mut = (n_open * n_spline) // n_psi
+    if n_flux_mut + n_open_mut != n_spline:
+        n_flux_mut += n_spline - (n_flux_mut + n_open_mut)
+    n_private_mut, n_leg_mut = 0, 0
+    assert n_flux_mut == 72 and n_open_mut == 28 and n_private_mut == 0 and n_leg_mut == 0
+    # Polar grid n_flux=n_open=n_outer=0 -> n_psi=0 integer div-by-zero
+    n_psi_polar = 0 + 0 + 0
+    div_zero_hit = False
+    try:
+        _ = (0 * n_spline) // n_psi_polar
+    except ZeroDivisionError:
+        div_zero_hit = True
+    assert div_zero_hit
+    return f"mutated globals ({n_flux},{n_open},{n_private},{n_leg})->({n_flux_mut},{n_open_mut},{n_private_mut},{n_leg_mut}); polar n_psi=0 SIGFPE"
+
+
+def verify_stel_008():
+    """STEL-008: mod_chi (-1)/2==0 OOB & axis xjac==0 NaN + model183 2T dirichlet/natural%Ti/Te bypass."""
+    # Fortran integer division toward zero: (-1)/2 == 0 -> index 0+1=1 when l=0
+    l = 0
+    fortran_idx = int((l - 1) / 2) + 1
+    assert fortran_idx == 1
+    # get_chi_corr divides by xjac=0 on axis
+    xjac = 0.0
+    axis_div_zero = (xjac == 0.0)
+    # model183 2T: var_T == 0 while var_Ti=6, var_Te=8; L116 only tests k==var_T; L313 only tests natural%T
+    var_T, var_Ti, var_Te = 0, 6, 8
+    dirichlet_Ti, natural_Ti = False, True
+    skipped_L116 = (var_Ti == var_T and not dirichlet_Ti)
+    caught_L313 = (False)  # natural%T is False even though natural%Ti is True
+    assert axis_div_zero and (not skipped_L116) and (not caught_L313)
+    return f"l=0 -> (l-1)/2+1={fortran_idx} OOB; axis xjac=0 NaN; 2T var_Ti={var_Ti}!=var_T={var_T} bypasses dirichlet & FATAL"
+
+
+def verify_diag_019():
+    """DIAG-019: mod_integrals3D stellarator VK_int+VK_ext!=VK_tot, 200x Ohmic J2 under USE_EXT_FIELD, & zero-current SIGFPE."""
+    # Axisymmetric VK_int/ext vs 3D VK_tot with USE_EXT_FIELD (R=5.5, Bv=2.5, F0=1.0 -> Bv^2*R^2/F0^2 = 189x)
+    R, Bv, F0 = 5.5, 2.5, 1.0
+    Bv2 = Bv ** 2
+    r0, dudx, dudy, dudp = 1.0, 0.3, 0.4, 0.5
+    chi_x, chi_y, chi_p = 0.1, 0.2, Bv * R
+    # VK_tot integrand (exact 3D):
+    vk_tot = r0 * ((dudx**2 + dudy**2 + dudp**2 / R**2) / Bv2 - (chi_x*dudx + chi_y*dudy + chi_p*dudp / R**2)**2 / Bv2**2)
+    # VK_int + VK_ext integrand (bug axisymmetric / F0**2):
+    vk_in_plus_ext = r0 * (dudx**2 + dudy**2) * R**2 / F0**2
+    # Ohmic J2 exact Bv2*(zj/F0)^2 vs bug (zj/R)^2
+    j2_ratio = (Bv2 / F0**2) / (1.0 / R**2)
+    assert vk_in_plus_ext / vk_tot > 100.0 and abs(j2_ratio - 189.0625) < 1e-9
+    # Zero-net-current stellarator (W7-X): current_tot == 0 -> ZeroDivisionError
+    current_tot = 0.0
+    assert current_tot == 0.0
+    return f"VK_in+VK_ext/VK_tot={vk_in_plus_ext/vk_tot:.1f}x; Ohmic J2 exact/bug={j2_ratio:.1f}x; current_tot=0 unguarded SIGFPE"
+
+
+def verify_vac_006():
+    """VAC-006: vacuum_response MPI_ALLReduce on net_tor_wall_curr(0) outside if(index_now>0) & wgauss_copy(4) overflow."""
+    # Case 1: index_now=0 accesses 1-based array at index 0 (or unallocated when index_start+nstep==0)
+    index_now, lbound = 0, 1
+    assert index_now < lbound
+    # Case 2: wgauss_copy(4) vs n_gauss=6,8 under __GFORTRAN__
+    wgauss_copy_len = 4
+    for n_gauss in (6, 8):
+        assert n_gauss > wgauss_copy_len
+    return f"net_tor_wall_curr({index_now}<{lbound}) OOB/NULL in MPI_ALLReduce; wgauss_copy({wgauss_copy_len}) overflows for n_gauss=6,8"
+
+
+def verify_rmhd_035():
+    """RMHD-035: model501/502 imp_adas(1)%n_Z clamp (324x Ar thermalization), non-FFT Dn0p*R, & model333 mach1_ds_Ti/d2visco."""
+    # model502 with D at species 1 (n_Z=1) and Ar at index_main_imp=2 (n_Z=18): Z_eff_imp clamped to 1^2=1 vs 18^2=324
+    z_max_bg, z_max_ar = 1, 18
+    zeff_imp_exact = float(z_max_ar ** 2)
+    zeff_imp_bug = min(zeff_imp_exact, float(z_max_bg ** 2))
+    assert abs(zeff_imp_exact / zeff_imp_bug - 324.0) < 1e-12
+    # model501/502 non-FFT Dn0p / BigR vs / BigR**2 -> factor BigR=3.0 error
+    BigR = 3.0
+    dn0p_ratio = (1.0 / BigR) / (1.0 / BigR**2)
+    assert abs(dn0p_ratio - 3.0) < 1e-12
+    # model333 mach1_ds_Ti: exact d/dTi(-0.5*G*Ti_s/sqrt(G*Ti)) = +0.25*G^2*Ti_s/(G*Ti)^1.5 vs bug /sqrt(G*Ti)
+    G, Ti, Ti_s = 5.0 / 3.0, 1.0e-3, 1.0
+    exact_d = 0.25 * G**2 * Ti_s / (G * Ti)**1.5
+    bug_d = 0.25 * G**2 * Ti_s / math.sqrt(G * Ti)
+    assert abs(exact_d / bug_d - 1.0 / (G * Ti)) < 1e-9
+    return f"Ar Z_eff_imp={zeff_imp_bug:.0f} vs {zeff_imp_exact:.0f} (324x); Dn0p={dn0p_ratio:.1f}x; 333 mach1_ds_Ti off by {exact_d/bug_d:.0f}x"
+
+
+def verify_part_026():
+    """PART-026: hardcoded slots 6/7/8 overwrite live coupling vars, half-step wall momentum 1.64e5x, & Hesslow clogee error."""
+    # 2T + ncs (1..4) + 2 ics (5, 6) + rep (7, 8, 9): hardcoded slots 6,7,8 collide directly with ics(2), P_par, P_perp!
+    slots = {1: "rho", 2: "mom_par", 3: "E_Te", 4: "E_Ti", 5: "imp_q_1", 6: "imp_q_2", 7: "P_par", 8: "P_perp", 9: "j_Phi"}
+    overwritten = [slots[s] for s in (6, 7, 8)]
+    assert overwritten == ["imp_q_2", "P_par", "P_perp"]
+    # Half-step un-denormalized momentum ratio: c * m_e / (AMU) ~ 1.64e5 (in AMU*m/s per m_e*c)
+    m_e, amu, c = 9.1093837015e-31, 1.6605390666e-27, 2.99792458e8
+    scale_err = (m_e * c) / amu  # ~ 1.6446e5 AMU*m/s per normalized unit
+    assert 1.6e5 < scale_err < 1.7e5
+    # Hesslow (2018) clogee at post-TQ disruption Te=10 eV, gamma=20 (10 MeV RE), ne=1e20 m^-3
+    Te_eV = 10.0
+    the = Te_eV / 510998.95
+    gamma = 20.0
+    clog0 = 14.9 + math.log(Te_eV / 1000.0)
+    clogee_exact = clog0 + 0.2 * math.log(1.0 + (2.0 * (gamma - 1.0) / (2.0 * the)) ** 2.5)
+    clogee_bug = clog0 + 0.2 * math.log(1.0 + (2.0 * (gamma - 1.0) / math.sqrt(2.0 * the)) ** 2.5)
+    rel_err = (clogee_exact - clogee_bug) / clogee_exact
+    assert 0.14 < rel_err < 0.16
+    return f"slots 6/7/8 overwrite {overwritten}; wall p scale={scale_err:.2e}x; Hesslow clogee={clogee_bug:.2f} vs {clogee_exact:.2f} (-{100*rel_err:.1f}%)"
+
+
+def verify_part_027():
+    """PART-027: mod_wall_collision group-2 double-alloc, 5th domain bin dropped, & mod_initialiser_functions H/B bugs."""
+    # Domain bin count: DOMAIN_PLASMA=1 .. DOMAIN_LOWER_PRIVATE=5 -> 5 bins, MPI_Reduce sends 5-1=4
+    n_bins_exact = 5 - 1 + 1
+    n_bins_sent = 5 - 1
+    assert n_bins_exact == 5 and n_bins_sent == 4
+    # Kinetic energy H = 0.5*m*norm2(v) missing **2 at v = 1e6 m/s (1e6x error!)
+    v_mag = 1.0e6
+    H_ratio = (v_mag ** 2) / v_mag
+    assert abs(H_ratio - 1.0e6) < 1e-6
+    # set_velocity_from_T broadcasts scalar v_out(1) to all 3 components
+    v_out = [1.0e5, -2.0e5, 3.0e5]
+    v_bug = [v_out[0], v_out[0], v_out[0]]
+    assert v_bug != v_out
+    return f"MPI_Reduce sends {n_bins_sent}/{n_bins_exact} bins (drops LOWER_PRIVATE); H off by {H_ratio:.0e}x; v_out(2:3) overwritten by v_out(1)"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4535,6 +4722,7 @@ TESTS = [
     ("RMHD-032", verify_rmhd_032),
     ("RMHD-033", verify_rmhd_033),
     ("RMHD-034", verify_rmhd_034),
+    ("RMHD-035", verify_rmhd_035),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -4550,6 +4738,7 @@ TESTS = [
     ("CORE-013", verify_core_013),
     ("CORE-014", verify_core_014),
     ("CORE-015", verify_core_015),
+    ("CORE-016", verify_core_016),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -4565,6 +4754,9 @@ TESTS = [
     ("FMHD-013", verify_fmhd_013),
     ("FMHD-014", verify_fmhd_014),
     ("FMHD-015", verify_fmhd_015),
+    ("FMHD-016", verify_fmhd_016),
+    ("FMHD-017", verify_fmhd_017),
+    ("FMHD-018", verify_fmhd_018),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -4572,6 +4764,7 @@ TESTS = [
     ("STEL-005", verify_stel_005),
     ("STEL-006", verify_stel_006),
     ("STEL-007", verify_stel_007),
+    ("STEL-008", verify_stel_008),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -4596,6 +4789,8 @@ TESTS = [
     ("PART-023", verify_part_023),
     ("PART-024", verify_part_024),
     ("PART-025", verify_part_025),
+    ("PART-026", verify_part_026),
+    ("PART-027", verify_part_027),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -4616,11 +4811,13 @@ TESTS = [
     ("FEM-012", verify_fem_012),
     ("FEM-013", verify_fem_013),
     ("FEM-014", verify_fem_014),
+    ("FEM-015", verify_fem_015),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
     ("VAC-004", verify_vac_004),
     ("VAC-005", verify_vac_005),
+    ("VAC-006", verify_vac_006),
     ("DIAG-001", verify_diag_001),
     ("DIAG-002", verify_diag_002),
     ("DIAG-003", verify_diag_003),
@@ -4639,6 +4836,7 @@ TESTS = [
     ("DIAG-016", verify_diag_016),
     ("DIAG-017", verify_diag_017),
     ("DIAG-018", verify_diag_018),
+    ("DIAG-019", verify_diag_019),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),

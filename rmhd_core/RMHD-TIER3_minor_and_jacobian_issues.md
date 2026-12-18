@@ -28,6 +28,7 @@ This document tracks all verified **Low (T4)** (minor, edge-case, diagnostic-onl
 ## 2. Unsupported `with_rho = .false.` Configuration Across `model600`
 - **Location:** [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L232-L235), [L343](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L343), [L419-L430](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L419-L430) (and similarly in `mod_elt_matrix_fft.f90:L1654, L2736+`).
 - **Note:** `with_rho` defaults to `.true.`; `with_rho = .false.` (`var_rho = 0`) is unsupported across all of `model600`, not only in the open-boundary file. Guarding or explicitly aborting on `.not. with_rho` is recommended.
+- **Live `DEBUG=1` + MUMPS Crash:** Running `jorek_model600` (`with_rho = .false., bc_natural_open = .true.`) immediately aborts with: `At line 232 of file models/model600/mod_boundary_matrix_open.f90: Fortran runtime error: Index '0' of dimension 2 of array 'eq_g' below lower bound of 1`.
 
 ---
 

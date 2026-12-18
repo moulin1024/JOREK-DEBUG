@@ -3,7 +3,7 @@
   "jorek_upstream_repo": "iterorganization/JOREK",
   "jorek_branch": "develop",
   "baseline_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-  "baseline_date": "2026-12-17",
+  "baseline_date": "2026-12-18",
   "core_watch_files": [
     "models/model600/mod_elt_matrix_fft.f90",
     "models/model600/mod_boundary_matrix_open.f90",
@@ -128,7 +128,17 @@
     "models/model750/initial_conditions.f90",
     "models/model183/mod_boundary_conditions.f90",
     "diagnostics/mod_integrals3D.f90",
-    "tools/mod_edge_elements.f90"
+    "tools/mod_edge_elements.f90",
+    "models/model712/initial_conditions.f90",
+    "models/model750/initialise_parameters.f90",
+    "grids/grid_utils/create_new_node.f90",
+    "models/model501/mod_elt_matrix.f90",
+    "models/model502/mod_elt_matrix.f90",
+    "particles/mod_wall_collision.f90",
+    "particles/diagnostics/mod_uncoupled_projection.f90",
+    "particles/pushers/mod_gc_relativistic.f90",
+    "particles/pushers/mod_kinetic_relativistic.f90",
+    "particles/pushers/mod_ccoll_relativistic.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -437,6 +447,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-035": {
+      "doc": "rmhd_core/RMHD-035_model501_502_imp1_clamp_dn0p_metric_and_model333_mach1_d2visco.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -581,6 +600,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "CORE-016": {
+      "doc": "core_physics/CORE-016_bootstrap_mutates_global_grid_dims_and_divzero.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "FMHD-001": {
       "doc": "full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md",
       "status": "open",
@@ -716,6 +744,33 @@
       "pr": null,
       "fix_sha": null
     },
+    "FMHD-016": {
+      "doc": "full_mhd/FMHD-016_fullmhd_uninit_fprof_eq_q_crash_rhon_wipe_and_norder5_psieq.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-017": {
+      "doc": "full_mhd/FMHD-017_model750_uninit_phi_sc_sigill_and_vms_elm_corruptions.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-018": {
+      "doc": "full_mhd/FMHD-018_model750_712_jacobians_neo_bootstrap_and_namelist_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "STEL-001": {
       "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
       "status": "open",
@@ -772,6 +827,15 @@
     },
     "STEL-007": {
       "doc": "stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-008": {
+      "doc": "stellarator/STEL-008_mod_chi_uninit_axis_nan_and_model183_2t_bc_bypass.md",
       "status": "open",
       "severity": "critical",
       "tier": 0,
@@ -1005,6 +1069,24 @@
       "pr": null,
       "fix_sha": null
     },
+    "PART-026": {
+      "doc": "particles_and_rng/PART-026_coupled_slot_overwrite_rel_pusher_uninit_bcast_oob_and_clogee.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-027": {
+      "doc": "particles_and_rng/PART-027_wall_collision_double_alloc_octree_ub_diag_bin_and_initialiser_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -1185,6 +1267,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "FEM-015": {
+      "doc": "fem_vacuum_and_diagnostics/FEM-015_xpoint_grid_unchecked_k_cross_zero_oob_crash.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
       "status": "open",
@@ -1227,6 +1318,15 @@
       "status": "open",
       "severity": "severe",
       "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "VAC-006": {
+      "doc": "fem_vacuum_and_diagnostics/VAC-006_vacuum_response_net_tor_wall_curr_oob_and_wgauss_stack_overflow.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1393,6 +1493,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-019": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-019_integrals3d_stellarator_energy_ohmic_zero_current_sigfpe_and_omp_race.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",
@@ -1414,8 +1523,8 @@
     "SOLV-003": {
       "doc": "solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
