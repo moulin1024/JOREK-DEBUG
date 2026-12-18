@@ -9,7 +9,7 @@
 | **Affected File(s)** | [models/mod_semianalytical.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_semianalytical.f90#L796-L809); [models/model183/mod_equations.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_equations.f90#L209-L227) |
 | **Affected Models** | `model183` (every simulation with `with_vpar = .true.` or `INCLUDE_ADDITIONAL_TERMS`) |
 | **Trigger Conditions** | Unconditional in `model183` whenever `with_vpar = .true.` (active in 4 of 6 W7-A `model183` regtests: `w7a_interchange_vpar_183`, `w7a_interchange_2T_vpar_183`, `w7a_sbc_dirichletT_183`, `w7a_sbc_localT_dT_183`; no W7-X regtests exist in-tree) |
-| **Git Provenance** | [`bdded7fe41`](https://github.com/iterorganization/JOREK/commit/bdded7fe41b19cff09cdbfbb8392e8c20c6ea62c) (2020-01-28) |
+| **Git Provenance** | Generator: [`bdded7fe41`](https://github.com/iterorganization/JOREK/commit/bdded7fe41b19cff09cdbfbb8392e8c20c6ea62c) (2020-01-28, `gencode` appends `addcode` without parentheses). Effect on `model183`: the `with_vpar` parallel momentum equation was introduced in [`d547ff0fa`](https://github.com/iterorganization/JOREK/commit/d547ff0fa7b95d8823e2823af12e8049b993a268) (2023-10-06), and its $\frac{1}{2}\rho\nabla(u_\parallel^2)$ term has never carried $B^2$ in the generated code: `vpar0*vpar0` from [`ae036507e`](https://github.com/iterorganization/JOREK/commit/ae036507eb89062e2a9c07d563acf4352f5328b2)/[`b5dc5c5ca`](https://github.com/iterorganization/JOREK/commit/b5dc5c5caed8d98b6b9ec1c67f15778d1fb8e47a) (2023-10-08/17), then `vpar0*vpar0*(1.0 + Bv2*inprod(Psi0,Psi0))` from [`36bc5aeef`](https://github.com/iterorganization/JOREK/commit/36bc5aeef398f7340e8a15fab7e5aa6d2d634eef) (2024-01-24). The same-day correction [`5bfc229a4`](https://github.com/iterorganization/JOREK/commit/5bfc229a467ff3c1dde26972afbba83de31bb085) (2024-01-24) to `vpar0*vpar0*(Bv2*(1.0 + inprod(Psi0,Psi0)))` is turned back into the previous expression by this generator bug, so it changed only the Jacobian (`vpar2_vpar` gained the `+1`), which is why it had to update the `w7a_interchange_vpar_183` reference *(corrected 2026-12-18; previously given as `bdded7fe41` only)*. |
 
 ---
 
@@ -65,7 +65,7 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_stel_001`).
 
 ## 4. Impact Analysis
 
-- Affects **100% of JOREK3D `model183` stellarator simulations** with parallel flows (`with_vpar = .true.`, including W7-A and W7-X nonlinear interchange/ballooning/SOL studies since 2020).
+- Affects **100% of JOREK3D `model183` stellarator simulations** with parallel flows (`with_vpar = .true.`, including W7-A and W7-X nonlinear interchange/ballooning/SOL studies since the `with_vpar` equation was introduced in October 2023; `model183` had no parallel-velocity equation before `d547ff0fa`).
 
 ---
 
