@@ -2,10 +2,11 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
-## [0.24.1] - 2026-12-18 — `RMHD-001` Provenance & Historical-Window Correction
+## [0.24.1] - 2026-12-18 — `RMHD-001` Provenance & `RMHD-001`/`RMHD-002` Impact-Window Corrections
 
 - **`RMHD-001` regression commit corrected (`rmhd_core/RMHD-001_*.md`, `README.md`, `reports/publication_impact_report.md`):** the `* r0_corr` factor added by `4966f0253` (2021-04-16) was lost at merge `9cb93e063` (2021-05-17) on the `IMAS-3610-with_TeTi-switch-600` branch and reached `develop` between 2021-07-23 and 2021-07-30. Merge `e749632028` (2022-02-09), previously blamed, did not introduce it: both of its parents already lacked the factor.
 - **Historical window moved from February 2022 to late July 2021.** No publication tier changes: no paper had been excluded from `RMHD-001` on the basis of the old date, and *Hu 2022 NF* (already Tier A) now falls inside the window.
+- **`RMHD-002` impact window corrected (`rmhd_core/RMHD-002_*.md`, `reports/publication_impact_report.md`):** the `model600` `var_vpar` double count has been on `develop` since 2021-11-19 (`03ecaed18`, conservative momentum form over the 2021 neutral terms), not only since 2025; only the `var_u` part dates from 2025-05-21 (`375d56768`). Affected studies are now broken down by model, `tauIC` mode and period, and the `model500` recombination term is dated to 2015-03-18 (`08043628c`) instead of `2020–2021`. Publication tiers were not re-evaluated.
 
 ## [0.24.0] - 2026-12-18 — Deep Audit Round 17: Extended `T0`–`T2` Full-Repository Completion Sweep & Live Binary/LAPACK/FFTW3 Reproductions (+3 Pure-Silent `T0` + 6 `T1` + 13 `T2`; `206` Total)
 
