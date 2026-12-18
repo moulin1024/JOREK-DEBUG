@@ -18,6 +18,9 @@ All notable additions, mathematical verification updates, and bug-status transit
 - **Updated Priority Distribution (`184` Total Records):**
   - `27 T0 Critical` (`14.7%` — 100% pure-silent corruption) · `77 T1 Severe` (`41.8%`) · `54 T2 High` (`29.3%`) · `20 T3 Medium` (`10.9%`) · `6 T4 Low` (`3.3%`).
 - **Verification & Portal:** Extended `verification/verify_all_derivations.py` to **182/182** passing proofs, registered 15 additional watch files in `jorek_baseline.json`, and rebuilt the static portal with all **184** bug records.
+- **Publication Sensitivity Assessment Synced to `v0.23.0` (`reports/publication_impact_report.md`):**
+  - Re-evaluated all **122** cataloged `2020–2026` works (`107` core 4-journal + `15` expanded §6 other-journal/preprint/thesis works = `113` full-text reviewed) against all **8 newly added Round-16 (`v0.23.0`) records**: **0 new tier promotions** (all 4-journal tier totals remain unchanged at `27 Tier A [29.7%]`, `37 Tier B [40.7%]`, `27 Tier C [29.7%]`, `16 Tier D`, `A+B = 70.3%`).
+  - Added **3 direct cross-references on existing Tier-A1 studies**: `PART-028` Bugs 1–2 on *Y.C. Liang et al. (2026 PoP)*, `PART-028` Bug 2 (verified on published branch `7df6ad3de`) on *S.Q. Korving et al. (2023 PoP)* & *Korving (2024 PhD Thesis, Ch. 3.8.2–3.8.3)*, and conditional `STEL-010` Bug 3 (`231d11331`, `2025-03-19`) on *R. Ramasamy et al. (2025 JPP)* Fig. 8(d–f) & App. B; documented explicit zero-hit exclusions for `FMHD-019`, `FMHD-020`, `PART-029`, `PART-030`, `SOLV-014`, `STEL-009`, and `STEL-010` Bugs 1–2.
 
 ## [0.22.0] - 2026-12-18 — Priority Rubric Recalibration: Fail-Loud ("Noisy") Failures Excluded From `T0` (`20` Pure-Silent `T0 Critical`, `76` `T1 Severe`)
 
