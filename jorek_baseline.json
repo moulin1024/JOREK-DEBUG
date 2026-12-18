@@ -668,8 +668,8 @@
     "CORE-018": {
       "doc": "core_physics/CORE-018_freeboundary_restart_num_profiles_skip_fb_fact_and_2t_ti1_te1.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
