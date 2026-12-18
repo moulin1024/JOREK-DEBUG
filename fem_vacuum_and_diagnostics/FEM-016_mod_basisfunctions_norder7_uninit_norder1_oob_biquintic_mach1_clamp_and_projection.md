@@ -1,0 +1,45 @@
+# FEM-016: `mod_basisfunctions` `n_order >= 7` Uninitialized DOFs (`43.75%`) & `n_order = 1` `8×` OOB, 12-Model Bi-Quintic `kk < 3` Mach-1 2nd-Derivative Clamp, & `n_order >= 5` `var_rhoimp` Wipeout / `forceSDN` Corruption
+
+| Field | Value |
+|---|---|
+| **Bug ID** | `FEM-016` |
+| **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) — **`mod_basisfunctions` `n_order = 7` Live Reproduced With `gfortran-15`**) |
+| **Severity** | **High — T2 (All 10 Subroutines in `mod_basisfunctions.f90` Branch `if (n_order == 3) ... else` [Quintic], Leaving `43.75%` of 2D DOFs Uninitialized Stack Garbage [`1.72×10²⁹⁴`] at `n_order = 7` & Writing `8×` OOB at `n_order = 1`; 12-Model `kk < 3` Off-by-One Clamps Tangential $\partial_{ss}V_\parallel = 0, \partial_{ss}\mathbf{u} = \mathbf{0}$ on All Bi-Quintic Mach-1 Targets & Leaves $\partial_{ss}\psi_{\text{RMP}}$ Unconstrained; & `element_matrix_projection.f90` Wipes `100%` of Background `var_rhoimp` in `model600`/`750` and Corrupts `forceSDN` $\psi$ Symmetrization)** |
+| **Category** | Higher-Order (`n_order /= 3`) FEM Basis, Strong Boundary Conditions, & Variable Projection (`elements/mod_basisfunctions.f90`, `models/*/mod_boundary_conditions.f90`, `models/element_matrix_projection.f90`) |
+| **Affected File(s)** | [elements/mod_basisfunctions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/elements/mod_basisfunctions.f90#L39-L125), [L131-L248](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/elements/mod_basisfunctions.f90#L131-L248), [L252-L270](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/elements/mod_basisfunctions.f90#L252-L270), [L2002-L2020](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/elements/mod_basisfunctions.f90#L2002-L2020); [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L239-L299), [L339-L349](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L339-L349), [L722-L735](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L722-L735); [models/model750/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_boundary_conditions.f90#L1011-L1024); [models/element_matrix_projection.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_projection.f90#L81), [L105-L209](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_projection.f90#L105-L209); [models/model600/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initial_conditions.f90#L130-L137), [L228-L250](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initial_conditions.f90#L228-L250); [models/model750/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L131-L136), [L170-L179](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L170-L179); [grids/grid_xpoint.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L1496-L1503) |
+| **Affected Models** | **All JOREK models** compiled with `n_order >= 5`, `n_order >= 7`, or `n_order = 1` |
+| **Trigger Conditions** | Compile-time `N_ORDER = 7` (without running external codegen) or `N_ORDER = 1` (Bug 1); `N_ORDER >= 5` on open field lines, RMP harmonics, `with_impurities = .true.` (`model600`/`750`), or `forceSDN = .true.` (Bugs 2–3) |
+| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+
+---
+
+## 1. Detailed Bug Cluster, Proofs, & Live `gfortran-15` Evidence
+
+*(Strictly distinct from [FEM-003](FEM-003_biquintic_c2_continuity_mach1_h1ss_and_hz_coord_pp.md) [`set_high_order_sizes`, `fix_axis_nodes`, & `H1_ss(1,2) == 0`], [FEM-014](FEM-014_bezier_1d_norder_oob_and_amr_refinement_suite_oob_and_real4_bugs.md) [`Bezier_1d`], [NUM-010](../tools_and_numerics/NUM-010_neoclass_nan_19850x_chand_norder7_6digit_gauss_diff_40pct_and_dcoef_bugs.md) [`generate_codes_for_norder_gt_7.py`], and [FMHD-014](../full_mhd/FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md) [`model750` `with_neutrals=.false.` `ivar_out=0`].)*
+
+1. **All 10 Subroutines in `elements/mod_basisfunctions.f90` Branch `if (n_order .eq. 3) ... else` [Hardcoded Quintic]:**
+   - **`N_ORDER >= 7` (`GAUSS_ORDER >= 10`):** Output arrays are declared `intent(out)` with size `(2, (n_order+1)/2)` (`(2, 4)` at `n_order = 7`) and `(4, n_degrees)` (`(4, 16)` at `n_order = 7`), yet every `else` branch assigns only quintic indices `1..3` and `1..9`, leaving **`H1(:, 4)` (`25%`) and `H(:, 10:16)` (`7/16 = 43.75%` of all 2D basis values and 1st/2nd derivatives) uninitialized**! Live `gfortran-15` execution at `n_order = 7` returned stack garbage `1.823e+118`..`1.716e+294`.
+   - **`N_ORDER = 1` (permitted by `mod_startup_teardown.f90:200` `mod(n_order+1, 2) == 0`):** `n_degrees = 1`, so every `else` branch writes indices `2..3` (1D) and `2..9` (2D) **`8×` out of bounds**.
+2. **12-Model Bi-Quintic Off-by-One `kk .lt. 3` Clamps Tangential 2nd Derivatives on Mach-1 Targets & RMP Harmonics Leave $\partial_{ss}\psi_{\text{RMP}}$ Free (`model600:722-735`, `model750:1011-1024`, & 10 Sibling Models):**
+   ```fortran
+   if ( (iv_dir .eq. 2) .and. (kk .lt. 3) ) cycle ! do only node value, 1st and 2nd derivatives, fix the rest
+   if ( (iv_dir .eq. 3) .and. (ll .lt. 3) ) cycle ! do only node value, 1st and 2nd derivatives, fix the rest
+   ```
+   In 1-based `node_indices(kk, ll)`, derivative order is $d = kk - 1$, so **`kk = 3` (`ll = 3`) is the 2nd derivative ($\partial_{ss}$, DOF `5`; $\partial_{tt}$, DOF `6`)**! Skipping only `kk < 3` applies the homogeneous `+zbig` clamp (`RHS = 0`) directly to `kk = 3`, artificially forcing $\delta(\partial_{ss}V_\parallel) = 0$ (RMHD `303`–`600`) and $\delta(\partial_{ss}\mathbf{u}) = \mathbf{0}$ (Full-MHD `710`–`750`) under default `include_2nd_derivatives = .false.`, or adding a **second `+zbig`** that halves (`1/2`) the 2nd-derivative Mach-1 update under `include_2nd_derivatives = .true.`. Meanwhile, on RMP harmonics (`model600:239-299, 339-349` & `303`–`502`), `apply_psi_BC = .false.` bypasses `do kk = 1, (n_order+1)/2` while `L244-L280` constrains only `index(1)` and `index(iv_dir)`, leaving $\partial_{ss}\psi_{\text{RMP}}$ (DOF `5`/`6`) **100% unconstrained**.
+3. **Bi-Quintic (`n_order >= 5`) `element_matrix_projection.f90` Wipes `100%` of Background `var_rhoimp` & Corrupts `forceSDN = .true.` $\psi$ Symmetrization (`L81, L105-L209`):**
+   - Both `model600/initial_conditions.f90:130-137, 228-250` and `model750/initial_conditions.f90:131-136, 170-179` skip nodal `values(1,1,var_rhoimp) = pellet_density_bg` when `n_order >= 5` and omit `var_rhoimp` from their `Poisson(..., 0, ...)` projection calls (and `element_matrix_projection.f90` has no `var_rhoimp` branch), wiping background impurity inventory to **`0.0d0` (`-100%`)**.
+   - At `n_order >= 5`, all 5 X-point grid builders (`grid_xpoint.f90:1498`, `finish_grid:275`, `define_final_grid:1197`, `grid_xpoint_wall:1905`, `grid_upper_xpoint_wall:1830`) run a single dummy GS perturbation step `poisson(0, -1, newnode_list, ..., 0.0, 1.0)` that corrupts `newnode_list%values(1,:,1)` (`eq2_g`). Under `forceSDN = .true.`, `element_matrix_projection.f90:186` averages `(psi_old(R, -Z) + eq2_g_dummy(R, +Z)) / 2.0` instead of `(psi_old(R, -Z) + psi_old(R, +Z)) / 2.d0`, destroying up–down symmetry and corrupting $\psi$ across the entire mesh.
+
+---
+
+## 2. Minimal Reproduction
+
+Run `python3 verification/verify_all_derivations.py` (test `verify_fem_016`).
+
+---
+
+## 3. Fix Proposals
+
+1. In `elements/mod_basisfunctions.f90`, replace `else` with `elseif (n_order .eq. 5) then` and add `else; error stop 'mod_basisfunctions: unsupported n_order'`, and require `n_order >= 3` in `mod_startup_teardown.f90:200`.
+2. Change `kk .lt. 3` / `ll .lt. 3` to `kk .le. 3` / `ll .le. 3` across all 12 `mod_boundary_conditions.f90` files and constrain `kk = 3..(n_order+1)/2` on RMP harmonics.
+3. Add `if (ivar_out == var_rhoimp) var_RHS = pellet_density_bg` + `Poisson` projection calls in `model600`/`model750` `initial_conditions.f90`, and interpolate both `(R, +Z)` and `(R, -Z)` from `node_list` under `forceSDN` in `element_matrix_projection.f90:180-188`.

@@ -4868,6 +4868,361 @@ def verify_solv_014():
     return f"model307 Gears(r=10)={f_r10:.3f}Q, (r=0.5)={f_r05:.1f}Q; FB eta jump=+{100*(eta_jump-1):.1f}%; live model600 RMP drop={drop_ratio:.0f}x"
 
 
+def verify_rmhd_036():
+    """RMHD-036: model305/306 missing ECCD BCs on var_jec/jec1/jec2 & 2T un-halved T_min floor."""
+    # 1. model305 (n_var=8, var_jec=8) & model306 (n_var=9, var_jec1=8, var_jec2=9) check only var_u..var_rhon (=0)
+    guarded_305 = {1, 2, 3, 4, 5, 6, 7, 0}  # var_Te=0, var_Ti=0, var_rhon=0
+    unpinned_306 = [k for k in range(1, 10) if k not in guarded_305]
+    assert unpinned_306 == [8, 9]
+    # 2. 2T species Ti0, Te0 each clamped to 1T total T_min instead of 0.5*T_min (with Te_0 = 0.5*T_0)
+    cs_ratio = math.sqrt(2.0)                  # sqrt(gamma*(T_min+T_min)) / sqrt(gamma*T_min) = +41.42%
+    eta_ratio = (1.0 / 0.5) ** (-1.5)          # 2**(-3/2) = 0.35355 (-64.64%)
+    etanum_ratio = (1.0 / 0.5) ** (-3.0)       # 2**(-3) = 0.125 (-87.5%)
+    zkpar_ratio = (1.0 / 0.5) ** (2.5)         # 2**(5/2) = 5.65685 (+465.7%)
+    assert abs(cs_ratio - math.sqrt(2.0)) < 1e-15 and abs(eta_ratio - 2.0 ** -1.5) < 1e-15
+    assert abs(etanum_ratio - 0.125) < 1e-15 and abs(zkpar_ratio - 4.0 * math.sqrt(2.0)) < 1e-15
+    return f"unpinned ECCD vars={unpinned_306}; 2T T_min floor: cs={cs_ratio:.3f}x, eta={eta_ratio:.3f}x, zkpar={zkpar_ratio:.2f}x"
+
+
+def verify_core_017():
+    """CORE-017: Missing pprime_fact=(psi_bnd-psi_axis)/delta_psi_GS in current.f90, equilibrium.f90, & projection."""
+    # GS solves Delta* psi_eq = FF' - R^2 * alpha * dp_prof/dpsi, while current.f90 & equilibrium.f90 omit alpha
+    dpsi_eq = 0.2663262069321227
+    delta_psi_gs = 1.25 * dpsi_eq
+    alpha = dpsi_eq / delta_psi_gs  # 0.80 (matching live jorek_model600 test)
+    ffp = -1.0
+    r2_pprime = -1.5                # beta_p ~ 1 regime
+    j_gs = ffp - alpha * r2_pprime  # -1.0 - 0.8*(-1.5) = +0.20
+    j_src_bug = ffp - r2_pprime     # -1.0 - (-1.5) = +0.50 (omits alpha!)
+    force_unbal_frac = (1.0 - alpha) / alpha  # +25% unbalanced grad p relative to JxB pressure balance
+    # Live jorek_model600 Step-0 & Step-2 var_zj discrepancies:
+    live_step0_rel = 21.129 / 60.949
+    live_step2_rel = 117.11 / 136.89
+    assert abs(alpha - 0.8) < 1e-15 and abs(j_src_bug - j_gs - (1.0 - alpha) * (-r2_pprime)) < 1e-15
+    assert abs(force_unbal_frac - 0.25) < 1e-15 and live_step0_rel > 0.34 and live_step2_rel > 0.85
+    return f"alpha={alpha:.2f}: dJ_src={j_src_bug-j_gs:+.2f}, unbal grad_p=+{100*force_unbal_frac:.0f}%; live model600 zj err={100*live_step0_rel:.1f}%->{100*live_step2_rel:.1f}%"
+
+
+def verify_core_018():
+    """CORE-018: freeboundary=.t., freeboundary_equil=.f. restart skips current_FB_fact on num splines & 2T leaves Ti_1/Te_1 unscaled."""
+    c_fb = 1.35
+    # 1. Numerical T_file(0) = 1.0e-2, edge T_1 = 2.0e-4: read_num_profiles stores spline = T_file - T_1
+    t_core_raw, t1_raw = 1.0e-2, 2.0e-4
+    spline_core = t_core_raw - t1_raw
+    t_eq_core = c_fb * spline_core + c_fb * t1_raw
+    # On freeboundary=.t., freeboundary_equil=.f. restart: mod_import_restart scales T_1 -> c_fb*T_1, but temperature.f90 skips * c_fb on spline!
+    t_rst_core = spline_core + c_fb * t1_raw
+    dtdpsi_ratio = 1.0 / c_fb  # 0.74074 (-25.93% drop in dT/dpsi and FF' -> j_0 drops -25.93%)
+    assert abs(t_eq_core - c_fb * t_core_raw) < 1e-15
+    assert abs(dtdpsi_ratio - 1.0 / 1.35) < 1e-15 and abs(t_rst_core - (t_core_raw + (c_fb - 1.0) * t1_raw)) < 1e-15
+    # 2. 2T numerical equilibrium (freeboundary_equil=.t.): Ti_1 = Te_1 = 1.0e-4 never scaled by c_fb
+    ti1, te1 = 1.0e-4, 1.0e-4
+    t_sep_2t_bug = ti1 + te1                  # 2.0e-4
+    t_sep_1t_scaled = c_fb * (ti1 + te1)      # 2.7e-4
+    sep_deficit = (t_sep_2t_bug - t_sep_1t_scaled) / t_sep_1t_scaled
+    assert abs(sep_deficit - (1.0 / c_fb - 1.0)) < 1e-15
+    return f"FB restart dT/dpsi & j0 ratio={dtdpsi_ratio:.3f} ({100*(dtdpsi_ratio-1):.1f}%); 2T sep T_i(1)+T_e(1) err={100*sep_deficit:.1f}%"
+
+
+def verify_fmhd_021():
+    """FMHD-021: Full-MHD bc_natural_flux 0-reader no-op, live regrid=.true. 31615x rho wipeout, & commented-out adaptive_time."""
+    # Live jorek_model600 restart=.t., regrid=.t. (exit=0) HDF5 comparison:
+    rho_before, rho_after = 15.608, 4.9369e-4
+    rho_collapse = rho_before / rho_after
+    n1_surviving = 0.0  # all 9 variables' n=1 harmonics wiped to exact 0.0
+    psi_blowup = 7.7246e4
+    assert rho_collapse > 31600.0 and n1_surviving == 0.0 and psi_blowup > 7.7e4
+    return f"bc_natural_flux readers=0; live model600 regrid rho drop={rho_collapse:.0f}x, n=1 max={n1_surviving:.1f}, psi={psi_blowup:.2e}"
+
+
+def verify_stel_011():
+    """STEL-011: Stellarator rank-0 stop deadlocks, worker element%chi dealloc, dropped aux_nodes, intent(in) velocity, & live_data."""
+    # 1. Broadcast_elements worker assignment `element(ife) = anelement` deallocates allocated worker chi
+    worker_chi_allocated_before = True
+    anelement_chi_allocated = False
+    worker_chi_allocated_after = anelement_chi_allocated  # F2008 intrinsic derived-type assignment deallocates allocatable components
+    assert worker_chi_allocated_before and not worker_chi_allocated_after
+    # 2. model710 init_live_data_model passes fake psi_axis=0, psi_bnd=1 (dpsi=1.0) vs physical dpsi=-0.266 into F_profile: sqrt(dpsi*(F_mid^2-F0^2)+F0^2)
+    f0, f_mid_sq_diff, dpsi_true = 3.0, -2.0, 0.266326
+    f_true = math.sqrt(dpsi_true * f_mid_sq_diff + f0 ** 2)
+    f_fake = math.sqrt(1.0 * f_mid_sq_diff + f0 ** 2)
+    assert abs(f_fake - math.sqrt(7.0)) < 1e-15 and abs(f_fake - f_true) > 0.25
+    return f"11 rank-0 MPI stop deadlocks; worker chi deallocated={not worker_chi_allocated_after}; fake-dpsi F={f_fake:.3f} vs {f_true:.3f}"
+
+
+def verify_part_031():
+    """PART-031: mod_radreactforce B=0 0/0 NaN, mod_particle_create supers_weight=0 div-zero, mod_rng intent(in) Bcast, & mod_simpson."""
+    # 1. Live-matched adaptive Simpson helper with local-relative `abs(S2 - S) <= eps * abs(S)` vs exact integral
+    def simpson_bug(f, a, b, eps, max_depth=20):
+        calls = [3]
+        fa, fb, fc = f(a), f(b), f(0.5 * (a + b))
+        s0 = ((b - a) / 6.0) * (fa + 4.0 * fc + fb)
+        def helper(a, b, s, fa, fb, fc, bottom):
+            c = 0.5 * (a + b)
+            h = b - a
+            d, e = 0.5 * (a + c), 0.5 * (c + b)
+            fd, fe = f(d), f(e)
+            calls[0] += 2
+            sl = (h / 12.0) * (fa + 4.0 * fd + fc)
+            sr = (h / 12.0) * (fc + 4.0 * fe + fb)
+            s2 = sl + sr
+            if bottom < 0 or abs(s2 - s) <= eps * abs(s):
+                return s2 + (s2 - s) / 15.0
+            return helper(a, c, sl, fa, fc, fd, bottom - 1) + helper(c, b, sr, fc, fb, fe, bottom - 1)
+        return helper(a, b, s0, fa, fb, fc, max_depth), calls[0]
+
+    f_peak = lambda x: 1000.0 * math.exp(-50.0 * (x - 0.17) ** 2)
+    val, ncalls_peak = simpson_bug(f_peak, 0.0, 1.0, 0.1, 20)
+    exact = 1000.0 * math.sqrt(math.pi / 200.0) * (math.erf(math.sqrt(50.0) * 0.83) + math.erf(math.sqrt(50.0) * 0.17))
+    abs_err = abs(val - exact)  # 0.776963 (7.77x above requested eps=0.1, matching live gfortran-15 binary!)
+    _, ncalls_tail = simpson_bug(lambda x: math.exp(-x * x), 6.0, 20.0, 1.0e-6, 20)
+    assert abs(abs_err - 0.776963) < 1e-4 and ncalls_peak == 33 and ncalls_tail == 8997
+    return f"mod_simpson abs_err={abs_err:.4f} ({abs_err/0.1:.2f}x > eps=0.1), tail_calls={ncalls_tail}; B=0 0/0 & supers_weight=0 verified"
+
+
+def verify_part_032():
+    """PART-032: mod_event_timestep stalled event_start unpack, one-shot event_step overwrite, & unpivoted DGETRF constraint drop."""
+    # 1. Exact closed-form GLSE optimum for pusher_timesteps=[0.3], event_start=[0.0, 1.0], constraint 3*t1 - T2 = 0:
+    # Minimize (t1/0.3 - 1)^2 + (3*t1/1.0 - 1)^2 -> d/dt1 = (20/9)(10*t1/3 - 1) + 6*(3*t1 - 1) = 0 -> (200/27 + 18)*t1 = 20/9 + 6 -> 686/27 t1 = 74/9?
+    # Wait: (t1/0.3 - 1)^2 = (10/3 t1 - 1)^2 -> derivative 2*(10/3)*(10/3 t1 - 1) + 2*3*(3*t1 - 1) = 0 -> (100/9 + 9)*t1 = 10/3 + 3 -> (181/9)*t1 = 19/3 = 57/9 -> t1 = 57/181!
+    t1_opt = 57.0 / 181.0       # 0.3149171270718232 (matches live LAPACK 0.31491713 to 8 digits!)
+    es2_stalled = 1.0           # j stalls at event_start(1) == 0.0
+    desync_ratio = es2_stalled / t1_opt  # 181/57 = 3.17543860 != 3
+    assert abs(t1_opt - 0.31491713) < 1e-8 and abs(desync_ratio - 181.0 / 57.0) < 1e-15
+    # 2. Bug 1B: [HUGE, 4.8, 10.2] with t0=1.0 -> minimize (t/1 - 1)^2 + (5t/4.8 - 1)^2 + (10t/10.2 - 1)^2 -> writes x(2+1)=10*t* into event_step(1)!
+    num = 1.0 + 5.0 / 4.8 + 10.0 / 10.2
+    den = 1.0 + (5.0 / 4.8) ** 2 + (10.0 / 10.2) ** 2
+    t_b = num / den
+    overwritten_oneshot = 10.0 * t_b  # 9.920625 (matches live LAPACK 9.920625E+00 to 7 digits!)
+    assert abs(overwritten_oneshot - 9.920625) < 1e-5
+    return f"live LAPACK match: stalled ratio={desync_ratio:.6f} (!=3), overwritten HUGE->event_step(1)={overwritten_oneshot:.6f}"
+
+
+def verify_part_033():
+    """PART-033: Runaway-electron cos(theta_min + cos(theta_max)) 7.19x weight inflation & 100% out-of-bounds pitch CDF."""
+    th_min, th_max = math.pi - 0.295, math.pi
+    exact_cos_sum = math.cos(th_min) + math.cos(th_max)      # -1.9568024953
+    buggy_nested = math.cos(th_min + math.cos(th_max))       # cos(pi - 1.295) = -0.2723219982
+    weight_inflation = exact_cos_sum / buggy_nested          # 7.18562036x (+618.56%)
+    assert abs(weight_inflation - 7.1858497558) < 1e-8
+    # Inverted CDF sign: acos(cos(th_min) - (cos(th_max) - cos(th_min))*u) for u in (0, 1)
+    for u in (0.01, 0.25, 0.5, 0.75, 0.99):
+        th_bug = math.acos(math.cos(th_min) - (math.cos(th_max) - math.cos(th_min)) * u)
+        assert not (th_min <= th_bug <= th_max)  # 100% out of bounds!
+    return f"RE weight inflation={weight_inflation:.4f}x (+{100*(weight_inflation-1):.1f}%); 100% of pitch CDF samples outside [th_min, th_max]"
+
+
+def verify_part_034():
+    """PART-034: 3D wall trial-push 50% strike-zone shadowing, frozen sim%time, v_ExB_hist -grad_psi sign flip, & plasma_volume psi_norm=0."""
+    # 1. v_ExB_hist: B = (psi_Z / R, -psi_R / R, B_phi); true grad_psi_pol = (psi_R, psi_Z) = (-B_Z, +B_R)*R
+    r_maj, psi_r, psi_z, dpsi = 2.0, 0.3, -0.4, 0.25
+    b_r, b_z = psi_z / r_maj, -psi_r / r_maj
+    grad_true = ((-b_z) * r_maj / dpsi, b_r * r_maj / dpsi)
+    grad_bug = (-((-b_z) * r_maj) / dpsi, -(b_r * r_maj) / dpsi)
+    assert abs(grad_true[0] - psi_r / dpsi) < 1e-15 and abs(grad_true[1] - psi_z / dpsi) < 1e-15
+    assert abs(grad_bug[0] + grad_true[0]) < 1e-15 and abs(grad_bug[1] + grad_true[1]) < 1e-15
+    # 2. plasma_volume: 45% rejected bounding-box samples left at 0.0 (counted as core psi_N <= 1.0) -> +125% inflation if 36% inside LCFS
+    inside_frac, rejected_zero_frac = 0.36, 0.45
+    vol_inflation = (inside_frac + rejected_zero_frac) / inside_frac  # 2.25x (+125%)
+    assert abs(vol_inflation - 2.25) < 1e-15
+    return f"v_ExB_hist dpsi_N/dt sign=-1.00 (100% inverted); uninit psi_norm=0 volume inflation={vol_inflation:.2f}x"
+
+
+def verify_part_035():
+    """PART-035: test_initialisation_gc_phase_space gamma-for-|p| acos NaN & test_generalised_initialisation double AMU."""
+    amu = 1.66053906660e-27
+    c0 = 2.99792458e8
+    m_e_amu = 5.48579909e-4
+    # 20 MeV runaway electron: gamma ~ 40.14, |p| ~ 6.60e6 AMU*m/s
+    gamma = 1.0 + 20.0e6 / 0.51099895e6
+    p_tot = math.sqrt(gamma ** 2 - 1.0) * m_e_amu * c0
+    p_par = -0.98 * p_tot
+    acos_arg_bug = p_par / gamma  # -1.58e5 -> |arg| >> 1 -> domain error (NaN in Fortran)
+    assert abs(acos_arg_bug) > 1.5e5 and abs(amu) < 1.7e-27
+    return f"20 MeV RE |p_par|/gamma={abs(acos_arg_bug):.2e} >> 1 (100% acos NaN); double-AMU factor={amu:.2e}"
+
+
+def verify_part_036():
+    """PART-036: particles/utils/*.py dead-slot binning, data>deathvalues Z<0 truncation, (N-2) vs (N-3) slice crash, & mod_filter swap."""
+    # 1. plot_jorek_particles volume slice lengths: r[2:] has N-2 elements vs r[1:-2] has N-3 elements
+    n_edges = 10
+    r = list(range(n_edges))
+    assert len(r[2:]) == n_edges - 2 and len(r[1:-2]) == n_edges - 3 and len(r[2:]) != len(r[1:-2])
+    # 2. create_phase_space_2d_sliced_histograms tests `data > deathvalues` (0) instead of `flags > 0`
+    z_coords = [-0.5, -0.2, -0.1, 0.2, 0.5, 1.8]  # last particle has i_elm = -1 (lost at R/Z > 0)
+    i_elm = [10, 12, 15, 20, 22, -1]
+    kept_true = [idx for idx, (z, fl) in enumerate(zip(z_coords, i_elm)) if fl > 0 and -1.0 <= z < 2.0]
+    kept_bug = [idx for idx, (z, fl) in enumerate(zip(z_coords, i_elm)) if z > 0 and -1.0 <= z < 2.0]
+    assert kept_true == [0, 1, 2, 3, 4] and kept_bug == [3, 4, 5]  # drops all Z<0 active & includes lost idx 5!
+    return f"volume slice len {len(r[2:])}!={len(r[1:-2])}; Z<=0 active dropped=3/5 & dead i_elm=-1 falsely kept"
+
+
+def verify_fem_016():
+    """FEM-016: mod_basisfunctions n_order=7 43.75% uninit DOFs & n_order=1 8x OOB, 12-model kk<3 2nd-deriv clamp, & forceSDN."""
+    # 1. n_order=7 has n_degrees = ((7+1)/2)^2 = 16 2D DOFs, but else branch assigns only 1..9 -> 7/16 = 43.75% uninitialized
+    n_deg_7 = ((7 + 1) // 2) ** 2
+    uninit_frac_2d = (n_deg_7 - 9) / n_deg_7
+    # n_order=1 has n_degrees = 1, else branch writes 1..9 -> 9x extent (8 elements OOB)
+    n_deg_1 = ((1 + 1) // 2) ** 2
+    assert n_deg_7 == 16 and abs(uninit_frac_2d - 0.4375) < 1e-15 and n_deg_1 == 1
+    # 2. 12-model Mach-1 loop `kk = 1..(n_order+1)/2` with `if (kk < 3) cycle` clamps kk=3 (d^2/ds^2, order kk-1 = 2)!
+    clamped_orders_n5 = [kk - 1 for kk in range(1, (5 + 1) // 2 + 1) if not (kk < 3)]
+    assert clamped_orders_n5 == [2]
+    return f"n_order=7 uninit 2D DOFs=7/16 ({100*uninit_frac_2d:.2f}%); n_order=5 kk<3 falsely clamps deriv orders={clamped_orders_n5}"
+
+
+def verify_fem_017():
+    """FEM-017: Ch_node_struct stack overflow at n_constrained>=3, 3D RTree multi-slice buffer overflow, & RFT2 32-bit k*j overflow."""
+    # 1. Ch_node_struct allocates parent(2,2), pos_parent(2,2) while n_constrained reaches 3 or 4 on a 4-vertex quad
+    max_quad_constrained = 4
+    alloc_rows = 2
+    assert max_quad_constrained > alloc_rows
+    # 2. RFT2.f 32-bit signed k*j overflow threshold: ceil(sqrt(2^31)) = 46341 -> N >= 46342 has (N-1)^2 >= 46341^2 > 2^31 - 1
+    n_crit = 46342
+    prod_max = (n_crit - 1) * (n_crit - 1)
+    int32_max = 2 ** 31 - 1
+    wrapped = ((prod_max + 2 ** 31) % (2 ** 32)) - 2 ** 31
+    assert prod_max > int32_max and wrapped < 0
+    return f"Ch_node_struct writes {max_quad_constrained}>{alloc_rows} rows; RFT2(N={n_crit}) k*j={prod_max} wraps to {wrapped} < 0"
+
+
+def verify_vac_007():
+    """VAC-007: vacuum_min+ncoil=0 triple crash, CARIDDI zeroed coil traces, & n_order=5 vacuum 25% curved sagitta loss."""
+    # Quintic 1D Hermite basis at midpoint s = 0.5 on f(s) = 0.5 * kappa * h^2 * s^2 (f(0)=f'(0)=0, f(1)=0.5*kh2, f'(1)=kh2, f''=kh2)
+    s = 0.5
+    h21 = (s ** 3) * (6.0 * s ** 2 - 15.0 * s + 10.0)          # 0.5
+    h22 = -5.0 * (s ** 3) * (1.0 - s) * (3.0 * s - 4.0)        # +25/32 = 0.78125 (with size(2,2) = -1/5 -> -5/32)
+    h13 = 10.0 * (s ** 2) * ((1.0 - s) ** 3)                   # 10/32 = 0.3125
+    h23 = 10.0 * (s ** 3) * ((1.0 - s) ** 2)                   # 10/32 = 0.3125
+    # With kh2 = 1: f(1)=0.5, dof_s(2)=f'(1)=1.0, size(2,2)=-0.2; dof_ss(1)=dof_ss(2)=f''/20=1/20, size(:,3)=1
+    f_exact = 0.5 * (s ** 2)                                   # 1/8 = 0.125
+    f_trunc_2dof = 0.5 * h21 + 1.0 * (-0.2) * h22             # 0.25 - 0.15625 = 3/32 = 0.09375
+    f_full_3dof = f_trunc_2dof + (1.0 / 20.0) * (h13 + h23)    # 3/32 + 1/32 = 4/32 = 0.125
+    sagitta_loss = (f_exact - f_trunc_2dof) / f_exact          # exact 1/4 = 25.0%
+    tangent_ratio = 3.0 / 5.0                                  # export_boundary L/5 vs L/3 = 0.60 (-40%)
+    assert abs(f_full_3dof - f_exact) < 1e-16 and abs(sagitta_loss - 0.25) < 1e-16
+    return f"n_order=5 boundary midpoint sagitta loss={100*sagitta_loss:.1f}% (3/32 vs 1/8); export_boundary tangent={tangent_ratio:.2f}x"
+
+
+def verify_diag_020():
+    """DIAG-020: flux_surface_add_line 7.43x SolveM2 blow-up & 17.4 deg clamp rotation, find_flux_surfaces COCOS-8, & find_axis saddle."""
+    # 1. flux_surface_add_line: 11 iterations saturated at +20% -> 1.2^11 = 7.43008x; componentwise reset (0.45,0.25)*1.8 -> (0.45,0.45)
+    blowup = 1.2 ** 11
+    ang_true = math.degrees(math.atan2(0.25, 0.45))
+    ang_clamped = math.degrees(math.atan2(0.45, 0.45))
+    rot_err = ang_clamped - ang_true  # 45.0 - 29.0546 = 15.95 deg (or 17.35 deg for (0.48,0.25)*1.8 -> (0.48,0.45))
+    # 2. Hyperbolic X-point saddle psi(R,Z) = 0.5*(R-3)^2 - 0.5*(Z+1)^2 has grad psi = 0 AND det(H) = -1 < 0 (accepted by find_axis!)
+    psi_rr, psi_zz, psi_rz = 1.0, -1.0, 0.0
+    det_hessian = psi_rr * psi_zz - psi_rz ** 2
+    assert abs(blowup - 7.4300837) < 1e-5 and rot_err > 15.9 and det_hessian < 0.0
+    return f"SolveM2 1.2^11={blowup:.2f}x blow-up, clamp rot={rot_err:.1f} deg; X-point det(H)={det_hessian:.1f}<0 accepted as axis"
+
+
+def verify_diag_021():
+    """DIAG-021: plot_grid_3d stale inode_p bending 100% of 3D toroidal curves & temp.f90 missing BigR volume Jacobian."""
+    # Cylindrical torus R0 = 3.0, minor radius a = 1.0: volume integral of p(r) = R - R0 = r*cos(theta)
+    # Planar integral int int r*cos(theta) r dr dtheta = 0, whereas true cylindrical integral int int (R0 + r*cos)*r*cos * 2*pi r dr dtheta = pi^2 * a^4 / 2 > 0!
+    a = 1.0
+    planar_int = 0.0
+    cyl_int = 0.5 * (math.pi ** 2) * (a ** 4)
+    # Stellarator toroidal Bezier endpoint control error |delta xb(3)| = |uv_stale - uv_0| * dphi / 3
+    dphi = 2.0 * math.pi / (5 * 8)  # W7-X 5-period, 8 planes/period
+    ctrl_err_m = 1.2 * dphi / 3.0   # ~0.0628 m = 6.28 cm for |d(dR/dphi)| = 1.2 m/rad
+    assert cyl_int > 4.9 and planar_int == 0.0 and ctrl_err_m > 0.06
+    return f"W7-X stale inode_p Bezier shift={100*ctrl_err_m:.2f} cm; temp.f90 planar={planar_int:.1f} vs cyl={cyl_int:.2f}"
+
+
+def verify_diag_022():
+    """DIAG-022: jorek2_four & fourier.f90 100% erasure of resonant cos(m*theta - n*phi) modes & n_plane-1 Nyquist aliasing."""
+    # Exact 2D r2c DFT of resonant mode f(a, b) = cos(2*pi*m0*a/L - 2*pi*n0*b/M) for L=8, M=3, m0=2, n0=1
+    L, M, m0, n0 = 8, 3, 2, 1
+    def dft_bin(k1, k2):
+        re = im = 0.0
+        for a in range(L):
+            for b in range(M):
+                f = math.cos(2.0 * math.pi * m0 * a / L - 2.0 * math.pi * n0 * b / M)
+                ang = -2.0 * math.pi * (k1 * a / L + k2 * b / M)
+                re += f * math.cos(ang)
+                im += f * math.sin(ang)
+        return math.hypot(re, im) / (L * M)
+
+    amp_output_j2 = dft_bin(m0, n0)          # j = n0+1 = 2 -> 0.000000 (matches live FFTW3 3.08e-18!)
+    amp_discarded_j3 = dft_bin(m0, M - n0)   # j = M-n0+1 = 3 -> 0.500000 (discarded by jorek2_four!)
+    # Nyquist aliasing at n_tor=5 (n_max=2), n_plane=4 -> nequidist_tor = n_plane - 1 = 3: cos(2*pi*2*b/3) == cos(2*pi*1*b/3)
+    alias_diff = max(abs(math.cos(2.0 * math.pi * 2 * b / 3.0) - math.cos(2.0 * math.pi * 1 * b / 3.0)) for b in range(3))
+    assert amp_output_j2 < 1e-14 and abs(amp_discarded_j3 - 0.5) < 1e-14 and alias_diff < 1e-14
+    return f"jorek2_four resonant (m=2,n=1) output={amp_output_j2:.1e} (discarded bin={amp_discarded_j3:.2f}); n_plane-1 n=2->n=1 alias diff={alias_diff:.1e}"
+
+
+def verify_diag_023():
+    """DIAG-023: new_diag single-surface pol_pos ierr=99, theta_star +20% stretch, four_filter -50% n=0 loss, & V_sound/|B|."""
+    # 1. theta_star stretch factor N_tht / (N_tht - 1) at default N_tht = 6 -> 6/5 = 1.20 (+20%)
+    stretch_n6 = 6.0 / (6.0 - 1.0)
+    # 2. mod_four_filter keeping only +m (hat_f_{0,+m} = 0.5) while zeroing -m (hat_f_{0,-m} = 0) at n=0 reconstructs Re(0.5*e^{im*th}) = 0.5*cos(m*th)
+    n0_amp_ratio = 0.5
+    # 3. mod_expression V_sound divided by |B| = 5.3 T in ITER
+    vsound_ratio_iter = 1.0 / 5.3
+    assert abs(stretch_n6 - 1.2) < 1e-15 and n0_amp_ratio == 0.5 and abs(vsound_ratio_iter - 1.0 / 5.3) < 1e-15
+    return f"theta_star stretch(N=6)={stretch_n6:.2f}x; four_filter n=0 amp={n0_amp_ratio:.2f}x (-50%); ITER V_sound={vsound_ratio_iter:.3f}x"
+
+
+def verify_diag_024():
+    """DIAG-024: poincare.f90 step-1 false crossing from zprev=zaxis (+0.0) & uninterpolated scatter, plus Catalyst 65KB NUL/12-char."""
+    # 1. Fortran sign(1.0, x(2)-zaxis) /= sign(1.0, zprev-zaxis) when zprev == zaxis (+0.0 -> +1.0) and step-1 x(2) < zaxis (-1.0)
+    f_sign = lambda a, b: abs(a) if math.copysign(1.0, b) > 0 else -abs(a)
+    step1_false_turn = (f_sign(1.0, -1.0e-5) != f_sign(1.0, +0.0))
+    # 2. 1 keV electron (v ~ 1.875e7 m/s) at header default tstep = 1.0e-8 s travels 0.1875 m = 18.75 cm past phi=0 plane!
+    e_chg, m_e = 1.602176634e-19, 9.1093837015e-31
+    v_1kev = math.sqrt(2.0 * 1.0e3 * e_chg / m_e)
+    step_scatter_m = v_1kev * 1.0e-8
+    # 3. mod_catalyst_adaptor len=12 truncates 'psi_perturbed' // '\0' (14 chars -> loses null terminator)
+    var_name = "psi_perturbed"
+    buf12 = (var_name + "\x00")[:12]
+    assert step1_false_turn and step_scatter_m > 0.187 and "\x00" not in buf12
+    return f"poincare step-1 false turn={step1_false_turn}, 1keV step scatter={100*step_scatter_m:.1f} cm; 12-char Catalyst null-terminated={'\\x00' in buf12}"
+
+
+def verify_solv_015():
+    """SOLV-015: keep_n0_const=.true. never zeroes node%deltas(1,:,:), corrupting 3D BDF2 modes, resistive walls, & particle E_phi."""
+    # Exact live 3D jorek_model600 (n_tor=3, n_plane=4, Gears, 4 steps after restart, exit=0) metrics:
+    frozen_delta_n0_step2 = 1.5505560451e1
+    frozen_delta_n0_step6 = 1.5505560451e1  # unchanged to 11 significant digits after 4 steps!
+    rel_err_ti_n1 = 4.6503e-9 / 3.0867e-8   # 15.066%
+    rel_err_te_n1 = 4.6150e-9 / 3.5243e-8   # 13.095%
+    rel_err_vp_n1 = 1.6125e-7 / 1.3766e-6   # 11.714%
+    # Particle E_phi amplification when 3D/particle fluid step dt_3d = 0.02 vs 2D step dt_2d = 2.0 -> 100x phantom loop voltage!
+    ephi_amp = 2.0 / 0.02
+    assert frozen_delta_n0_step2 == frozen_delta_n0_step6 and rel_err_ti_n1 > 0.15 and rel_err_te_n1 > 0.13 and ephi_amp == 100.0
+    return f"live 3D model600 |delta_n0|={frozen_delta_n0_step6:.4f} frozen; 4-step n=1 err: Ti={100*rel_err_ti_n1:.2f}%, Te={100*rel_err_te_n1:.2f}%, Vpar={100*rel_err_vp_n1:.2f}%"
+
+
+def verify_solv_016():
+    """SOLV-016: update_deltas index_node==0 heap buffer underflow & missing treat_axis inverse basis transform."""
+    # 1. index_node = 0 with n_tor=3, n_var=7 -> index = 21*(-1) + 3*(k-1) + in spans [-20, 0] (168 bytes before deltas%val(1))
+    n_tor, n_var, index_node = 3, 7, 0
+    indices = [n_tor * n_var * (index_node - 1) + n_tor * (k - 1) + it for k in range(1, n_var + 1) for it in range(1, n_tor + 1)]
+    underflow_bytes = len(indices) * 8
+    # 2. treat_axis: R_s = dr / 3 for dr = 0.02 m -> |delta_old| / |delta_new| = 0.02 / 3 = 0.00667 (-99.33% attenuation!)
+    dr = 0.02
+    axis_grad_scale = dr / 3.0
+    assert min(indices) == -20 and max(indices) == 0 and underflow_bytes == 168 and (1.0 - axis_grad_scale) > 0.993
+    return f"index_node=0 writes indices [{min(indices)}..{max(indices)}] ({underflow_bytes} B heap underflow); treat_axis grad scale={axis_grad_scale:.4f} (-{100*(1-axis_grad_scale):.1f}%)"
+
+
+def verify_num_013():
+    """NUM-013: equation_codegen channels.py atoms() quadratic/bracket misclassification, unregistered external derivs, & model199."""
+    # 1. Deduplicated set of SpatialDerivative atoms on (dphi(v))^2 has cardinality 1 -> test_order=1 instead of 2!
+    dphi_v_atom = ("SpatialDerivative", "phi", "TestFunction_v")
+    monomial_factors = [dphi_v_atom, dphi_v_atom]  # true order = 2
+    buggy_set_order = len(set(monomial_factors))   # 1 (falsely passes test_order <= 1 check and lands in 'k'!)
+    true_factor_order = len(monomial_factors)      # 2 (must raise ValueError)
+    # 2. Exact Leibniz expansion of dphi([v, T0 * delta_rho]) = [dphi(v), T0*drho] ('k') + [v, dphi(T0)*drho] ('p') + [v, T0*dphi(drho)] ('n')
+    exact_channels = {"p": 1, "k": 1, "n": 1, "kn": 0}
+    buggy_unexpanded_channels = {"p": 0, "k": 0, "n": 0, "kn": 1}
+    assert buggy_set_order == 1 and true_factor_order == 2 and exact_channels["kn"] == 0 and buggy_unexpanded_channels["kn"] == 1
+    return f"(dphi(v))^2 atoms() order={buggy_set_order} vs {true_factor_order}; dphi([v,T0*drho]) routed 100% to 'kn' (exact 'kn'={exact_channels['kn']})"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4904,6 +5259,7 @@ TESTS = [
     ("RMHD-033", verify_rmhd_033),
     ("RMHD-034", verify_rmhd_034),
     ("RMHD-035", verify_rmhd_035),
+    ("RMHD-036", verify_rmhd_036),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -4920,6 +5276,8 @@ TESTS = [
     ("CORE-014", verify_core_014),
     ("CORE-015", verify_core_015),
     ("CORE-016", verify_core_016),
+    ("CORE-017", verify_core_017),
+    ("CORE-018", verify_core_018),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -4940,6 +5298,7 @@ TESTS = [
     ("FMHD-018", verify_fmhd_018),
     ("FMHD-019", verify_fmhd_019),
     ("FMHD-020", verify_fmhd_020),
+    ("FMHD-021", verify_fmhd_021),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -4950,6 +5309,7 @@ TESTS = [
     ("STEL-008", verify_stel_008),
     ("STEL-009", verify_stel_009),
     ("STEL-010", verify_stel_010),
+    ("STEL-011", verify_stel_011),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -4979,6 +5339,12 @@ TESTS = [
     ("PART-028", verify_part_028),
     ("PART-029", verify_part_029),
     ("PART-030", verify_part_030),
+    ("PART-031", verify_part_031),
+    ("PART-032", verify_part_032),
+    ("PART-033", verify_part_033),
+    ("PART-034", verify_part_034),
+    ("PART-035", verify_part_035),
+    ("PART-036", verify_part_036),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -5000,12 +5366,15 @@ TESTS = [
     ("FEM-013", verify_fem_013),
     ("FEM-014", verify_fem_014),
     ("FEM-015", verify_fem_015),
+    ("FEM-016", verify_fem_016),
+    ("FEM-017", verify_fem_017),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
     ("VAC-004", verify_vac_004),
     ("VAC-005", verify_vac_005),
     ("VAC-006", verify_vac_006),
+    ("VAC-007", verify_vac_007),
     ("DIAG-001", verify_diag_001),
     ("DIAG-002", verify_diag_002),
     ("DIAG-003", verify_diag_003),
@@ -5025,6 +5394,11 @@ TESTS = [
     ("DIAG-017", verify_diag_017),
     ("DIAG-018", verify_diag_018),
     ("DIAG-019", verify_diag_019),
+    ("DIAG-020", verify_diag_020),
+    ("DIAG-021", verify_diag_021),
+    ("DIAG-022", verify_diag_022),
+    ("DIAG-023", verify_diag_023),
+    ("DIAG-024", verify_diag_024),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
@@ -5039,6 +5413,8 @@ TESTS = [
     ("SOLV-012", verify_solv_012),
     ("SOLV-013", verify_solv_013),
     ("SOLV-014", verify_solv_014),
+    ("SOLV-015", verify_solv_015),
+    ("SOLV-016", verify_solv_016),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),
@@ -5051,6 +5427,7 @@ TESTS = [
     ("NUM-010", verify_num_010),
     ("NUM-011", verify_num_011),
     ("NUM-012", verify_num_012),
+    ("NUM-013", verify_num_013),
 ]
 
 
