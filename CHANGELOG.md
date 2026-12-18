@@ -2,7 +2,7 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
-## [0.20.0] - 2026-12-18 — Full 165-Record Publication Sensitivity Review (`v0.19.0` Baseline), Front-Page Tab, & 14 Annotated Figures
+## [0.20.0] - 2026-12-18 — Full 165-Record Publication Sensitivity Review (`v0.19.0` Baseline), Front-Page Tab, & 20 Annotated Figures
 
 - **Complete 165-Record Literature Review (`reports/publication_impact_report.md`):**
   - Re-evaluated all **107** JOREK publications across `2020–2026` (**98/107 = 91.6%** full-text reviewed, 91 simulation/mixed studies, integrating all 12 cataloged 2020 papers into the main 4-journal totals) across *Nuclear Fusion* (`2020–2026`), *Physics of Plasmas* (`2020–2026`), *PPCF* (`2021–2026`), and *Physical Review Letters* (`2020–2026`) against all **63 newly added Rounds 8–14 records (`v0.13.0`–`v0.19.0`, 165 total)** and exact pre-submission `git` checkouts at `963d5790a`.
@@ -13,8 +13,8 @@ All notable additions, mathematical verification updates, and bug-status transit
     - Added **`RMHD-023`** (`eq_g(1,1,ms,mt) = psi(phi=0)` verified at `8b3a6a4402:models/model500/mod_elt_matrix_fft.f90:L295-315`) alongside `CORE-002` on **F. Wieschollek *et al.* (2022 PoP)** Figs. 18 & 20 (open question on $\phi_O = 0^\circ$ vs. $90^\circ$ vs. $180^\circ$ current-profile evolution).
     - Added **`CORE-012`** (present `2023-08-03`) on **D. Bonfiglio *et al.* (2026 NF)** ($<1\,\text{eV}$ radiation cutoff & late-TQ convergence limits), and **`STEL-007` Bug 1** (present `2020-04-30`, verified at `46688a037:model183`) on **N. Nikulsin *et al.* (2022 PoP)**.
   - **Git Chronology & Zero-Hit Exclusions:** Verified `VAC-004` (`delta_Icoils_0` PID accumulation) was present since **`2020-11-18`** (`9059e01c87`, active pre-kick in *Artola 2021 PPCF* & *Schwarz 2023 PPCF/NF*), `CORE-012` `T_min` changed `-1e20 -> +1e-20` on **`2021-02-19`** (`7ac6e15d0`), and `PART-021`–`023`, `PART-025`, `FMHD-014`, `RMHD-026`, `RMHD-028`, and `RMHD-034` have **0 confirmed Tier-A hits** in 2021–2026 publications.
-- **Portal Front-Page Tab & 14 Annotated Figures:**
-  - Promoted **Publication Impact** to a dedicated top-level front-page tab (`#/publication-impact`) with clickable KPI jump cards and a sticky section TOC, and added neutral technical annotations across all 14 figures including [`13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) and [`14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png).
+- **Portal Front-Page Tab & 20 Annotated Figures (14 Tier A + 6 Tier B):**
+  - Promoted **Publication Impact** to a dedicated top-level front-page tab (`#/publication-impact`) with clickable KPI jump cards and a sticky section TOC, and added neutral technical annotations across all **20 figures**: 14 Tier-A figures (`01`–`14`, including [`13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) and [`14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png)) plus all **6 Tier-B direct-correspondence figures** (`15_becoulet_2026_part009.png` through `20_steinlubrano_2024_core001.png`).
 
 ## [0.19.0] - 2026-12-18 — Deep Audit Round 14: Final Global T0 Cross-Cut Verification Sweep (3 New T0 Critical + 3 New T1 Severe Bug Records; 165 Total)
 

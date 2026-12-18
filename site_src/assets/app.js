@@ -986,7 +986,7 @@
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn" id="jump-exhibits-btn">14 Annotated Figures ↓</button>
+          <button type="button" class="btn" id="jump-exhibits-btn">20 Annotated Figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
       </section>
@@ -1002,7 +1002,7 @@
           <div class="kpi-value">27</div>
           <div class="kpi-sub">29.7% of sim. · 19 direct matches</div>
         </button>
-        <button type="button" class="kpi-card kpi-severe" data-impact-jump="remaining tier-b">
+        <button type="button" class="kpi-card kpi-severe" data-impact-jump="in tier b">
           <div class="kpi-label">Tier B · Secondary</div>
           <div class="kpi-value">37</div>
           <div class="kpi-sub">40.7% of sim. · 6 direct matches</div>
@@ -1019,8 +1019,8 @@
         </button>
         <button type="button" class="kpi-card kpi-math" data-impact-jump="annotated figure comparisons">
           <div class="kpi-label">Annotated Figures</div>
-          <div class="kpi-value">14</div>
-          <div class="kpi-sub">240-DPI technical notes · Jump ↓</div>
+          <div class="kpi-value">20</div>
+          <div class="kpi-sub">14 Tier A · 6 Tier B · Jump ↓</div>
         </button>
       </section>
 

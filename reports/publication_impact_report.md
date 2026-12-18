@@ -64,7 +64,7 @@ These **19 priority studies** (listed in 18 ranked entries, pairing the closely 
 | **17** | **Y.C. Liang *et al.*** (*Phys. Plasmas* 33, 052508, 2026, [`10.1063/5.0326876`](https://doi.org/10.1063/5.0326876)) | [`RMHD-012`](../rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md), [`RMHD-009`](../rmhd_core/RMHD-009_recombination_ion_energy_gamma_factor_and_density.md), [`PART-006`](../particles_and_rng/PART-006_homma_sign_folding_and_takizuka_abe_collisions.md), [`PART-012`](../particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md) §1.4, [`PART-008`](../particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md) §1.3c, [`RMHD-003`](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) *(+ cond. `CORE-012`, `RMHD-024` Bug 2)* | Notes 3 specific features: (a) *"peculiar"* PFR potential well/hill (p. 12), (b) Sec. 5 MARFE numerical termination, and (c) increased numerical sensitivity when enabling Homma collisions (Sec. 7, p. 19). | All 3 observations correspond closely to active code paths: (a) `RMHD-012` `47–60%` target $E\times B$ attenuation; (b) `RMHD-009` `-33.3%` recomb cooling + `RMHD-002` + `PART-008` `+25–82%` CX (+ cond. `CORE-012` if `model600`); (c) `PART-006` `+48–96%` thermal-force increase across the radiating mantle. |
 | **18** | **F.J. Artola *et al.*** (*PPCF* 63, 064004, 2021, [`10.1088/1361-6587/abf620`](https://doi.org/10.1088/1361-6587/abf620)) | [`RMHD-003`](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md), [`VAC-003`](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md)A, [`RMHD-002`](../rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md), [`RMHD-015`](../rmhd_core/RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md) *(+ pre-VDE [`VAC-004`](../fem_vacuum_and_diagnostics/VAC-004_active_pid_feedback_coil_controller_dt_blowup_and_double_integral.md) `2020-11-18` `9059e01c87`, [`DIAG-011`](../fem_vacuum_and_diagnostics/DIAG-011_live_psi_minmax_integral_current_flux_surface_add_point_and_jorek2help_bugs.md))* | Notes higher $T_e$/heat flux & **`>2×` offset vs. probes near the limiter contact point** ($\theta_{\min} = 2^\circ \to 1^\circ$, Sec. 4.2, Fig. 11) and a **`40%` wall-resistance adjustment** to match $Z_{\text{axis}}(t)$. | `RMHD-003` lowers grazing $q_{\min}$ by **`2.54×` (`-60.6%`)** at $\gamma_{sh} = 11$ right at the contact point; `VAC-003`A affects wall currents during the prescribed $\Delta I_{BR}(t)$ kick; `+R_rec v` appears in Eq. 2; `amat_62` is `10^3–10^4×` off on the $J_{\text{sat}}$ $\Phi$ BC; `VAC-004` was active during pre-kick steady-state PID on `IBR` (p. 9). |
 
-### 2.1 Annotated Figure Comparisons (14 Priority Figures)
+### 2.1 Annotated Figure Comparisons — Tier A (14 Figures)
 
 Each figure below reproduces the relevant panel from the published manuscript alongside neutral technical annotations summarizing both the published observation and the corresponding upstream `JOREK-DEBUG` code path:
 
@@ -122,6 +122,28 @@ These 6 Tier-B papers also show a clear correspondence between a specific publis
 | **F. Cipolletta *et al.*** (*PPCF* 66, 105009, 2024, [`10.1088/1361-6587/ad728a`](https://doi.org/10.1088/1361-6587/ad728a)) | [`VAC-003`](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md)A *(+ sec. `RMHD-023`)* | Compressed `M_ye` matches uncompressed VDE closely pre-TQ, then **diverges after Stage 3 TQ restart with reduced $\Delta t$** (Figs. 8–9 $\leftrightarrow$ `VAC-003`A Gears wall-current overshoot entering both TQ baselines). |
 | **E. Nardon *et al.*** (*PPCF* 63, 115006, 2021, [`10.1088/1361-6587/ac234b`](https://doi.org/10.1088/1361-6587/ac234b)) | [`CORE-001`](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md), [`RMHD-014`](../rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md) (`amat_63` $81\times$), [`RMHD-020`](../rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md) ($D=30\,\text{m}^2/\text{s}$), [`VAC-003`](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md)A *(+ sec. `RMHD-022`, `RMHD-023`, cond. `RMHD-031`)* | **Case C (12 bar Ar MGI) stops numerically before the full $I_p$ spike** and the authors note convergence difficulty at higher Ar influx $\leftrightarrow$ RHS/Jacobian stiffness from `CORE-001` + `CORE-011` + 4 `model501` Jacobian terms. *(Qualitative 2/1 $\to$ $I_p$-spike physics remains robust post-`2020-05-15`.)* |
 | **B. Stein-Lubrano *et al.*** (*Nucl. Fusion* 64, 036020, 2024, [`10.1088/1741-4326/ad2287`](https://doi.org/10.1088/1741-4326/ad2287)) | [`CORE-001`](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md) | Embedded Secs. 5/7 validation of 81%-Ne CE JOREK SPI runs notes a **late pre-TQ $P_{\text{rad}}$ / TPF offset vs. Emis3D** $\leftrightarrow$ `CORE-001` $10^{21}\,\text{m}^{-3}$ density cap. *(The Emis3D experimental diagnostic itself is unaffected.)* |
+
+### 2.3 Annotated Figure Comparisons — Tier B Direct Correspondences (6 Figures)
+
+Each figure below reproduces the corresponding published panel (or figure + text excerpt) for the 6 Tier-B studies in §2.2 alongside neutral technical annotations summarizing both the published observation and the corresponding upstream `JOREK-DEBUG` code path:
+
+#### 15. Bécoulet *et al.* (2026, *PPCF* 68, 035031) — [`PART-009`](../particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md) §1.1 *(Conditional Tier A / Tier B)*
+![Becoulet 2026 PPCF Fig. 26 annotated with PART-009](./figures/15_becoulet_2026_part009.png)
+
+#### 16. Nikulsin *et al.* (2022, *Phys. Plasmas* 29, 063901) — [`STEL-002`](../stellarator/STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md) & [`STEL-007`](../stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md) Bug 1
+![Nikulsin 2022 PoP Fig. 5 and Sec. V annotated with STEL-002 and STEL-007](./figures/16_nikulsin_2022_stel002_stel007.png)
+
+#### 17. Bergström *et al.* (2025, *PPCF* 67, 035004) — [`FEM-002`](../fem_vacuum_and_diagnostics/FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md) §2 & [`PART-009`](../particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md)
+![Bergstrom 2025 PPCF Fig. 1 annotated with FEM-002 and PART-009](./figures/17_bergstrom_2025_fem002_part009.png)
+
+#### 18. Cipolletta *et al.* (2024, *PPCF* 66, 105009) — [`VAC-003`](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md)A
+![Cipolletta 2024 PPCF Fig. 9 annotated with VAC-003A](./figures/18_cipolletta_2024_vac003a.png)
+
+#### 19. Nardon *et al.* (2021, *PPCF* 63, 115006) — [`CORE-001`](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md), [`RMHD-014`](../rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md), [`RMHD-020`](../rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md), & [`VAC-003`](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md)A
+![Nardon 2021 PPCF Fig. 8 annotated with CORE-001 and RMHD-014/020](./figures/19_nardon_2021_core001_rmhd014.png)
+
+#### 20. Stein-Lubrano *et al.* (2024, *Nucl. Fusion* 64, 036020) — [`CORE-001`](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md) *(Embedded JOREK Runs)*
+![Stein-Lubrano 2024 NF Fig. 28 annotated with CORE-001](./figures/20_steinlubrano_2024_core001.png)
 
 ---
 
