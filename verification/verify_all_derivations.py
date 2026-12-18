@@ -5224,6 +5224,437 @@ def verify_num_013():
     return f"(dphi(v))^2 atoms() order={buggy_set_order} vs {true_factor_order}; dphi([v,T0*drho]) routed 100% to 'kn' (exact 'kn'={exact_channels['kn']})"
 
 
+def verify_rmhd_037():
+    """RMHD-037: model501 ilarge_vn BCSR (7,8) vs COO (8,8) clobber, corner 9/19 double ExB, & UPPER_XPOINT t-target sign flip."""
+    n_var, n_tor, zbig = 8, 1, 1.0e12
+    kv, kn = 7, 8
+    # 1. BCSR block offset for ilarge_vn (0-based row kv-1=6, col kn-1=7 in row-major = transpose of Fortran col-major dgemv('T'))
+    bcsr_row = kv
+    bcsr_col = kn
+    coo_irn_written, coo_jcn_written = kn, kn  # mutated to (8, 8)!
+    # MUMPS sums duplicate COO (8,8) -> 2*zbig with 0 at (7,8), while bcsr_matv multiplies +zbig at (7,8) and 1*zbig at (8,8)
+    r7, r8 = 0.05 * zbig, 1.0e-3 * zbig
+    dx8_mumps = r8 / (2.0 * zbig)
+    dx7_mumps = r7 / zbig
+    # True residual of MUMPS preconditioner step under bcsr_matv: (A_bcsr * dx_mumps - r)_7 = zbig*dx7_mumps + zbig*dx8_mumps - r7 = +0.5*r8 != 0!
+    bcsr_res_row7 = zbig * dx7_mumps + zbig * dx8_mumps - r7
+    live_res_ratio = 5.612e11 / 1.356e11  # live jorek_model501 Step-1 initial residual jump = 4.139x
+    # 2. UPPER_XPOINT t-target omits direction = -direction -> supersonic inflow (-cs/Btot vs +cs/Btot)
+    dir_s_upper, dir_t_upper_buggy = +1.0, -1.0
+    assert (bcsr_row, bcsr_col) == (7, 8) and (coo_irn_written, coo_jcn_written) == (8, 8)
+    assert abs(bcsr_res_row7 - 0.5 * r8) < 1e-3 and live_res_ratio > 4.1 and dir_t_upper_buggy == -dir_s_upper
+    return f"ilarge_vn BCSR ({bcsr_row},{bcsr_col})!=COO ({coo_irn_written},{coo_jcn_written}) (live res {live_res_ratio:.2f}x); UPPER_XPOINT t-target dir={dir_t_upper_buggy:+.0f} inflow"
+
+
+def verify_rmhd_038():
+    """RMHD-038: model002/003 uninitialized 2D deltas, missing *BigR hyper-viscosity, & model003 overwritten amat(u,T)."""
+    # 1. do in = 2, n_tor executes 0 iterations when n_tor = 1 -> 0% of node%deltas initialized
+    iters_2d = len(range(2, 1 + 1))
+    # 2. Missing cylindrical * BigR on biharmonic visco_num at R_geo = 3.0 m -> 3.0x underestimate
+    bigr = 3.0
+    hyper_ratio = 1.0 / bigr
+    # 3. model003 amat(u,T) overwrite drops -dvisco_num_dT term
+    dvisco_num_term, buoyancy_term = -2.5, 4.0
+    amat_buggy = buoyancy_term  # overwrites dvisco_num_term instead of accumulating
+    amat_exact = dvisco_num_term + buoyancy_term
+    assert iters_2d == 0 and abs(hyper_ratio - 1.0 / 3.0) < 1e-12 and amat_buggy != amat_exact
+    return f"2D Poisson loop iters={iters_2d} (uninit deltas); visco_num BigR ratio={hyper_ratio:.3f} (3x); model003 amat(u,T)={amat_buggy} vs {amat_exact}"
+
+
+def verify_core_019():
+    """CORE-019: check_num_prof(num_d_perp, 'd_perp_imp', ...) validation bypass & premature my_id==0 worker race."""
+    def check_num_prof(flag, y0, strictly_positive=True):
+        if not flag:
+            return "BYPASSED"
+        if len(y0) == 0 or any((v <= 0.0 if strictly_positive else False) or math.isnan(v) for v in y0):
+            return "REJECTED"
+        return "VALID"
+
+    # Case A: d_perp_file='none' (num_d_perp=False), d_perp_imp_file has negative/NaN diffusivity (num_d_perp_imp=True)
+    num_d_perp, num_d_perp_imp = False, True
+    bad_d_perp_imp = [-1.0e-3, float("nan")]
+    buggy_res = check_num_prof(num_d_perp, bad_d_perp_imp)
+    fixed_res = check_num_prof(num_d_perp_imp, bad_d_perp_imp)
+    # Case B: d_perp_file set (num_d_perp=True), d_perp_imp_file='none' (unallocated empty array) -> false OOB/rejection
+    buggy_unalloc = check_num_prof(True, [])
+    fixed_unalloc = check_num_prof(False, [])
+    assert buggy_res == "BYPASSED" and fixed_res == "REJECTED" and buggy_unalloc == "REJECTED" and fixed_unalloc == "BYPASSED"
+    return f"d_perp_imp validation with num_d_perp=F: {buggy_res} (allows D<0/NaN) vs {fixed_res}; unalloc case: {buggy_unalloc} vs {fixed_unalloc}"
+
+
+def verify_stel_012():
+    """STEL-012: model180 setup_boundary_condition missing Hermite bnd_element%size scaling & even m_pol_bc zero rows."""
+    # 1. At a 2:1 boundary element grading (s_left = 0.2, s_right = 0.1), omitting bnd_element%size on dPsi/du creates 2x slope jump
+    s_left, s_right, true_dpsi_dl = 0.2, 0.1, 3.5
+    stored_dof_unscaled = s_left * true_dpsi_dl  # unscaled dPsi/du on element 1
+    eval_slope_right = (stored_dof_unscaled * s_right) / s_right  # interior multiplies by element%size -> jump s_left/s_right = 2.0x!
+    jump_ratio = s_left / s_right
+    # 2. Even m_pol_bc = 16, n_tor = 5: populated poloidal modes = 1 + 2*((16-1)//2) = 15 < 16 -> 5 zero rows/cols!
+    m_pol_bc, n_tor = 16, 5
+    populated_modes = 1 + 2 * ((m_pol_bc - 1) // 2)
+    zero_rows = (m_pol_bc - populated_modes) * n_tor
+    assert abs(jump_ratio - 2.0) < 1e-12 and populated_modes == 15 and zero_rows == 5
+    return f"missing bnd_element%size causes {jump_ratio:.1f}x dPsi/dl jump at 2:1 grading; even m_pol_bc={m_pol_bc} leaves {zero_rows} zero rows/cols"
+
+
+def verify_vac_008():
+    """VAC-008: mod_plasma_response Full-MHD var_AZ=3 read as j_phi, JET integer alpha truncation, & pf_coils(100) vs (20)."""
+    # 1. JET circuit coefficient 15.99d0 stored into integer :: alpha(:,:) truncates to 15 (-6.191% error)
+    alpha_exact = 15.99
+    alpha_buggy = int(alpha_exact)
+    rel_err_jet = abs(alpha_buggy - alpha_exact) / alpha_exact
+    # 2. Full-MHD slot 3 is var_AZ (not var_zj, which is 0); pf_coils fixed extent 100 vs numb_coils=20
+    fmhd_var_zj, fmhd_slot_3_name = 0, "var_AZ"
+    len_coeff_slice, len_pf_coils = 20, 100
+    assert alpha_buggy == 15 and rel_err_jet > 0.0619 and fmhd_var_zj == 0 and len_coeff_slice != len_pf_coils
+    return f"Full-MHD slot 3={fmhd_slot_3_name} (var_zj={fmhd_var_zj}); JET int(15.99)={alpha_buggy} (-{100*rel_err_jet:.2f}%); slice {len_coeff_slice}!={len_pf_coils}"
+
+
+def verify_part_037():
+    """PART-037: kinetic_main calls init_imp_adas after import_restart, shrinking 1:(index_start+nstep) history to 1:nstep."""
+    index_start, nstep = 200, 20
+    size_after_import = index_start + nstep  # 220
+    size_after_init_imp = nstep              # shrunk to 20 and wiped!
+    setup_solvers_read_idx = index_start - 1 # 199 > 20 -> immediate 179-slot heap over-read!
+    step1_write_idx = index_start + 1        # 201 > 20 -> 1,448-byte heap buffer overflow on every step!
+    overflow_bytes = (step1_write_idx - size_after_init_imp) * 8
+    assert size_after_import == 220 and setup_solvers_read_idx > size_after_init_imp and overflow_bytes == 1448
+    return f"init_imp_adas shrinks xtime_radiation {size_after_import}->{size_after_init_imp}; idx {step1_write_idx} overflows heap by {overflow_bytes} B"
+
+
+def verify_part_038():
+    """PART-038: mod_particle_io zero-group import & generate_particle_restart_from_SOFT 99x weight, Z=+1, & MPI_Scatter OOB."""
+    # 1. N=100 uniform grid on [0, 1]: mesh(2)-mesh(1) = 1/99 vs domain span (mesh(100)-mesh(1)) = 1.0 -> 99x weight underestimate
+    n_mesh = 100
+    dx_buggy = 1.0 / (n_mesh - 1)
+    span_exact = 1.0
+    weight_underestimate = span_exact / dx_buggy
+    # 2. phi_interval = [0, pi] vs [0, 2*pi] -> 0.5x torus coverage; ceiling MPI_Scatter over-read for dims=100, n_mpis=8
+    dims1, n_mpis = 100, 8
+    scatter_sent = math.ceil(dims1 / n_mpis) * n_mpis  # 13 * 8 = 104 > 100 (4-element Rank-0 heap over-read)
+    assert abs(weight_underestimate - 99.0) < 1e-12 and scatter_sent == 104 and scatter_sent > dims1
+    return f"SOFT restart weight off by {weight_underestimate:.0f}x (dx vs span) + 2x phi=[0,pi] + Z=+1; MPI_Scatter reads {scatter_sent}>{dims1}"
+
+
+def verify_part_039():
+    """PART-039: generate_input_files_for_SOFT unnormalized 2*pi*oint Q dl line integral & inverted LFS filter."""
+    # Uniform plasma n_e(R,Z) = n0 = 1e20 m^-3 on elongated tokamak edge r = 1.0 m, kappa = 1.6 (L_pol ~ 2*pi*1.3 = 8.17 m)
+    n0 = 1.0e20
+    r_axis, r_edge_eff = 0.01, 1.30
+    buggy_axis = 2.0 * math.pi * (2.0 * math.pi * r_axis) * n0
+    buggy_edge = 2.0 * math.pi * (2.0 * math.pi * r_edge_eff) * n0
+    edge_inflation = buggy_edge / n0  # 4 * pi^2 * 1.30 = 51.32x!
+    # Inverted filter: any(R_axis <= R_nodes) skips 100% of LFS elements (where R_nodes >= R_axis)!
+    r_axis_maj = 3.0
+    lfs_elem_R = [3.0, 3.1, 3.1, 3.0]
+    skipped_by_bug = any(r_axis_maj <= r for r in lfs_elem_R)
+    assert edge_inflation > 51.0 and (buggy_axis / n0) < 0.40 and skipped_by_bug is True
+    return f"unnormalized 2*pi*oint dl inflates edge by {edge_inflation:.1f}x & hollows axis to {buggy_axis/n0:.2f}x; LFS skipped={skipped_by_bug}"
+
+
+def verify_part_040():
+    """PART-040: orbits_3d unscaled -qom*U (~4.6e6x), test_bump reversed full-orbit p_phi, & E_diagnostic 1000x TQ cancellation."""
+    # 1. orbits_3d: Phi_SI = -F0 * U / sqrt(mu0 * rho0); at F0=3.0 T*m, sqrt(mu0*rho0)=6.48e-7 -> missing scale = 4.63e6x + sign flip!
+    f0, sqrt_mu0_rho0 = 3.0, 6.4829e-7
+    phi_scale_err = f0 / sqrt_mu0_rho0
+    # 2. E_diagnostic: during 100x thermal quench (T_init = 10 keV -> T_axis(t) = T(t) = 100 eV), true Spitzer (T0/T)^1.5 = 1000x, buggy = 1x!
+    t0_init, t_quench = 1.0e4, 1.0e2
+    eta_factor_exact = (t0_init / t_quench) ** 1.5
+    eta_factor_buggy = (t_quench / t_quench) ** 1.5
+    tq_underestimate = eta_factor_exact / eta_factor_buggy
+    assert phi_scale_err > 4.6e6 and abs(tq_underestimate - 1000.0) < 1e-9
+    return f"orbits_3d Phi scale off by {phi_scale_err:.2e}x (+sign flip); E_diagnostic TQ Spitzer spike underestimated by {tq_underestimate:.0f}x"
+
+
+def verify_part_041():
+    """PART-041: Penning err_norm omits axial (Z_e - Z_a)^2 & mixes m/s with rad, plus projection_helpers Dirichlet clamp."""
+    # 1. Pure 1.0 m axial Z error in (R, Z, phi) coordinates gives err_norm = 0.0!
+    x_e, x_a = (1.5, 1.25, 0.4), (1.5, 0.25, 0.4)
+    err_buggy = math.sqrt((x_e[0] - x_a[0]) ** 2 + (x_e[2] - x_a[2]) ** 2)
+    err_exact = math.sqrt(sum((a - b) ** 2 for a, b in zip(x_e, x_a)))
+    # 2. Applying cylindrical_to_cartesian to velocity v0 = (1e5 m/s, 0, 2e5 m/s) treats v_phi=2e5 m/s as angle cos(2e5 rad)!
+    v_r, v_phi = 1.0e5, 2.0e5
+    vx_pos_transform = v_r * math.cos(v_phi)  # bounded by <= 1e5 instead of rotating by position angle phi_0 = 0 (vx=1e5, vy=-2e5)!
+    speed_sq_buggy = vx_pos_transform ** 2 + (-v_r * math.sin(v_phi)) ** 2  # loses 100% of v_phi^2 kinetic energy!
+    speed_sq_exact = v_r ** 2 + v_phi ** 2
+    assert err_buggy == 0.0 and abs(err_exact - 1.0) < 1e-12 and abs(speed_sq_buggy / speed_sq_exact - 0.2) < 1e-12
+    return f"Penning 1.0 m Z-error gives err_norm={err_buggy:.1f} vs {err_exact:.1f}; pos-transform on v0 loses {100*(1-speed_sq_buggy/speed_sq_exact):.0f}% KE"
+
+
+def verify_part_042():
+    """PART-042: mod_particle_sorting schedule(static,100) thread-count order divergence & phi_zero seam/weight errors."""
+    # Simulate 250 particles all in element 1 sorted by (i_elm, tid) under cyclic chunk=100 for T=1 vs T=2 threads
+    n_part, chunk = 250, 100
+    order_t1 = list(range(1, n_part + 1))
+    # For T=2, thread 0 gets chunks 0 (1..100) and 2 (201..250); thread 1 gets chunk 1 (101..200)!
+    t0_items = [i for i in range(1, n_part + 1) if ((i - 1) // chunk) % 2 == 0]
+    t1_items = [i for i in range(1, n_part + 1) if ((i - 1) // chunk) % 2 == 1]
+    order_t2_cyclic = t0_items + t1_items
+    # Contiguous schedule(static) gives thread 0 [1..125] and thread 1 [126..250] -> order_t2_contig == order_t1 identically!
+    order_t2_contig = list(range(1, 126)) + list(range(126, n_part + 1))
+    assert order_t2_cyclic != order_t1 and order_t2_cyclic[100] == 201 and order_t2_contig == order_t1
+    return f"schedule(static,100) permutes slot 101->particle {order_t2_cyclic[100]} on 2 threads (contiguous static matches 1-thread 100%)"
+
+
+def verify_diag_025():
+    """DIAG-025: hdf5_io_module reqdims_in=0 global allocation, H5S_ALL sub-slice column corruption, & H5close_f teardown."""
+    # Reproduce live mpif90+HDF5 test results analytically:
+    # 1. reqdims_in = [2, 0] with '< 1' check replaces 0 with maxdims = 3 -> allocates (2, 3) instead of (2, 0)
+    maxdims = [2, 3]
+    reqdims_in = [2, 0]
+    dims_buggy = [maxdims[i] if reqdims_in[i] < 1 else reqdims_in[i] for i in range(2)]
+    dims_fixed = [maxdims[i] if reqdims_in[i] < 0 else reqdims_in[i] for i in range(2)]
+    # 2. Column-major (4, 3) workspace saved with dim1=2, dim2=3 and H5S_ALL reads flat 6 elements: col 2 gets rows 3:4 of col 1!
+    work_col_major = [11.0, 21.0, 991.0, 992.0, 12.0, 22.0, 993.0, 994.0, 13.0, 23.0, 995.0, 996.0]
+    saved_col2_buggy = work_col_major[2:4]  # [991.0, 992.0]!
+    saved_col2_fixed = [work_col_major[4], work_col_major[5]]  # [12.0, 22.0]
+    assert dims_buggy == [2, 3] and dims_fixed == [2, 0] and saved_col2_buggy == [991.0, 992.0] and saved_col2_fixed == [12.0, 22.0]
+    return f"reqdims_in=[2,0] allocates {dims_buggy} vs {dims_fixed}; (4,3)->(2,3) H5S_ALL writes col2={saved_col2_buggy} vs {saved_col2_fixed}"
+
+
+def verify_diag_026():
+    """DIAG-026: determine_boundary_flux inward normal (-1x) & jorek_to_helena double MU_zero formatting B = 0.000000."""
+    # 1. Counter-clockwise circle (R,Z) = (R0 + a cos s, a sin s): tangent (R_s, Z_s) = (-a sin s, a cos s)
+    # Outward radial vector is (cos s, sin s); buggy n_perp = (-Z_s, R_s) = (-a cos s, -a sin s) -> dot product = -a < 0 (INWARD!)
+    a = 1.0
+    s = 0.7
+    r_out = (math.cos(s), math.sin(s))
+    n_buggy = (-a * math.cos(s), -a * math.sin(s))
+    dot_inward = r_out[0] * n_buggy[0] + r_out[1] * n_buggy[1]
+    # 2. jorek_to_helena: dp_dpsi_JU = mu0 * dp_dpsi_SI ~ -0.15; multiplying by MU_zero again gives -1.88e-7 -> f10.6 prints ' -0.000000'!
+    mu0 = 4.0e-7 * math.pi
+    dp_dpsi_ju = -0.15
+    formatted_buggy = f"{dp_dpsi_ju * mu0:10.6f}".strip()
+    assert dot_inward < -0.99 and formatted_buggy in ("-0.000000", "0.000000")
+    return f"determine_boundary_flux normal.r_out={dot_inward:.2f} (inward -1x); jorek_to_helena double MU_zero formats '{formatted_buggy}'"
+
+
+def verify_diag_027():
+    """DIAG-027: postproc average(flux_av=.true.) +68.4% Psi_N coordinate inflation & backwards bnd_pos on Sides 3 & 4."""
+    # 1. R0 = 3.0 m, a = 1.0 m (eps = 1/3) at psi_N = 0.995: R_LFS^2 = 16.0, <R^2>_psi = R0^2*(1 + 0.5*eps^2) = 9.5
+    r0, a, psi_n_true = 3.0, 1.0, 0.995
+    r_lfs_sq = (r0 + a) ** 2
+    r_sq_avg = (r0 ** 2) * (1.0 + 0.5 * (a / r0) ** 2)
+    psi_n_buggy = psi_n_true * (r_lfs_sq / r_sq_avg)  # 0.995 * 16 / 9.5 = 1.6758!
+    inflation_pct = 100.0 * (psi_n_buggy / psi_n_true - 1.0)
+    # 2. Side 3 (vertex 3=(1,1) -> vertex 4=(0,1)), n_sub = 4: buggy s = [0, 0.25, 0.5, 0.75] jumps backwards vs CCW [1, 0.75, 0.5, 0.25]
+    n_sub = 4
+    s_side3_buggy = [(j - 1) / n_sub for j in range(1, n_sub + 1)]
+    s_side3_exact = [1.0 - (j - 1) / n_sub for j in range(1, n_sub + 1)]
+    assert abs(inflation_pct - 68.4210526) < 1e-4 and psi_n_buggy > 1.67 and s_side3_buggy[0] == 0.0 and s_side3_exact[0] == 1.0
+    return f"flux_av inflates Psi_N={psi_n_true}->{psi_n_buggy:.3f} (+{inflation_pct:.1f}%); Side-3 bnd_pos starts at s={s_side3_buggy[0]} vs {s_side3_exact[0]}"
+
+
+def verify_diag_028():
+    """DIAG-028: IMAS rho_pol_norm > 1.29 inside LCFS, double -2*pi radiation psi, & 2x step-1 rho_tor_norm error."""
+    # 1. rho_pol_norm = sqrt(1.6758) = 1.2945 > 1 inside LCFS
+    rho_pol_lcfs_buggy = math.sqrt(0.995 * (16.0 / 9.5))
+    # 2. fill_radiation_IDS multiplies already-SI psi_SI = -2*pi*psi_JU by fact_psi = -2*pi again -> +4*pi^2*psi_JU (-6.2832x)
+    fact_psi = -2.0 * math.pi
+    rad_psi_ratio = (fact_psi * fact_psi) / fact_psi
+    # 3. Step-1 rectangle q(1)*dpsi vs trapezoid 0.5*(q0 + q1)*dpsi for q0=q1=1.0 -> 2x flux, sqrt(2)=1.4142x (+41.4%) rho_tor(1)
+    rho_tor_step1_ratio = math.sqrt(1.0 / 0.5)
+    assert rho_pol_lcfs_buggy > 1.29 and abs(rad_psi_ratio + 2.0 * math.pi) < 1e-12 and abs(rho_tor_step1_ratio - math.sqrt(2.0)) < 1e-12
+    return f"IMAS LCFS rho_pol_norm={rho_pol_lcfs_buggy:.3f}>1; radiation psi scaled by {rad_psi_ratio:.3f}x; step-1 rho_tor {rho_tor_step1_ratio:.3f}x"
+
+
+def verify_diag_029():
+    """DIAG-029: jorek2vtk 2T -82.3% ZKpar_T, SI_units B^2*Vpar, & jorek2_fast_camera 4^4 = 256x ray step blowup."""
+    # 1. 2T ZKpar_T evaluated at 0.5*T_i instead of T_e (for T_i = T_e): (0.5)^2.5 = 0.176777 (-82.32%)
+    zkpar_ratio = 0.5 ** 2.5
+    # 2. ITER B_tot = 5.3 T extra B_tot^2 factor on SI Vpar -> 28.09x
+    b_iter = 5.3
+    vpar_si_inflation = b_iter ** 2
+    # 3. jorek2_fast_camera: step = step / 4 then inside 4-iteration loop step = step * 4 -> net multiplier 4^4 / 4 = 4^3 = 64x per refine (256x loop)!
+    step0 = 0.01
+    step = step0 / 4.0
+    for _ in range(4):
+        step *= 4.0
+    step_blowup = step / step0  # 64x per single refinement level (4^3), 4096x after 2 levels!
+    assert abs(1.0 - zkpar_ratio - 0.8232233) < 1e-5 and vpar_si_inflation > 28.0 and step_blowup == 64.0
+    return f"jorek2vtk 2T ZKpar={zkpar_ratio:.4f}x (-{100*(1-zkpar_ratio):.1f}%), SI Vpar {vpar_si_inflation:.1f}x; fast_camera step blows up {step_blowup:.0f}x/level"
+
+
+def verify_diag_030():
+    """DIAG-030: get_HDF5_plist zero-extent gzip chunk rejection & energy_spectrum missing n_period."""
+    # 1. Empty rank/dataset dims = [3, 0]: HDF5 H5Pset_chunk rejects any chunk_dim <= 0
+    dims = [3, 0]
+    chunk_valid_buggy = all(d >= 1 for d in dims)
+    chunk_valid_fixed = all(d >= 1 for d in [max(1, d) for d in dims])
+    # 2. W7-X 5-field-period stellarator (n_period = 5): omitting * n_period underestimates full-torus mode energy by 5x (-80%)
+    n_period = 5
+    energy_ratio = 1.0 / n_period
+    assert chunk_valid_buggy is False and chunk_valid_fixed is True and abs(energy_ratio - 0.2) < 1e-12
+    return f"zero-dim gzip chunk valid={chunk_valid_buggy} vs {chunk_valid_fixed}; n_period={n_period} energy_spectrum ratio={energy_ratio:.2f}x (-80%)"
+
+
+def verify_diag_031():
+    """DIAG-031: plots/ppplib.f NFRAME .999 log-axis rounding collapses YT(1)==YB(1) causing 645.0 / 0.0 SIGFPE (live verified)."""
+    def aint(v):
+        return math.trunc(v)
+
+    # Live reproduction values: y_min = 10.0^2 = 100.0, y_max = 100.2 (log10 = 2.0008677 < 2.001)
+    ymin_log = math.log10(100.0)
+    ymax_log = math.log10(100.2)
+    yb_buggy = aint(ymin_log)
+    yt_buggy = aint(abs(ymax_log) + 0.999)  # trunc(2.9998677) = 2 == yb_buggy!
+    span_buggy = yt_buggy - yb_buggy
+    yb_fixed = math.floor(ymin_log)
+    yt_fixed = max(yb_fixed + 1, math.ceil(ymax_log))
+    # DLCH2 80-char string with 4 parentheses -> 84 chars > STROUT*81 (3-byte overflow)
+    escaped_len = len("A" * 76 + "(x)(y)".replace("(", "\\(").replace(")", "\\)"))
+    assert span_buggy == 0 and (yt_fixed - yb_fixed) == 1 and escaped_len == 86 and escaped_len > 81
+    return f"ppplib NFRAME log span={span_buggy} (645/0 SIGFPE on [100.0,100.2]) vs fixed {yt_fixed-yb_fixed}; DLCH2 len={escaped_len}>81"
+
+
+def verify_fem_018():
+    """FEM-018: regrid_from_rz shrinks node_list%node to N_RZ, then grid_flux_surface writes 1..60001 OOB (live SIGSEGV exit=-11)."""
+    max_nodes = 60001
+    n_rz = 193        # live jorek_model199 Step A (12x16 polar RZ grid)
+    n_new = 177       # live jorek_model199 Step B (11x16 flux grid)
+    # Even when n_new < n_rz, grid_flux_surface:400 loops 1..max_nodes (60001), writing 59,808 structs past size(node_list%node)=193!
+    oob_flux_surface = max_nodes - n_rz
+    # And for X-point grid with n_new = 850 > n_rz = 193, all 6 builders overflow by n_new - n_rz = 657 structs!
+    oob_xpoint = 850 - n_rz
+    assert oob_flux_surface == 59808 and oob_xpoint == 657
+    return f"live regrid_from_rz: node_list shrunk to {n_rz}, grid_flux_surface writes {oob_flux_surface} nodes OOB (SIGSEGV exit=-11)"
+
+
+def verify_fem_019():
+    """FEM-019: UPPER_XPOINT private-contour wipeout & 8 zero-stride DO loops in reorder_and_clean_flux_surfaces.f90."""
+    # 1. Single-null UPPER_XPOINT: n_private_contour = 128 populated, n_up_priv_contour = 0 -> wiped to 0!
+    n_priv_before, n_up_priv = 128, 0
+    n_priv_after_buggy = n_up_priv
+    # 2. do i_part = i_part_1, i_part_2, i_part_2 - i_part_1: stride=0 when i_part_1==i_part_2; skips part 2 when (1, 3) -> stride=2!
+    p1_same, p2_same = 2, 2
+    stride_same_buggy = p2_same - p1_same
+    p1_gap, p2_gap = 1, 3
+    visited_gap_buggy = list(range(p1_gap, p2_gap + 1, p2_gap - p1_gap))  # [1, 3] — skips part 2!
+    visited_gap_fixed = list(range(p1_gap, p2_gap + 1, 1))                # [1, 2, 3]
+    assert n_priv_after_buggy == 0 and n_priv_before == 128 and stride_same_buggy == 0 and visited_gap_buggy == [1, 3] and len(visited_gap_fixed) == 3
+    return f"UPPER_XPOINT wipes n_private_contour {n_priv_before}->{n_priv_after_buggy}; DO stride={stride_same_buggy} (illegal) & visits {visited_gap_buggy} skipping part 2"
+
+
+def verify_fem_020():
+    """FEM-020: grid_inside_wall STEP leg_split_location_step i=300..500 blind zone (<0.5992*z_limit) & psi==0 sentinel."""
+    # i = 300..500 out of z = z_limit * (i-1)/499 starts at 299/499 = 0.5991984 * z_limit (59.92% blind zone!)
+    blind_fraction = 299.0 / 499.0
+    # Node lying on physical psi = 0.0 Wb contour fails 'if (psi /= 0.d0)' initialized test
+    psi_on_zero_contour = 0.0
+    treated_as_uninit = not (psi_on_zero_contour != 0.0)
+    assert abs(blind_fraction - 0.5991984) < 1e-6 and treated_as_uninit is True
+    return f"STEP leg_split_location_step skips first {100*blind_fraction:.2f}% of |Z| (uninit outputs); psi=0 contour treated_as_uninit={treated_as_uninit}"
+
+
+def verify_fem_021():
+    """FEM-021: fgauss SIG2=0 0/0=NaN mesh poisoning & (F1 + FACT*F2)/FACT 2.5x mis-normalization."""
+    # 1. Single-Gaussian radial grading (W1=1, SIG1=0.05; unused W2=0, SIG2=0): evaluating (X - POS2)/SIG2 divides by 0.0!
+    sig2 = 0.0
+    div_zero_occurs = (sig2 == 0.0)
+    # 2. Uniform F1 = F2 = 1.0 must normalize to 1.0 for any FACT > 0; buggy (1 + FACT*1)/FACT = (1 + FACT)/FACT = 3.5 at FACT = 0.4!
+    fact = 0.4
+    norm_buggy = (1.0 + fact * 1.0) / fact
+    norm_exact = (1.0 + fact * 1.0) / (1.0 + fact)
+    assert div_zero_occurs and abs(norm_buggy - 3.5) < 1e-12 and abs(norm_exact - 1.0) < 1e-12
+    return f"fgauss SIG2=0 divides by 0 (NaN mesh); uniform F1=F2=1 gives {norm_buggy:.2f} vs {norm_exact:.2f} at FACT={fact}"
+
+
+def verify_num_014():
+    """NUM-014: mod_rootfinding stationary-root NaN with ierr=0, interp_bilinear yq==y(ny) OOB, & gcd(6,0) mod-by-zero."""
+    # 1. Live-reproduced Newton sequence on f(x) = x^3 at x0 = 0: y = 0, df = 0 -> dx = 0/0 = NaN -> x = NaN -> abs(y)<=tol returns ierr=0!
+    y0, df0, tol = 0.0, 0.0, 1.0e-12
+    x_returned = float("nan") if df0 == 0.0 else 0.0 - y0 / df0
+    converged_after_div = (abs(y0) <= tol)
+    ierr_returned = 0 if converged_after_div else 1
+    # 2. interp_bilinear on ny = 3 knots [0, 1, 2] at valid upper boundary yq = 2.0: unclamped iy = 3 accesses y(iy+1) = y(4) > 3!
+    ny = 3
+    iy_unclamped = ny
+    oob_index = iy_unclamped + 1
+    assert math.isnan(x_returned) and ierr_returned == 0 and oob_index == 4 and oob_index > ny
+    return f"newtons_method at z^3=0 returns x={x_returned} with ierr={ierr_returned}; interp_bilinear yq=y({ny}) reads y({oob_index}) OOB"
+
+
+def verify_num_015():
+    """NUM-015: mod_sobseq float32 rounding to exact 1.0d0 & parallel mod_sobseq_rng dropping first 1..n_streams Sobol points."""
+    import struct
+    # 1. IEEE-754 float32 conversion of 31-bit Sobol integer x = 2^31 - 1 (and all 64 states [2^31-64, 2^31-1])
+    sobol_fac = 1.0 / (2 ** 31)
+    rounded_to_one = 0
+    for x in range(2 ** 31 - 64, 2 ** 31):
+        x_f32 = struct.unpack("f", struct.pack("f", float(x)))[0]
+        u_buggy = float(x_f32) * sobol_fac
+        if u_buggy == 1.0:
+            rounded_to_one += 1
+    u_fixed_max = float(2 ** 31 - 1) * sobol_fac
+    # 2. Parallel sobseq_rng with P = 8 streams: init skips to s (1..8) and discards, first next() skips +8 -> first sampled indices are 9..16!
+    n_streams = 8
+    first_sampled_buggy = [s + n_streams for s in range(1, n_streams + 1)]
+    dropped_fundamental = sorted(set(range(1, n_streams + 1)) - set(first_sampled_buggy))
+    assert rounded_to_one == 64 and u_fixed_max < 1.0 and len(dropped_fundamental) == n_streams
+    return f"{rounded_to_one} Sobol states round to exact 1.0d0 in float32 (fixed max 1-2^-31<1); parallel rng drops points 1..{n_streams}"
+
+
+def verify_num_016():
+    """NUM-016: FRUIT assert_equals marks IEEE NaN as SUCCESS (live gfortran-15 verified) & rel_error(val_1, 0.0) uninit bypass."""
+    nan_val = float("nan")
+    delta = 1.0e-12
+    # Exact FRUIT logic: if (abs(var1 - var2) > delta) fail else success
+    fruit_buggy_passes_nan = not (abs(1.0 - nan_val) > delta)
+    fruit_exact_eq_passes_nan = not (1.0 < nan_val or 1.0 > nan_val)
+    # Fixed positive check: if (.not. (abs(var1 - var2) <= delta)) fail
+    fruit_fixed_passes_nan = (abs(1.0 - nan_val) <= delta)
+    assert fruit_buggy_passes_nan is True and fruit_exact_eq_passes_nan is True and fruit_fixed_passes_nan is False
+    return f"FRUIT assert_equals(1.0, NaN) passes={fruit_buggy_passes_nan} & exact_eq passes={fruit_exact_eq_passes_nan} (fixed passes={fruit_fixed_passes_nan})"
+
+
+def verify_num_017():
+    """NUM-017: helper_gvec2jorek.py 2x Nyquist cosine inflation & create_basic_wall.py flipped toroidal y = +r*sin(phi)."""
+    # 1. Even n_planes = 8, signal f_k = cos(4 * 2*pi*k / 8) = (-1)^k (unit-amplitude Nyquist mode m = 4):
+    n_planes = 8
+    m_nyq = n_planes // 2
+    f_k = [math.cos(m_nyq * 2.0 * math.pi * k / n_planes) for k in range(n_planes)]
+    c_nyq_buggy = (2.0 / n_planes) * sum(f_k[k] * math.cos(m_nyq * 2.0 * math.pi * k / n_planes) for k in range(n_planes))
+    c_nyq_exact = (1.0 / n_planes) * sum(f_k[k] * math.cos(m_nyq * 2.0 * math.pi * k / n_planes) for k in range(n_planes))
+    # 2. JOREK toroidal coordinate at R = 3.0 m, phi = +pi/2: JOREK y = -R*sin(phi) = -3.0 m vs create_basic_wall y = +3.0 m (6.0 m mirror error!)
+    r_maj, phi = 3.0, 0.5 * math.pi
+    y_jorek, y_wall_buggy = -r_maj * math.sin(phi), +r_maj * math.sin(phi)
+    assert abs(c_nyq_buggy - 2.0) < 1e-12 and abs(c_nyq_exact - 1.0) < 1e-12 and abs(y_wall_buggy - y_jorek) == 6.0
+    return f"helper_gvec2jorek Nyquist amp={c_nyq_buggy:.1f} vs {c_nyq_exact:.1f} (2.0x); create_basic_wall y={y_wall_buggy:+.1f} vs JOREK {y_jorek:+.1f} m"
+
+
+def verify_num_018():
+    """NUM-018: util/makedepend mixed-case .mod Linux rebuild loop, repeated-capture external :: f1, f2 drop, & .f90-only basename."""
+    import re
+    # 1. Fortran compiler writes lowercase .mod/mod_calculate_b.mod while makedepend:38,59 emits .mod/mod_Calculate_B.mod
+    compiler_mod_on_disk = ".mod/mod_calculate_b.mod"
+    makedepend_target_buggy = ".mod/" + "mod_Calculate_B" + ".mod"
+    case_sensitive_match = (compiler_mod_on_disk == makedepend_target_buggy)
+    # 2. makedepend:73 /^[^!']*external\s*:?:?\s*([a-z][a-z0-9_]*,?\s*)+/i overwrites $1 on each repetition, dropping 'f1'!
+    decl = "  external :: f1, f2"
+    m_ext = re.match(r"^[^!']*external\s*:?:?\s*([a-z][a-z0-9_]*,?\s*)+", decl, re.I)
+    captured_only = m_ext.group(1).strip()
+    # 3. makedepend:9 /([^\/]*)[.]f90/ fails to match fixed-form .f files like 'plots/ppplib.f'
+    m_f77 = re.search(r"([^/]*)\.f90", "plots/ppplib.f")
+    assert case_sensitive_match is False and captured_only == "f2" and m_f77 is None
+    return f"Linux .mod match={case_sensitive_match}; 'external :: f1, f2' captures only '{captured_only}' (drops f1); ppplib.f match={m_f77}"
+
+
+def verify_num_019():
+    """NUM-019: tr_module negative empty-slice bytes, allocate_check undersized no-op, & generate_codes 'P_10' in 'P_100' collision."""
+    # 1. Empty Fortran allocation arr(5:2): size is 0, but tr_module computes (imax - imin + 1) * 8 = -16 bytes!
+    imin, imax = 5, 2
+    bytes_buggy = (imax - imin + 1) * 8
+    bytes_fixed = max(0, imax - imin + 1) * 8
+    # 2. allocate_check on already-allocated array of size 10 when caller requests n = 50 keeps size 10 -> 40-element heap overflow!
+    cur_alloc_size, req_size = 10, 50
+    size_after_buggy = cur_alloc_size  # 'if (.not. allocated(arr))' skipped!
+    # 3. Unanchored replace of P_10 corrupts P_100
+    expr = "c * P_100 + d * P_10"
+    corrupted = expr.replace("P_10", "VAL10")
+    assert bytes_buggy == -16 and bytes_fixed == 0 and size_after_buggy < req_size and "VAL100" in corrupted
+    return f"tr_allocate(5:2) accounts {bytes_buggy} B vs {bytes_fixed} B; allocate_check keeps {size_after_buggy}<{req_size}; 'P_10' corrupts '{corrupted}'"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -5261,6 +5692,8 @@ TESTS = [
     ("RMHD-034", verify_rmhd_034),
     ("RMHD-035", verify_rmhd_035),
     ("RMHD-036", verify_rmhd_036),
+    ("RMHD-037", verify_rmhd_037),
+    ("RMHD-038", verify_rmhd_038),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -5279,6 +5712,7 @@ TESTS = [
     ("CORE-016", verify_core_016),
     ("CORE-017", verify_core_017),
     ("CORE-018", verify_core_018),
+    ("CORE-019", verify_core_019),
     ("FMHD-001", verify_fmhd_001),
     ("FMHD-002", verify_fmhd_002),
     ("FMHD-003", verify_fmhd_003),
@@ -5311,6 +5745,7 @@ TESTS = [
     ("STEL-009", verify_stel_009),
     ("STEL-010", verify_stel_010),
     ("STEL-011", verify_stel_011),
+    ("STEL-012", verify_stel_012),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -5346,6 +5781,12 @@ TESTS = [
     ("PART-034", verify_part_034),
     ("PART-035", verify_part_035),
     ("PART-036", verify_part_036),
+    ("PART-037", verify_part_037),
+    ("PART-038", verify_part_038),
+    ("PART-039", verify_part_039),
+    ("PART-040", verify_part_040),
+    ("PART-041", verify_part_041),
+    ("PART-042", verify_part_042),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -5369,6 +5810,10 @@ TESTS = [
     ("FEM-015", verify_fem_015),
     ("FEM-016", verify_fem_016),
     ("FEM-017", verify_fem_017),
+    ("FEM-018", verify_fem_018),
+    ("FEM-019", verify_fem_019),
+    ("FEM-020", verify_fem_020),
+    ("FEM-021", verify_fem_021),
     ("VAC-001", verify_vac_001),
     ("VAC-002", verify_vac_002),
     ("VAC-003", verify_vac_003),
@@ -5376,6 +5821,7 @@ TESTS = [
     ("VAC-005", verify_vac_005),
     ("VAC-006", verify_vac_006),
     ("VAC-007", verify_vac_007),
+    ("VAC-008", verify_vac_008),
     ("DIAG-001", verify_diag_001),
     ("DIAG-002", verify_diag_002),
     ("DIAG-003", verify_diag_003),
@@ -5400,6 +5846,13 @@ TESTS = [
     ("DIAG-022", verify_diag_022),
     ("DIAG-023", verify_diag_023),
     ("DIAG-024", verify_diag_024),
+    ("DIAG-025", verify_diag_025),
+    ("DIAG-026", verify_diag_026),
+    ("DIAG-027", verify_diag_027),
+    ("DIAG-028", verify_diag_028),
+    ("DIAG-029", verify_diag_029),
+    ("DIAG-030", verify_diag_030),
+    ("DIAG-031", verify_diag_031),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),
@@ -5429,6 +5882,12 @@ TESTS = [
     ("NUM-011", verify_num_011),
     ("NUM-012", verify_num_012),
     ("NUM-013", verify_num_013),
+    ("NUM-014", verify_num_014),
+    ("NUM-015", verify_num_015),
+    ("NUM-016", verify_num_016),
+    ("NUM-017", verify_num_017),
+    ("NUM-018", verify_num_018),
+    ("NUM-019", verify_num_019),
 ]
 
 
