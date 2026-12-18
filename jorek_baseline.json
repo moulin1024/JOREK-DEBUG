@@ -560,8 +560,8 @@
     "CORE-006": {
       "doc": "core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
