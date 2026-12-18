@@ -109,7 +109,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Timeline-strict sensitivity assessment of 107 JOREK publications (2020–2026) across 4 core journals plus 21 other-journal papers, preprints, and PhD/MSc/BSc theses, with 25 annotated figure comparisons.",
+        "Timeline-strict sensitivity assessment of 121 JOREK publications (2020–2026) across 11 peer-reviewed journals and arXiv preprints (excluding non-peer-reviewed theses), with 22 annotated figure comparisons.",
         "reports/publication_impact_report.md",
     ),
     (
