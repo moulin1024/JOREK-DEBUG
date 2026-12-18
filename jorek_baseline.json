@@ -659,8 +659,8 @@
     "CORE-017": {
       "doc": "core_physics/CORE-017_missing_pprime_fact_in_current_source_and_equil_init.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
