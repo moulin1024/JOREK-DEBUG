@@ -109,7 +109,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Timeline-strict sensitivity assessment of 95 post-2020 JOREK publications across Nuclear Fusion, Physics of Plasmas, PPCF, and PRL with 14 annotated figure comparisons.",
+        "Timeline-strict sensitivity assessment of 107 JOREK publications (2020–2026) across Nuclear Fusion, Physics of Plasmas, PPCF, and PRL with 14 annotated figure comparisons.",
         "reports/publication_impact_report.md",
     ),
     (

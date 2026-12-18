@@ -366,7 +366,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="export-csv-btn">Export CSV (${filtered.length})</button>
-          <a href="#/publication-impact" class="btn">Publication Impact (95 Papers)</a>
+          <a href="#/publication-impact" class="btn">Publication Impact (107 Papers)</a>
           <a href="#/ledger" class="btn">Verification Ledger (${meta.math_passed}/${meta.math_total})</a>
         </div>
       </section>
@@ -978,10 +978,10 @@
     root.innerHTML = `
       <section class="hero-header">
         <div>
-          <h1>4-Journal Publication Sensitivity Assessment (2021–2026)</h1>
+          <h1>4-Journal Publication Sensitivity Assessment (2020–2026)</h1>
           <p class="hero-subtitle">
-            Timeline-strict review of <strong>95</strong> post-2020 JOREK publications across
-            <em>Nuclear Fusion</em>, <em>Physics of Plasmas</em>, <em>PPCF</em>, and <em>Physical Review Letters</em>
+            Timeline-strict review of <strong>107</strong> JOREK publications (2020–2026) across
+            <em>Nuclear Fusion</em>, <em>Physics of Plasmas</em>, <em>PPCF</em> (2021–2026), and <em>Physical Review Letters</em>
             against all <strong>${state.portal.meta.total_bugs}</strong> verified upstream code findings — intended as a constructive guide for community re-verification.
           </p>
         </div>
@@ -994,28 +994,28 @@
       <section class="kpi-grid" aria-label="Publication sensitivity summary metrics">
         <button type="button" class="kpi-card" data-impact-jump="executive summary">
           <div class="kpi-label">Papers Reviewed</div>
-          <div class="kpi-value">95</div>
-          <div class="kpi-sub">90 full-text (94.7%) · 83 sim./mixed</div>
+          <div class="kpi-value">107</div>
+          <div class="kpi-sub">98 full-text (91.6%) · 91 sim./mixed</div>
         </button>
         <button type="button" class="kpi-card kpi-critical" data-impact-jump="priority tier a1">
           <div class="kpi-label">Tier A · Primary</div>
-          <div class="kpi-value">26</div>
-          <div class="kpi-sub">31.3% of sim. · 18 direct matches</div>
+          <div class="kpi-value">27</div>
+          <div class="kpi-sub">29.7% of sim. · 19 direct matches</div>
         </button>
         <button type="button" class="kpi-card kpi-severe" data-impact-jump="remaining tier-b">
           <div class="kpi-label">Tier B · Secondary</div>
-          <div class="kpi-value">35</div>
-          <div class="kpi-sub">42.2% of sim. · 6 direct matches</div>
+          <div class="kpi-value">37</div>
+          <div class="kpi-sub">40.7% of sim. · 6 direct matches</div>
         </button>
         <button type="button" class="kpi-card kpi-high" data-impact-jump="most frequent literature-relevant">
           <div class="kpi-label">Elevated (Tier A+B)</div>
-          <div class="kpi-value">73.5%</div>
-          <div class="kpi-sub">61 of 83 reviewed simulation papers</div>
+          <div class="kpi-value">70.3%</div>
+          <div class="kpi-sub">64 of 91 reviewed simulation papers</div>
         </button>
         <button type="button" class="kpi-card kpi-fixed" data-impact-jump="tier c">
           <div class="kpi-label">Tier C · Low / Clean</div>
-          <div class="kpi-value">22</div>
-          <div class="kpi-sub">26.5% unaffected or mitigated</div>
+          <div class="kpi-value">27</div>
+          <div class="kpi-sub">29.7% unaffected or mitigated</div>
         </button>
         <button type="button" class="kpi-card kpi-math" data-impact-jump="annotated figure comparisons">
           <div class="kpi-label">Annotated Figures</div>
