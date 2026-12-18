@@ -758,8 +758,8 @@
     "FMHD-010": {
       "doc": "full_mhd/FMHD-010_all_fullmhd_3d_init_unzeroed_sol_pfr_perturbation_and_omp_races.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
