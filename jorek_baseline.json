@@ -524,8 +524,8 @@
     "CORE-002": {
       "doc": "core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
