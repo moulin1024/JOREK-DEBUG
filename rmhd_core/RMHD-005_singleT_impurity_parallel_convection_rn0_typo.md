@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `RMHD-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Field-Alignment & Energy-Advection Typo)** |
+| **Severity** | **Critical — T0** *(promoted from T1 on 2026-12-18 under the 1T+2T flagship-workflow rule)*. Silent, leading-order $O(1)$ PDE RHS error in 1T `model600` impurity disruption-mitigation runs (`with_TiTe = .false., with_impurities = .true., with_vpar = .true.`): the poloidal parallel-advection term uses fluid neutral density `rn0` instead of impurity density `rimp0` (`L2013`, whereas the toroidal partner `L2010` and the Jacobian `L4020, 4223, 4321, 4433` use `rimp0`), breaking $\mathbf{B}\cdot\nabla T = 0$ field alignment and corrupting parallel enthalpy transport inside impurity plumes. |
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2013) |
 | **Affected Models** | `model600` ONLY (1T impurity branch) |

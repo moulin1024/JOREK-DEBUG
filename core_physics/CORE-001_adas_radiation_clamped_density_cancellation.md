@@ -1,15 +1,15 @@
-# CORE-001: ADAS Impurity Radiation `radiation_function_linear` Cancels $n_e$ Above $10^{21}\,\text{m}^{-3}$ ($10\text{–}100\times$ Underestimate in SPI/MGI) and Has $+7.58\%$ Peak Convexity Bias Everywhere
+# CORE-001: ADAS Impurity Radiation `radiation_function_linear` Cancels $n_e$ Above $10^{21}\,\text{m}^{-3}$ (Radiated Power Stops Scaling With $n_e$ in SPI/MGI) and Has $+7.58\%$ Peak Convexity Bias Everywhere
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — T0 (Silent $10\text{–}100\times$ Radiation Suppression in SPI/MGI Plumes & $+5\text{–}7.6\%$ Bias Everywhere)** |
+| **Severity** | **Critical — T0 (Silent Saturation of Impurity Radiation Above $10^{21}\,\text{m}^{-3}$ in SPI/MGI Plumes — Up to $n_e/10^{21}$ Below Coronal Scaling; In-Range $+5\text{–}7.6\%$ Bias, T3-Level on Its Own)** |
 | **Category** | Shared ADAS Impurity Radiation (`models/mod_impurity.f90`, `tools/mod_coronal.f90`) |
 | **Affected File(s)** | [models/mod_impurity.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L203-L217) (dead `radiation_function` at [L160-L172](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L160-L172); `nimp_bg(1)` guard at [L37](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L37)); [tools/mod_coronal.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L155-L157), [L188](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L188), [L265-L268](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_coronal.f90#L265-L268); [tools/mod_interp_splinear.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_interp_splinear.f90#L84) |
 | **Affected Models** | **100% of ADAS fluid-impurity models** (`model500`, `model501`, `model502`, `model600`, `model750` — none upper-clamps `ne_SI`) + `jorek2vtk`, `mod_integrals3D`, `new_diag` |
 | **Trigger Conditions** | Unconditional whenever OpenADAS coronal impurity radiation is active (`with_impurities = .true.` or `nimp_bg > 0` with `use_imp_adas = .true.`). *(Note: low-$n_e < 10^{18}$ divergence is blocked by default because `ne_SI_min = 1.d18` in `preset_parameters.f90:289` guards all callers unless overridden.)* |
-| **Git Provenance** | [`26c514e2f`](https://github.com/iterorganization/JOREK/commit/26c514e2f51451fb3d67eb8ff2c7e582159ebe4d) (2020-11-15 — introduced `radiation_function_linear`; `Lrad = rad/(10.0**density)` in dead `radiation_function` dates to [`b2554a26c`](https://github.com/iterorganization/JOREK/commit/b2554a26c23505f42374ff7a1127f353bd7faac9), 2018-05-25) |
+| **Git Provenance** | **Structure since [`013b3664a`](https://github.com/iterorganization/JOREK/commit/013b3664ae18bb8f1381cfeacb14b1b7fa49fca0) (2018-03-16, *"Implemented the radiation function for elt_matrix"*):** a coronal table of $n_e L_{\text{rad}}$ on a 10-point $\log_{10} n_e$ grid, divided by $n_e$ (in-range interpolation bias from this date). [`26c514e2f`](https://github.com/iterorganization/JOREK/commit/26c514e2f51451fb3d67eb8ff2c7e582159ebe4d) (2020-11-15) introduced `radiation_function_linear` with the same structure. **Exact $n_e$ cancellation since [`f4c946f04`](https://github.com/iterorganization/JOREK/commit/f4c946f04c17a81db3c1e01325b542b91a1a00f6) (2022-11-29, *"applied the change to L2Dinterp"*)**, which added the density clamp in `L2Dinterp`; before it, `L2Dinterp` extrapolated linearly in $\log_{10} n_e$ above $10^{21}$, under-estimating relative to coronal scaling by $-26\%$, $-41\%$, $-74\%$ and $-96\%$ at $2\times 10^{21}$, $3\times 10^{21}$, $10^{22}$ and $10^{23}\,\text{m}^{-3}$. *(Corrected 2026-12-18: earlier versions dated the structure to `b2554a26c` (2018-05-25) and the impact to December 2020.)* |
 
 ---
 
@@ -26,7 +26,7 @@ call cor%interp_linear(density,temperature,rad_out=rad)
 Lrad = rad / (10.0**density) ! BUG: rad is clamped at 10^18..10^21 & linearly interpolated in log10(ne)!
 if (present(dLrad_dT)) then
   ...
-  if (present(dLrad_dT)) dLrad_dT = dot_product(p_Te,rad_p) + dot_product(p,drad_dT) ! NOT divided by 10**density!
+  if (present(dLrad_dT)) dLrad_dT = dot_product(p_Te,rad_p) + dot_product(p,drad_dT) ! consistent: built from sum p*(PRB+PLT), i.e. the true L_rad, so no 1/n_e is needed
 end if
 ```
 
@@ -42,10 +42,14 @@ Let $x = \log_{10}(n_e\,[\text{m}^{-3}])$ and $x_{\text{clamped}} = \min(\max(x,
    `rad` is clamped to $10^{21} L_{\text{rad}}(10^{21}, T_e)$. Dividing by unclamped $n_e = 10^x$ yields:
    $$L_{\text{rad}}^{\text{code}}(n_e, T_e) = \frac{10^{21}}{n_e}\,L_{\text{rad}}(10^{21}, T_e) \implies P_{\text{rad}}^{\text{code}} = n_e n_{\text{imp}} L_{\text{rad}}^{\text{code}} = \mathbf{10^{21}\, n_{\text{imp}} L_{\text{rad}}(10^{21}, T_e)}!$$
    The electron density $n_e$ **cancels out completely** above $10^{21}\,\text{m}^{-3}$! Because **none** of `model500/501/502/600/750` places an upper clamp on `ne_SI`:
-   - At $n_e = 3\times 10^{21}\,\text{m}^{-3}$: radiation is **$3\times$ too small** ($-66.7\%$).
-   - At $n_e = 10^{22}\,\text{m}^{-3}$: radiation is **$10\times$ too small** ($-90\%$).
-   - At $n_e = 10^{23}\,\text{m}^{-3}$ (dense SPI plasmoid core): radiation is **$100\times$ too small** ($-99\%$).
-   Meanwhile, `dLrad_dT` (`L206–L216`) does NOT divide by $10^x$, so the Jacobian `dLrad_dT` and RHS `Lrad` disagree by a factor of $n_e / 10^{21}$ ($10\text{–}100\times$)!
+   Radiated power therefore **stops scaling with $n_e$** above $10^{21}\,\text{m}^{-3}$. Relative to continued coronal scaling ($P_{\text{rad}} \propto n_e$), it is:
+   - $3\times$ lower at $n_e = 3\times 10^{21}\,\text{m}^{-3}$ ($-66.7\%$);
+   - $10\times$ lower at $n_e = 10^{22}\,\text{m}^{-3}$ ($-90\%$);
+   - $100\times$ lower at $n_e = 10^{23}\,\text{m}^{-3}$ ($-99\%$, dense SPI plasmoid core).
+
+   **These factors are an upper bound, not a measured error.** The commonly used ADF11 sets end at the table edge (`plt96_ne`: $\log_{10} n_e \le 15.3$ in $\text{cm}^{-3}$, i.e. $2\times 10^{21}\,\text{m}^{-3}$; `plt89_ar`: $\le 15.0$, i.e. $10^{21}\,\text{m}^{-3}$), so above the edge any implementation extrapolates. The code implicitly assumes saturation, the record's factors assume coronal scaling, and at $10^{22}\text{–}10^{23}\,\text{m}^{-3}$ collisional-radiative suppression and opacity put the true emission between the two. What is unambiguously wrong: the saturation is unintended, it contradicts the coronal model used everywhere else, and for sets such as `96_ne` it discards real data between $10^{21}$ and $2\times 10^{21}\,\text{m}^{-3}$ (up to $2\times$).
+
+   `dLrad_dT` (`L206–L216`) is built from $\sum_z p_z\,(\text{PRB}_z + \text{PLT}_z)$, i.e. the true $L_{\text{rad}}$, and is **not** the faulty quantity; but above $10^{21}\,\text{m}^{-3}$ it disagrees with the saturated `Lrad` by a factor $n_e / 10^{21}$, so the Jacobian is inconsistent with the right-hand side.
 
 2. **Low-density divergence ($n_e < 10^{18}\,\text{m}^{-3}$ — only if `ne_SI_min < 1.d18`):**
    Inside `radiation_function_linear`, `rad` is clamped at $10^{18} L_{\text{rad}}(10^{18}, T_e)$, so $L_{\text{rad}}^{\text{code}} = \frac{10^{18}}{n_e} L_{\text{rad}}(10^{18}, T_e)$ ($10\times$ too large at $10^{17}$, $100\times$ at $10^{16}$). *(In default JOREK runs, `ne_SI_min = 1.d18` in `preset_parameters.f90:289` guards every caller, blocking this branch unless the user lowers `ne_SI_min`.)*
@@ -64,9 +68,9 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_core_001`).
 
 ## 4. Impact Analysis
 
-- **Widest-impact disruption-mitigation bug discovered in this audit (`2020–2026`):** Affects **100% of ADAS fluid-impurity simulations** (`model501`, `model502`, `model600`, `model750`) since December 2020.
-- In **SPI and MGI thermal-quench simulations**, ablation clouds routinely reach $n_e = 10^{21}\text{–}10^{23}\,\text{m}^{-3}$, where radiation cooling is artificially capped at the $10^{21}\,\text{m}^{-3}$ value ($10\text{–}100\times$ underestimate), severely distorting cold-front propagation, radiative collapse time, plasmoid pressure/$\nabla B$ drift, and thermal quench duration!
-- Even in attached core/pedestal impurity seeding ($10^{18}\text{–}10^{21}\,\text{m}^{-3}$), every simulation has a systematic $+5\text{–}7.45\%$ radiation overestimate.
+- **Widest-impact disruption-mitigation bug discovered in this audit (`2020–2026`):** Affects **100% of ADAS fluid-impurity simulations** (`model500`, `model501`, `model502`, `model600`, `model750`). The in-range bias dates to 2018-03-16 (`013b3664a`); the exact high-density saturation dates to 2022-11-29 (`f4c946f04`), with a smaller linear-extrapolation under-estimate before that.
+- In **SPI and MGI thermal-quench simulations**, ablation clouds routinely reach $n_e = 10^{21}\text{–}10^{23}\,\text{m}^{-3}$, where radiated power stops scaling with $n_e$ and is held at its $10^{21}\,\text{m}^{-3}$ value (up to $n_e/10^{21}$ below coronal scaling; see §2.1 for why this is an upper bound), severely distorting cold-front propagation, radiative collapse time, plasmoid pressure/$\nabla B$ drift, and thermal quench duration!
+- Even in attached core/pedestal impurity seeding ($10^{18}\text{–}10^{21}\,\text{m}^{-3}$), every simulation has a systematic $+5\text{–}7.6\%$ radiation overestimate (small next to ADAS data uncertainty; T3-level on its own).
 
 ---
 

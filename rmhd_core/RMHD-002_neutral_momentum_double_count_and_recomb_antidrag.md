@@ -94,10 +94,14 @@ For ionization ($R_{\text{ion}} > 0$, $R_{\text{rec}} = 0$, $f_c = 1$, $\delta_{
 
 ## 4. Impact Analysis
 
-- **Affected studies:** All 2025–2026 `model600` simulations with `with_neutrals = .true.` and `tauIC = 0` (MGI, SPI with fluid neutrals, detached divertor, X-point radiator, ELM/detachment coupling), plus recombination momentum balance in all `model500` runs since 2015.
+- **Affected studies (by model, mode and period; default `delta_n_convection = 0`):**
+  - **`model600`, `tauIC = 0` (default conservative form), parallel momentum `var_vpar`:** $2\times$ ionization drag and $+2R_{\text{rec}}v_\parallel$ anti-drag in every `with_neutrals = .true.` run since **2021-11-19**, when the conservative momentum form (`9ebd1450a`, 2021-08-20; `tauIC` switch `d61299f7f`) reached `develop` (`03ecaed18`) on top of the neutral `var_vpar` terms (`507bce723`, on `develop` since 2021-08-04). This covers MGI, SPI with fluid neutrals, detached divertor, X-point radiator and ELM/detachment-coupling studies.
+  - **`model600`, `tauIC = 0`, perpendicular momentum `var_u`:** the same $2\times$ / $+2R_{\text{rec}}$ errors on $\mathbf{v}_\perp$ since **2025-05-21** (`375d56768`). From 2021-11-19 to 2025-05-21, `var_u` had no explicit neutral term: ionization was handled correctly, recombination gave a $+R_{\text{rec}}\mathbf{v}_\perp$ (1×) anti-drag, and the Jacobian carried ionization entries with no matching right-hand-side term.
+  - **`model600`, `tauIC /= 0` (non-conservative, e.g. diamagnetic ELM runs):** `var_vpar` ionization drag is correct, but a $+R_{\text{rec}}v_\parallel$ (1×) anti-drag has been present since the neutral terms reached `develop` on 2021-08-04 (this was also the default-path error before 2021-11-19). In `var_u`, the ionization drag on $\mathbf{v}_\perp$ was missing entirely before 2025-05-21, and a $+R_{\text{rec}}\mathbf{v}_\perp$ (1×) anti-drag has been present since.
+  - **`model500` (always non-conservative):** $+R_{\text{rec}}\mathbf{v}$ (1×) anti-drag in both `var_u` and `var_vpar` in every run with recombination since **2015-03-18** (`08043628c`).
 - **Physical consequences:**
   - In **detached divertors / X-point radiators** (high $R_{\text{rec}}$ near targets): unphysical $+2 R_{\text{rec}}\mathbf{v}$ anti-drag accelerates flows toward the target as the plasma recombines, corrupting detachment fronts, pressure loss, and Mach profiles (and driving numerical instability requiring excess viscosity).
-  - In **MGI / SPI gas clouds** (high $R_{\text{ion}}$): $2\times$ excessive drag on both $E\times B$ and parallel flows, plus $-R_{\text{ion}} v^2$ spurious kinetic-energy sink.
+  - In **MGI / SPI gas clouds** (high $R_{\text{ion}}$): $2\times$ excessive drag on parallel flows since 2021-11-19 (and on $E\times B$ flows since 2025-05-21), plus $-R_{\text{ion}} v^2$ spurious kinetic-energy sink.
 
 ---
 

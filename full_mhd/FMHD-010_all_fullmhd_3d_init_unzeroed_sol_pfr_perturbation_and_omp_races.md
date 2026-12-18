@@ -1,21 +1,21 @@
-# FMHD-010: `LIVE DEFAULT` All 4 Full-MHD Models (`710–750`) Zero `var_uR` (`4`) Instead of `var_A3` (`1`) Outside Separatrix & in PFRs During 3D Initialization + `model710` OpenMP Global Races
+# FMHD-010: All 4 Full-MHD Models (`710–750`) Zero `var_uR`/`var_uZ` (`4`) Instead of `var_A3` (`1`) Outside Separatrix & in PFRs in the `1e-12` 3D Seed + `model710` Benign OpenMP Shared Writes
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-010` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Critical — T0 (`LIVE DEFAULT` Across All 4 Full-MHD Models in Every Diverted/SOL 3D Perturbation Run: Unzeroed $-\text{amp}\cdot\psi_n^2$ Vector Potential Across Entire SOL & PFRs, Missing $-2\psi_{ns}\psi_{nt}$ Cross-Derivative, & `model710` OpenMP Data Races)** |
+| **Severity** | **Low — T4** *(re-graded from T0 on 2026-12-18)*. All three defects are real code errors, but none changes a result. Bugs 1–2 only shape the $n \neq 0$ seed, whose amplitude is a hard-coded local `amplitude = 1.d-12` in all four models (not an input `amplitude(in)`), so the unzeroed SOL/PFR part is $10^{-12}$ noise that any growing mode overtakes within a few e-foldings; the zeroing of index `4` is a no-op because `values(in,:,:)` is cleared just before. Bug 3: every call writes the same constants (`ViscType = 22`, `VmsType = -1`, `CoefAdv = 0`) to the implicitly `SAVE`d variables, so the race is benign in practice, and nothing in `model710` reads the overwritten `rho_min` (its only reader, `atomic_coeff_deuterium`, is not called by `model710`). |
 | **Category** | Full-MHD 3D Perturbation Initialization & Thread Safety (`models/model{710,711,712,750}/`) |
 | **Affected File(s)** | [models/model710/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/initial_conditions.f90#L142-L162); [models/model711/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/initial_conditions.f90#L158-L178); [models/model712/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/initial_conditions.f90#L175-L195); [models/model750/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L199-L219); [models/model710/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L64-L65), [L364-L370](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L364-L370) |
 | **Affected Models** | **All 4 Full-MHD tokamak models:** `model710`, `model711`, `model712`, `model750` (Bugs 1–2); `model710` (Bug 3) |
-| **Trigger Conditions** | **Live Default:** Every 3D Full-MHD simulation (`n_tor > 1`) initialized with `amplitude(in) /= 0` on any grid extending past $\psi_n = 1$ or containing an X-point (Bug 1) or non-zero mixed derivative $\psi_{ns}\psi_{nt}$ (Bug 2); every OpenMP-threaded `model710` run (Bug 3) |
+| **Trigger Conditions** | **Bugs 1–2:** 3D Full-MHD startup (`n_tor > 1`) on X-point/SOL grids (shapes only the hardcoded `amplitude = 1.d-12` $n \neq 0$ seed). **Bug 3:** OpenMP-threaded `model710` runs (benign identical-constant writes to `ViscType`/`VmsType`/`CoefAdv` and unused `rho_min`). |
 | **Git Provenance** | [`80eba13d2`](https://github.com/iterorganization/JOREK/commit/80eba13d26dbcd77d7eea674693b01348913b8b7) (2022-10-25, `model710–712/initial_conditions.f90`) & [`1a3d38441`](https://github.com/iterorganization/JOREK/commit/1a3d38441c09d6012e28a64e83ce31dcd3868cc7) (2023-04-12, `model750/initial_conditions.f90`) |
 
 ---
 
 ## 1. Detailed Bug Cluster & Mathematical Proofs
 
-### 1.1 `LIVE DEFAULT`: 3D Perturbation Zeroing Outside Separatrix & in PFRs Zeroes `var_uR = 4` Instead of `var_A3 = 1`
+### 1.1 3D `1e-12` Seed Zeroing Outside Separatrix & in PFRs Zeroes Variable `4` Instead of `var_A3 = 1`
 In Full-MHD (`model710`–`model750`), the variable ordering is `var_A3 = 1` ($A_\phi^* = R A_\phi = \psi$), `var_AR = 2`, `var_AZ = 3`, **`var_uR = 4`**, `var_uZ = 5`, `var_up = 6`, `var_rho = 7`. During 3D perturbation seeding (`amplitude(in) /= 0`), [models/model710/initial_conditions.f90:L149-L161](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/initial_conditions.f90#L149-L161) (and identical lines in `model711:L165-L177`, `model712:L182-L194`, `model750:L206-L218`) writes the parabolic perturbation $f(\psi_n) = A_{\text{in}}(1 - \psi_n^2)$ into variable `1` (`var_A3`), and then attempts to zero it in the SOL ($\psi_n > 1$) and lower/upper private flux regions (PFRs):
 ```fortran
 ! models/model710/initial_conditions.f90:150-160 (identical in model711, model712, model750!)
