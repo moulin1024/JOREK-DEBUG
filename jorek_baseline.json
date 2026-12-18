@@ -938,8 +938,8 @@
     "STEL-009": {
       "doc": "stellarator/STEL-009_biquintic_silent_hermite_truncation_chi_energy3d_poiss_gvec.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
