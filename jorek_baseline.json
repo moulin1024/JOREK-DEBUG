@@ -920,8 +920,8 @@
     "STEL-007": {
       "doc": "stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
