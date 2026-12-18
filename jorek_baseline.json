@@ -540,8 +540,8 @@
     "CORE-009": {
       "doc": "core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -549,8 +549,8 @@
     "CORE-010": {
       "doc": "core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -603,8 +603,8 @@
     "CORE-016": {
       "doc": "core_physics/CORE-016_bootstrap_mutates_global_grid_dims_and_divzero.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -756,8 +756,8 @@
     "FMHD-017": {
       "doc": "full_mhd/FMHD-017_model750_uninit_phi_sc_sigill_and_vms_elm_corruptions.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -837,8 +837,8 @@
     "STEL-008": {
       "doc": "stellarator/STEL-008_mod_chi_uninit_axis_nan_and_model183_2t_bc_bypass.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1270,8 +1270,8 @@
     "FEM-015": {
       "doc": "fem_vacuum_and_diagnostics/FEM-015_xpoint_grid_unchecked_k_cross_zero_oob_crash.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1325,8 +1325,8 @@
     "VAC-006": {
       "doc": "fem_vacuum_and_diagnostics/VAC-006_vacuum_response_net_tor_wall_curr_oob_and_wgauss_stack_overflow.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1415,8 +1415,8 @@
     "DIAG-010": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-010_hdf5_io_module_stack_overflow_mpio_clobber_leaks_and_matio.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1496,8 +1496,8 @@
     "DIAG-019": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-019_integrals3d_stellarator_energy_ohmic_zero_current_sigfpe_and_omp_race.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1523,8 +1523,8 @@
     "SOLV-003": {
       "doc": "solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1550,8 +1550,8 @@
     "SOLV-006": {
       "doc": "solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1586,8 +1586,8 @@
     "SOLV-010": {
       "doc": "solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `SOLV-006` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Critical — T0 (`LIVE DEFAULT` False Timestep Aborts, `0/0` NaN, MPI Deadlock Risk, `INTSIZE64` Type/Overflow Failure, & Silent Unpreconditioned PaStiX 6 Solves)** |
+| **Severity** | **Severe — T1 (`LIVE DEFAULT` False Timestep Aborts, `0/0` NaN, MPI Deadlock Risk, `INTSIZE64` Type/Overflow Failure, & Silent Unpreconditioned PaStiX 6 Solves)** |
 | **Category** | Iterative Krylov Linear Solver (`solvers/mod_gmres2.f90`, `solvers/mod_sparse.f90`) |
 | **Affected File(s)** | [solvers/mod_gmres2.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L14-L21), [L51](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L51), [L67-L81](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L67-L81), [L95-L153](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L95-L153), [L175](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L175), [L207](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L207); [solvers/mod_sparse.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse.f90#L193-L211) |
 | **Affected Models** | **All 3D (`n_tor > 1`) JOREK models** (`mod_gmres2` is the default iterative solver in `solve_sparse_system`) |

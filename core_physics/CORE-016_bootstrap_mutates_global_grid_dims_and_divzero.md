@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `CORE-016` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — T0 (`LIVE` Global `phys_module` State Corruption Mutating `n_flux`, `n_open`, `n_outer`, `n_inner`, `n_private`, `n_leg`, `n_up_priv`, `n_up_leg` on Every `bootstrap = .true.` Run + Deterministic Integer Divide-by-Zero `SIGFPE` on x86_64 Polar/RZ Grids)** |
+| **Severity** | **Severe — T1 (`LIVE` Global `phys_module` State Corruption Mutating `n_flux`, `n_open`, `n_outer`, `n_inner`, `n_private`, `n_leg`, `n_up_priv`, `n_up_leg` on Every `bootstrap = .true.` Run + Deterministic Integer Divide-by-Zero `SIGFPE` on x86_64 Polar/RZ Grids)** |
 | **Category** | Shared Core Physics & Bootstrap Current (`models/mod_bootstrap_functions.f90`) |
 | **Affected File(s)** | [models/mod_bootstrap_functions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_bootstrap_functions.f90#L417-L435), [L636-L654](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_bootstrap_functions.f90#L636-L654) |
 | **Affected Models** | **All JOREK models** with `bootstrap = .true.` (`model303`, `401`, `500`–`502`, `600`, `710`–`750`) |

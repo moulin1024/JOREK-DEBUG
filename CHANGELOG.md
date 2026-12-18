@@ -2,6 +2,16 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.22.0] - 2026-12-18 — Priority Rubric Recalibration: Fail-Loud ("Noisy") Failures Excluded From `T0` (`20` Pure-Silent `T0 Critical`, `76` `T1 Severe`)
+
+- **Strict Silent-Only `T0 — Critical` Rubric (`README.md`, `jorek_baseline.json`):**
+  - Tightened the `T0 — Critical` definition so that **only silent corruption** (runs that complete without throwing a fatal error, crash, `SIGFPE`/`SIGILL`/`SIGSEGV`, or deadlock while silently corrupting converged physics, conservation laws, PDE/BC terms, time integration, multi-rank physical state, or persisted restart data) qualifies as `T0`.
+  - **Fail-loud ("noisy") defects** where an error, crash, bounds/stack/heap abort, `SIGFPE`/`NaN` trap, MPI deadlock, or false abort is thrown immediately alert the user and cannot silently poison published physics — accordingly recalibrated from `T0 Critical` $\to$ `T1 Severe`.
+- **12 Bug Records Recalibrated `T0 Critical` $\to$ `T1 Severe` (Noisy Crashes / Aborts / Deadlocks / Diagnostic-Only):**
+  - `CORE-009` (guaranteed `-Inf`/`SIGFPE`, Full-MHD `0/0` crash, `find_xpoint` OOB `SIGSEGV`), `CORE-010` (multi-rank HDF5 file race, `REDO_LU` MPI deadlock, 2T `SIGFPE`, `kinetic_main` `SIGSEGV`), `CORE-016` (polar/RZ `n_psi=0` integer divide-by-zero `SIGFPE` + post-grid `phys_module` mutation), `FMHD-017` (`use_sc=.true.` Element-1 `SIGILL` crash + opt-in uninit `phi`/VMS), `STEL-008` (`mod_chi` `sNaN` crash, `(-1)/2` OOB, axis `0/0=NaN` `SIGFPE`), `FEM-015` (X-point `k_cross==0` `R_polar(0)` bounds crash / `check_grid` abort), `VAC-006` (`net_tor_wall_curr(0)` NULL/index-0 crash & `wgauss_copy(4)` stack overflow), `DIAG-010` (Intel stack-overflow `SIGSEGV`, OOM, `MPI_Abort` `SIGSEGV`), `DIAG-019` (zero-current W7-X `SIGFPE` + diagnostic-only `macroscopic_vars.dat`, aligned with `DIAG-002`), `SOLV-003` (`mod_mumps` uninit BLR `1e93`/`SIGILL` blowup + guaranteed `rhon_file` crash, aligned with `SOLV-013`), `SOLV-006` (`mod_gmres2` false timestep aborts, `0/0=NaN`, MPI deadlock, `INTSIZE64` crash), and `SOLV-010` (`rst_hdf52bin`/binary-restart `SIGSEGV`, `aux` triple heap overflow, diagnostic `xtime_P_ei` over-read).
+- **Updated Priority Distribution (`176` Total Records):**
+  - `20 T0 Critical` (`11.4%` — 100% pure-silent corruption) · `76 T1 Severe` (`43.2%`) · `54 T2 High` (`30.7%`) · `20 T3 Medium` (`11.4%`) · `6 T4 Low` (`3.4%`).
+
 ## [0.21.0] - 2026-12-18 — Deep Audit Round 15: Hybrid Static + Live `DEBUG=1`/MUMPS T0-Hunting Campaign (+11 Verified Bug Records & 6 Live-Runtime Reproductions; 176 Total)
 
 - **Live `DEBUG=1` + MUMPS Execution Campaign (`963d5790a`):**

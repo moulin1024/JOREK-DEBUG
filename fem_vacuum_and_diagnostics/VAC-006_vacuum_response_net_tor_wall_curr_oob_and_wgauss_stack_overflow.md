@@ -4,7 +4,7 @@
 |---|---|
 | **Bug ID** | `VAC-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — T0 (`LIVE` Free-Boundary Wall-Current NULL Dereference / Index-0 Out-of-Bounds `MPI_ALLReduce` Write + Deterministic `gfortran` Stack Buffer Overflow in `wgauss_copy(4)` Whenever `GAUSS_ORDER = 6` or `8`)** |
+| **Severity** | **Severe — T1 (`LIVE` Free-Boundary Wall-Current NULL Dereference / Index-0 Out-of-Bounds `MPI_ALLReduce` Write + Deterministic `gfortran` Stack Buffer Overflow in `wgauss_copy(4)` Whenever `GAUSS_ORDER = 6` or `8`)** |
 | **Category** | Free-Boundary STARWALL/CARIDDI Vacuum Coupling (`vacuum/vacuum_response.f90`) |
 | **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1938-L1940), [L1995-L2005](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1995-L2005), [L2085-L2096](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2085-L2096), [L2592-L2604](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2592-L2604) |
 | **Affected Models** | **All JOREK models** coupled to STARWALL (`freeboundary = .true.`, `.not. CARIDDI_mode .and. .not. vacuum_min`) |
