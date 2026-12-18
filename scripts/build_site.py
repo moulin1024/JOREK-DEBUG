@@ -109,7 +109,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Mapping of confirmed physical and numerical bugs to published tokamak and stellarator simulation workflows.",
+        "Timeline-strict forensic audit of 95 post-2020 JOREK publications across Nuclear Fusion, Physics of Plasmas, PPCF, and PRL with 14 annotated smoking-gun exhibits.",
         "reports/publication_impact_report.md",
     ),
     (

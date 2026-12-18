@@ -165,6 +165,9 @@
     if (map[base]) return `#/bug/${map[base]}`;
     if (clean.endsWith(".md")) {
       const slug = base.replace(/\.md$/, "");
+      if (slug === "publication_impact_report") {
+        return "#/publication-impact";
+      }
       const reports = (state.portal && state.portal.reports) || [];
       if (clean.startsWith("reports/") || reports.some((r) => r.slug === slug)) {
         return `#/reports/${slug}`;
@@ -363,6 +366,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="export-csv-btn">Export CSV (${filtered.length})</button>
+          <a href="#/publication-impact" class="btn">Publication Impact (95 Papers)</a>
           <a href="#/ledger" class="btn">Verification Ledger (${meta.math_passed}/${meta.math_total})</a>
         </div>
       </section>
@@ -954,18 +958,126 @@
     enhanceMarkdownContainer(root.querySelector("#ledger-md"));
   }
 
+  /* ---------- Publication Impact View ---------- */
+  function renderPublicationImpactView() {
+    setActiveNav("publication-impact");
+    const root = document.getElementById("app-root");
+    const report = (state.portal.reports || []).find(
+      (r) => r.slug === "publication_impact_report"
+    );
+
+    if (!report) {
+      root.innerHTML = `
+        <div class="single-page-card">
+          <h2>Publication Impact report not available</h2>
+          <p>Return to the <a href="#/">Bug Explorer</a>.</p>
+        </div>`;
+      return;
+    }
+
+    root.innerHTML = `
+      <section class="hero-header">
+        <div>
+          <h1>4-Journal Publication Impact Audit (2021–2026)</h1>
+          <p class="hero-subtitle">
+            Timeline-strict forensic audit of <strong>95</strong> post-2020 JOREK publications across
+            <em>Nuclear Fusion</em>, <em>Physics of Plasmas</em>, <em>PPCF</em>, and <em>Physical Review Letters</em>
+            against all <strong>${state.portal.meta.total_bugs}</strong> verified bug records.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn" id="jump-exhibits-btn">14 Smoking-Gun Exhibits ↓</button>
+          <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
+        </div>
+      </section>
+
+      <section class="kpi-grid" aria-label="Publication impact summary metrics">
+        <button type="button" class="kpi-card" data-impact-jump="executive summary">
+          <div class="kpi-label">Papers Audited</div>
+          <div class="kpi-value">95</div>
+          <div class="kpi-sub">90 full-text (94.7%) · 83 sim./mixed</div>
+        </button>
+        <button type="button" class="kpi-card kpi-critical" data-impact-jump="priority tier a1">
+          <div class="kpi-label">Tier A · High Risk</div>
+          <div class="kpi-value">26</div>
+          <div class="kpi-sub">31.3% of sim. · 18 A1 smoking guns</div>
+        </button>
+        <button type="button" class="kpi-card kpi-severe" data-impact-jump="remaining tier-b">
+          <div class="kpi-label">Tier B · Mod. / Cond.</div>
+          <div class="kpi-value">35</div>
+          <div class="kpi-sub">42.2% of sim. · 6 direct matches</div>
+        </button>
+        <button type="button" class="kpi-card kpi-high" data-impact-jump="top literature-impacting">
+          <div class="kpi-label">Affected (Tier A+B)</div>
+          <div class="kpi-value">73.5%</div>
+          <div class="kpi-sub">61 of 83 audited simulation papers</div>
+        </button>
+        <button type="button" class="kpi-card kpi-fixed" data-impact-jump="tier c">
+          <div class="kpi-label">Tier C · Clean</div>
+          <div class="kpi-value">22</div>
+          <div class="kpi-sub">26.5% verified clean / mitigated</div>
+        </button>
+        <button type="button" class="kpi-card kpi-math" data-impact-jump="visual smoking-gun gallery">
+          <div class="kpi-label">Annotated Exhibits</div>
+          <div class="kpi-value">14</div>
+          <div class="kpi-sub">240-DPI cropped figures · Jump ↓</div>
+        </button>
+      </section>
+
+      <div class="impact-layout">
+        <article class="reader-article">
+          <div class="breadcrumb-bar">
+            <div class="breadcrumb-links"><a href="#/">Bug Explorer</a> <span>/</span> <strong>Publication Impact</strong></div>
+            <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
+          </div>
+          <div id="impact-md" class="md-body">${renderMarkdown(report.body_md)}</div>
+        </article>
+
+        <aside class="reader-toc" aria-label="On this page">
+          <div class="toc-heading">On This Page</div>
+          <nav id="impact-toc-list"></nav>
+        </aside>
+      </div>
+    `;
+
+    const mdEl = root.querySelector("#impact-md");
+    if (mdEl) {
+      enhanceMarkdownContainer(mdEl);
+      buildToc(mdEl, root.querySelector("#impact-toc-list"));
+    }
+
+    const scrollToSection = (needle) => {
+      if (!mdEl) return;
+      const target = Array.from(mdEl.querySelectorAll("h2, h3")).find((h) =>
+        h.textContent.toLowerCase().includes(needle)
+      );
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const jumpBtn = root.querySelector("#jump-exhibits-btn");
+    if (jumpBtn) jumpBtn.addEventListener("click", () => scrollToSection("visual smoking-gun gallery"));
+    root.querySelectorAll("[data-impact-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => scrollToSection(btn.getAttribute("data-impact-jump")));
+    });
+  }
+
   /* ---------- Companion Reports View ---------- */
   function renderReportsView(slug) {
+    if (slug === "publication_impact_report") {
+      renderPublicationImpactView();
+      return;
+    }
     setActiveNav("reports");
     const root = document.getElementById("app-root");
-    const reports = state.portal.reports;
+    const reports = (state.portal.reports || []).filter(
+      (r) => r.slug !== "publication_impact_report"
+    );
     const active = reports.find((r) => r.slug === slug) || reports[0];
 
     root.innerHTML = `
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Full-length repository audit narratives, publication impact mapping, and physics-agnostic math refactoring notes.</p>
+          <p class="hero-subtitle">Full-length repository audit narratives and physics-agnostic math refactoring notes. For the 4-journal literature audit, see the <a href="#/publication-impact">Publication Impact</a> tab.</p>
         </div>
       </section>
 
@@ -1072,6 +1184,8 @@
     if (path.startsWith("bug/")) {
       const id = decodeURIComponent(path.slice(4).split("?")[0]);
       renderBugDetailView(id);
+    } else if (path === "publication-impact" || path === "publication-impact/") {
+      renderPublicationImpactView();
     } else if (path === "ledger") {
       renderLedgerView();
     } else if (path === "reports" || path.startsWith("reports/")) {

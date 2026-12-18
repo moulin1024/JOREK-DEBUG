@@ -240,6 +240,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   color: var(--text-secondary);
   font-weight: 500;
   font-size: 13.5px;
+  white-space: nowrap;
   text-decoration: none !important;
   transition: background 0.15s, color 0.15s;
 }
@@ -782,6 +783,13 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
   align-items: start;
 }
 
+.impact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 235px;
+  gap: 24px;
+  align-items: start;
+}
+
 .reader-sidebar {
   position: sticky;
   top: 76px;
@@ -1294,6 +1302,7 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
   .reader-layout { grid-template-columns: 220px minmax(0, 1fr); }
+  .impact-layout { grid-template-columns: minmax(0, 1fr); }
   .reader-toc { display: none; }
 }
 
