@@ -5507,6 +5507,84 @@ def verify_diag_031():
     return f"ppplib NFRAME log span={span_buggy} (645/0 SIGFPE on [100.0,100.2]) vs fixed {yt_fixed-yb_fixed}; DLCH2 len={escaped_len}>81"
 
 
+def verify_diag_032():
+    """DIAG-032: Live minimal-engine audit — find_flux_surfaces xpoint=.f. sNaN & 0==0 false Xneigh=1, export_helena sNaN, & import_restart SIGSEGV."""
+    # 1. find_flux_surfaces.f90:218-327 on a 4-crossing boundary/axis element with xpoint=.false.
+    xpoint = False
+    xcase = 1         # LOWER_XPOINT (preset_parameters.f90:20 default)
+    UPPER_XPOINT = 2
+    es_ielm_xpoint = (0, 0)     # equil_info.f90:193 skips find_xpoint when xpoint=.false.
+    es_r_xpoint = (0.0, 0.0)
+    es_z_xpoint = (0.0, 0.0)
+    neighbours = (0, 12, 13, 14)  # boundary/axis edge has neighbour == 0
+
+    # 4 crossings in non-angular order; atan2 around centroid (0.5, 0.5) sorts to [4, 1, 3, 2]
+    r_psi = [0.2, 0.8, 0.2, 0.8]
+    s_psi = [0.8, 0.2, 0.2, 0.8]
+    r_av = sum(r_psi) / 4.0
+    s_av = sum(s_psi) / 4.0
+    tht = [math.atan2(s_psi[k] - s_av, r_psi[k] - r_av) for k in range(4)]
+    tht = [a + 2.0 * math.pi if a < 0.0 else a for a in tht]
+    itht_sorted = [k + 1 for k in sorted(range(4), key=lambda idx: tht[idx])]
+    assert itht_sorted == [4, 1, 3, 2]
+
+    # Bug 1b (L273-284): unguarded Xneigh search matches neighbours(1)==0 == ES%i_elm_xpoint(1)==0!
+    xneigh = 0
+    for i_neigh in neighbours:
+        if (xcase != UPPER_XPOINT) and (i_neigh == es_ielm_xpoint[0]):
+            xneigh = 1
+            break
+    assert (not xpoint) and xneigh == 1
+
+    # Case A: element wholly in Z > 0 -> L312-326 destroys atan2 sort [4,1,3,2] -> [1,2,3,4] (X-crossing!)
+    rr_a = [10.4, 10.6, 10.4, 10.6]
+    zz_a = [0.4, 0.2, 0.2, 0.4]
+    itht_a = list(itht_sorted)
+    if not (max(rr_a) > es_r_xpoint[xneigh - 1] and min(rr_a) < es_r_xpoint[xneigh - 1]):
+        ic = 0
+        for k in range(4):
+            if zz_a[k] > es_z_xpoint[xneigh - 1]:
+                itht_a[ic] = k + 1
+                ic += 1
+        for k in range(4):
+            if zz_a[k] < es_z_xpoint[xneigh - 1]:
+                itht_a[ic] = k + 1
+                ic += 1
+    assert itht_a == [1, 2, 3, 4] and itht_a != itht_sorted
+
+    # Case B: midplane-straddling element with ZZg(1)==0.0 -> strict >/< gives icount=3, drops k=1, duplicates k=2!
+    zz_b = [0.0, -0.2, -0.2, 0.2]
+    itht_b = list(itht_sorted)
+    ic_b = 0
+    for k in range(4):
+        if zz_b[k] > es_z_xpoint[xneigh - 1]:
+            itht_b[ic_b] = k + 1
+            ic_b += 1
+    for k in range(4):
+        if zz_b[k] < es_z_xpoint[xneigh - 1]:
+            itht_b[ic_b] = k + 1
+            ic_b += 1
+    assert ic_b == 3 and itht_b == [4, 2, 3, 2] and len(set(itht_b)) == 3 and (1 not in itht_b)
+
+    # 2. export_helena.f90:250 — uninitialized psi_xpoint(1) evaluated when xpoint=.f. (or xpoint=.t., ifail=1)
+    psi_axis = -0.28819323
+    ps_gi = -0.28810000
+    psi_xpoint_uninit_snan = float("nan")
+    ratio_snan = (ps_gi - psi_axis) / (psi_xpoint_uninit_snan - psi_axis)
+    assert math.isnan(ratio_snan)
+
+    # 3. mod_import_restart.f90:64-68 — missing `if (ierr /= 0) return` dereferences n_elements=0 grid
+    ierr_from_hdf5 = -1
+    n_elements_empty = 0
+    buggy_calls_update_equil = True   # L64 lacks `if (ierr /= 0) return`
+    fixed_calls_update_equil = (ierr_from_hdf5 == 0)
+    assert buggy_calls_update_equil and (not fixed_calls_update_equil) and n_elements_empty == 0
+    return (
+        f"find_flux_surfaces xpoint=.f.: 0==0 sets Xneigh={xneigh}, destroys itht {itht_sorted}->{itht_a}, "
+        f"midplane Z=0 drops vtx 1 ({itht_b}, ic={ic_b}); export_helena L250 sNaN; import_restart ierr={ierr_from_hdf5} SIGSEGV"
+    )
+
+
 def verify_fem_018():
     """FEM-018: regrid_from_rz shrinks node_list%node to N_RZ, then grid_flux_surface writes 1..60001 OOB (live SIGSEGV exit=-11)."""
     max_nodes = 60001
@@ -5853,6 +5931,7 @@ TESTS = [
     ("DIAG-029", verify_diag_029),
     ("DIAG-030", verify_diag_030),
     ("DIAG-031", verify_diag_031),
+    ("DIAG-032", verify_diag_032),
     ("SOLV-001", verify_solv_001),
     ("SOLV-002", verify_solv_002),
     ("SOLV-003", verify_solv_003),

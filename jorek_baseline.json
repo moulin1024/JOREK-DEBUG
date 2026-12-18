@@ -2001,6 +2001,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "DIAG-032": {
+      "doc": "fem_vacuum_and_diagnostics/DIAG-032_find_flux_surfaces_xpoint_false_snan_xneigh_export_helena_and_import_restart_segv.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
       "status": "open",

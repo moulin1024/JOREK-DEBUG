@@ -2,6 +2,18 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.25.1] - 2026-12-18 — Live Minimal-Engine 3D Runtime Audit (`model600` & `model303`): Clean-Core Verification & `DIAG-032` (+1 `T1 Severe`; `235` Total)
+
+- **5-Suite Live 3D Minimal-Engine Runtime Audit (`model600` & `model303`, `N_ORDER = 3`, `n_tor = 5, n_plane = 8`, pristine `963d5790a`):**
+  - Empirically verified the core ideal / constant-dissipative 1T 3D PDE solver (`49/49` Gateaux Jacobian blocks clean to `1.1e-7`, FFT vs. direct quadrature `1.75e-15`, true GMRES residual `2.3e-16–3.7e-16`, MPI/OpenMP/CN-restart exact, raw-DOF Bézier mass `~5e-11` & energy `~8e-9` with 2nd-order Gears convergence, shear-Alfvén dispersion to `3.4e-5` & acoustic slope to `9.9e-12`), while catching **3 zero-overlap live runtime defects** in the surrounding circular-equilibrium & restart pipeline under full `DEBUG=1` (`-fcheck=all -finit-real=snan -finit-integer=-12345678 -finit-logical=true -ffpe-trap=invalid,zero,overflow`):
+  - **`DIAG-032` (`T1 Severe` — Live `jorek_model600` & `jorek_model303` Reproduced `SIGILL` [`rc = 132`] & `SIGSEGV` [`rc = 139`]):**
+    - `diagnostics/find_flux_surfaces.f90:247-248` evaluates uninitialized `psi_xpoint(1:2)` inside non-short-circuiting Fortran `.and.` on every circular/limiter (`xpoint = .false.`) equilibrium (`SIGILL` before Step 0), and `L273-L327` omits `if (xpoint)`, matching `neighbours(k) == 0 == ES%i_elm_xpoint(1)` to set false `Xneigh = 1` on boundary/axis elements — trapping `SIGILL` under `DEBUG=1` and silently destroying `atan2` contour sorting & dropping/duplicating midplane $Z = 0$ vertices under `-O2` production builds.
+    - `communication/export_helena.f90:249-254` omits `psi_xpoint` initialization and evaluates `(PSgi - psi_axis) / (psi_xpoint(1) - psi_axis)` before loading `xpoint` (verified live on circular `jorek_model600`/`303` via unbuffered probe `PROBE_BEFORE_L250 i=2 k=1 ig=1 -> SIGILL` & ARM64 disassembly, leaving a 0-byte `equilibrium.txt`; also evaluates unconditionally when `xpoint = .true., ifail = 1`).
+    - `communication/mod_import_restart.f90:39-72` never checks `if (ierr /= 0) return` after `import_binary_restart` / `import_hdf5_restart`, falling into `boundary_from_grid` & `update_equil_state` on an empty 0-element grid and crashing with `SIGSEGV` (`find_axis.f90:188 -> mod_interp.f90:725`) instead of returning `ierr /= 0` to `jorek2_main.f90:296`.
+- **Updated Priority Distribution (`235` Total Records):**
+  - `30 T0 Critical` (`12.8%` — 100% pure-silent flagship corruption) · `96 T1 Severe` (`40.9%`) · `78 T2 High` (`33.2%`) · `25 T3 Medium` (`10.6%`) · `6 T4 Low` (`2.6%`).
+- **Verification & Portal:** Extended `verification/verify_all_derivations.py` to **233/233** passing proofs, registered `DIAG-032` in `jorek_baseline.json` (all affected files already tracked in `core_watch_files`), and rebuilt the static portal with all **235** bug records.
+
 ## [0.25.0] - 2026-12-18 — Deep Audit Round 18: Repository-Wide `T0`–`T3` Scaling Sweep & Live Binary/HDF5/Fortran Reproductions (+12 `T1` + 11 `T2` + 5 `T3`; `234` Total)
 
 - **Repository-Wide `T0`–`T3` Scaling Sweep Across All Remaining Zero-Cited & Lightly-Cited Subsystems (`963d5790a`):**

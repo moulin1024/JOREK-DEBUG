@@ -3,8 +3,8 @@
 This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **234** tracked bug records (**227** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · **100% Full-Repository Runtime, Diagnostics/Postproc, Particle Drivers/Benchmarks, Build, & Unit-Test Harness Coverage (`915+` audited code/script/build files)**
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**232/232 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **235** tracked bug records (**228** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · **100% Full-Repository Runtime, Diagnostics/Postproc, Particle Drivers/Benchmarks, Build, & Unit-Test Harness Coverage (`915+` audited code/script/build files)**
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**233/233 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -36,7 +36,7 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (232 checks)
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (233 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
@@ -246,7 +246,8 @@ JOREK-DEBUG/
 │   ├── DIAG-028_imas_rho_pol_gt1_double_2pi_radiation_psi_mismatched_rho_tor_lcfs_lost_nan_and_d2_spi_oob.md
 │   ├── DIAG-029_jorek2vtk_single_mode_oob_2t_fluxes_connection_xcase0_wipeout_fast_camera_4k_step_and_strikes_oob.md
 │   ├── DIAG-030_elements_nodes_uninit_ptr_gridwriter_none_crash_hdf5_plist_leaks_imas_slice_leaks_and_postproc_aux.md
-│   └── DIAG-031_ppplib_log_axis_999_rounding_divzero_escape_buffer_overflow_and_jorek2_main_postscript_leaks.md
+│   ├── DIAG-031_ppplib_log_axis_999_rounding_divzero_escape_buffer_overflow_and_jorek2_main_postscript_leaks.md
+│   └── DIAG-032_find_flux_surfaces_xpoint_false_snan_xneigh_export_helena_and_import_restart_segv.md
 ├── solvers_and_timestepping/                  # GMRES, BiCGStab, Newton, STRUMPACK, PaStiX, MUMPS, matv, MPI/restarts, Gears
 │   ├── SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md
 │   ├── SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md
@@ -537,6 +538,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`DIAG-029`** | [DIAG-029](fem_vacuum_and_diagnostics/DIAG-029_jorek2vtk_single_mode_oob_2t_fluxes_connection_xcase0_wipeout_fast_camera_4k_step_and_strikes_oob.md) | **High (T2)** | Open | `jorek2vtk`, `jorek2_connection_flux_aligned`, `jorek2_fast_camera`, `jorek2vtk_GaussVortTerms`, `jorek2_strikes_ordered` | `jorek2vtk` (`n_tor=1`, 2T, `SI_units`, `use_marker`); limiter/stellarator `connection_flux_aligned`; `fast_camera` refinement | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | `jorek2vtk` `n_tor=1` double OOB, 2T **`-82.3%` `ZKpar_T`** & `-50%` pressure, `SI_units` $B^2 V_\parallel$ (**`28×`**), `iproj(3:5)` OOB; `connection_flux_aligned` empty `xcase=0` & stellarator `/0`; `fast_camera` **`64×`/level ($4^k$) `step` blowup**; `GaussVortTerms` `/0` |
 | **`DIAG-030`** | [DIAG-030](fem_vacuum_and_diagnostics/DIAG-030_elements_nodes_uninit_ptr_gridwriter_none_crash_hdf5_plist_leaks_imas_slice_leaks_and_postproc_aux.md) | **Medium (T3)** | Open | `elements_nodes_neighbours`, `catalyst/gridwriter.py`, `hdf5_io_module`, `jorek2_IDS`, `exec_commands` | `associated(aux_node_list)`, standalone `gridwriter.py`, 0-dim gzip HDF5, multi-slice `jorek2_IDS`, `energy_spectrum` (`n_period>1`) | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Missing `=> null()` on `aux_node_list`; `gridwriter.py` `NoneType.IsA` & 2-tuple crashes; `get_HDF5_plist` 0-chunk failure & 10× `H5Pclose(H5P_DEFAULT_F)`; IMAS drops slice-2+ wall `resistivity` & leaks per-slice IDSs; `energy_spectrum` omits `n_period` |
 | **`DIAG-031`** | [DIAG-031](fem_vacuum_and_diagnostics/DIAG-031_ppplib_log_axis_999_rounding_divzero_escape_buffer_overflow_and_jorek2_main_postscript_leaks.md) | **Medium (T3)** | Open | **All models (`write_ps=.true.`):** `plots/ppplib.f`, `jorek2_main.f90`, `plots/plot_grid.f90` | Log-energy plot within `0.23%` above $10^k$, `iplot==0` (`nstep=0`), flat contours, `>=100` pages, `()` labels, or `CPLOTFE` `-NX` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | **Live `gfortran-15` `-ffpe-trap=zero` reproduced (`exit=-4`):** `NFRAME` `.999` log rounding collapses `YT(1)==YB(1)` $\to$ **`645.0 / 0.0` `SIGFPE`**; `iplot==0` uninit read & 6 leaked `tr_allocate` arrays; `DLCH2` 81-char overflow; `%%Page: 100100`; `CPLOTFE` literal mutation |
+| **`DIAG-032`** | [DIAG-032](fem_vacuum_and_diagnostics/DIAG-032_find_flux_surfaces_xpoint_false_snan_xneigh_export_helena_and_import_restart_segv.md) | **Severe (T1)** | Open | **LIVE (`xpoint=.false.` & restarts):** `find_flux_surfaces.f90`, `export_helena.f90`, `mod_import_restart.f90` | **Live Default** on circular/limiter runs (`xpoint=.false.` before Step 0 & end-of-run `export_helena`), `ifail==1`, or missing restart file | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | **Live `jorek_model600`/`303` reproduced (`SIGILL` & `SIGSEGV`):** `find_flux_surfaces` uninit `psi_xpoint` `.and.` trap & `0==0` false `Xneigh=1` (destroys `atan2` sort & drops $Z=0$ vertex under `-O2`); `export_helena:250` uninit `psi_xpoint` `SIGILL` at `i=2,k=1,ig=1`; `import_restart` ignores `ierr/=0` $\to$ `SIGSEGV` in `interp_2` |
 
 ### 8. Solvers & Time-Stepping (`solvers_and_timestepping/`)
 
@@ -611,7 +613,7 @@ During the deep audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](ht
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 232 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 233 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -623,7 +625,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`232/232 passed, 0 failed`).
+Expected exit code: `0` (`233/233 passed, 0 failed`).
 
 ### Local Preview of the GitHub Pages Portal
 
