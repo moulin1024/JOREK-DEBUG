@@ -2,6 +2,20 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
+## [0.20.0] - 2026-12-18 — Full 165-Bug Publication Impact Re-Audit (`v0.19.0` Baseline) & Exhibits 13–14
+
+- **Complete 165-Bug Literature Re-Audit (`reports/publication_impact_report.md`):**
+  - Re-audited all **95** post-2020 (`2021–2026`) JOREK publications (**90/95 = 94.7%** full-text audited, 83 simulation/mixed papers, plus 10 pre-2021 anchor papers from 2020) across *Nuclear Fusion*, *Physics of Plasmas*, *PPCF*, and *Physical Review Letters* against all **63 newly added Rounds 8–14 bug records (`v0.13.0`–`v0.19.0`, 165 total bugs)** and exact pre-submission `git` checkouts at `963d5790a`.
+  - **Updated Master Counts (`v0.11.1` → `v0.19.0`):** **26 Tier A (`31.3%`)**, **35 Tier B (`42.2%`, `+6` conservative `C -> B` upgrades)**, **22 Tier C (`26.5%`, `-6`)**, and **12 Tier D** — raising the affected share (`Tier A + Tier B`) from **`66.3%` (`55/83`) to `73.5%` (`61/83`, `+7.2 pp`)**.
+  - **6 New `C -> B` Upgrades:** *S.-J. Lee 2024 NF* (`RMHD-021`, `RMHD-022`, cond. `CORE-012`), *D. Hu 2024 NF* (`RMHD-021`, cond. `CORE-012`), *D. Hu 2023 NF* (`RMHD-021`), *R. Ramasamy 2021 NF* (`RMHD-023` + `RMHD-022` `12×` hyper-metric), *E. Nardon 2023 PoP* (`RMHD-023` on $\eta(j_\phi - j_{\phi 0})$), and *R. Ramasamy 2022 PoP* (`RMHD-023` + `RMHD-022`).
+  - **New Direct Smoking-Gun Associations (17 → 18 Tier-A1 Papers):**
+    - Promoted **H. Zhang *et al.* (2025 NF)** from Tier A2 → **Tier A1** via `FMHD-015` Bug 3 (Sec. 2.2 explicitly drops `model712` $T_i$–$T_e$ equipartition *"causing numerical instabilities"*).
+    - Added **`RMHD-023`** (`eq_g(1,1,ms,mt) = psi(phi=0)` verified live at `8b3a6a4402:models/model500/mod_elt_matrix_fft.f90:L295-315`) as a co-primary Tier-A1 smoking gun on **F. Wieschollek *et al.* (2022 PoP)** Figs. 18 & 20 (unexplained $\phi_O = 0^\circ$ vs. $90^\circ$ vs. $180^\circ$ current-profile bifurcation).
+    - Added **`CORE-012`** (live `2023-08-03`) as a compounding Tier-A1 match on **D. Bonfiglio *et al.* (2026 NF)** (forced $<1\,\text{eV}$ radiation cutoff & late-TQ convergence failures), and **`STEL-007` Bug 1** (live `2020-04-30`, verified at `46688a037:model183`) as a direct Tier-B match on **N. Nikulsin *et al.* (2022 PoP)**.
+  - **New Git Chronology Discoveries & Zero-Hit Eliminations:** Verified `VAC-004` (`delta_Icoils_0` PID accumulation) was live since **`2020-11-18`** (`9059e01c87`, active pre-kick in *Artola 2021 PPCF* & *Schwarz 2023 PPCF/NF*), `CORE-012` `T_min` flipped `-1e20 -> +1e-20` on **`2021-02-19`** (`7ac6e15d0`), and `PART-021`–`023`, `PART-025`, `FMHD-014`, `RMHD-026`, `RMHD-028`, and `RMHD-034` have **0 confirmed Tier-A hits** in 2021–2026 publications while remaining active hazards for 2026+ runs.
+- **Visual Smoking-Gun Gallery Expanded (`12 → 14` Exhibits):**
+  - Added [`reports/figures/13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) (Wieschollek 2022 PoP Fig. 18 & Sec. III.A.4 annotated with `RMHD-023`) and [`reports/figures/14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png) (Zhang 2025 NF Sec. 2.2 & Eqs. 1–4 annotated with `FMHD-015` Bug 3).
+
 ## [0.19.0] - 2026-12-18 — Deep Audit Round 14: Final Global T0 Cross-Cut Verification Sweep (3 New T0 Critical + 3 New T1 Severe Bug Records; 165 Total)
 
 - **Six-Vector Cross-Cutting Global T0 Hunt & Adversarial Deduplication (`165` Total Tracked Records):**
