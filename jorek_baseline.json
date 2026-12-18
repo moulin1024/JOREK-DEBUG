@@ -812,8 +812,8 @@
     "FMHD-016": {
       "doc": "full_mhd/FMHD-016_fullmhd_uninit_fprof_eq_q_crash_rhon_wipe_and_norder5_psieq.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
