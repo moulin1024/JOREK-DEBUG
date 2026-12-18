@@ -1092,8 +1092,8 @@
     "PART-015": {
       "doc": "particles_and_rng/PART-015_kinetic_main_step1_double_tnow_and_variable_dt_inductive_ephi.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
