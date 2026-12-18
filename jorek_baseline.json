@@ -848,8 +848,8 @@
     "FMHD-020": {
       "doc": "full_mhd/FMHD-020_fullmhd_default_mach1_zero_3d_rhs_and_freeboundary_rmp_drop.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
