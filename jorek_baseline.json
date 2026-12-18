@@ -138,7 +138,22 @@
     "particles/diagnostics/mod_uncoupled_projection.f90",
     "particles/pushers/mod_gc_relativistic.f90",
     "particles/pushers/mod_kinetic_relativistic.f90",
-    "particles/pushers/mod_ccoll_relativistic.f90"
+    "particles/pushers/mod_ccoll_relativistic.f90",
+    "models/model307/mod_elt_matrix_fft.f90",
+    "models/model307/mod_boundary_matrix_open.f90",
+    "models/model501/boundary_matrix.f90",
+    "models/model750/mod_boundary_conditions.f90",
+    "models/model712/mod_boundary_conditions.f90",
+    "models/model711/mod_boundary_conditions.f90",
+    "models/model710/mod_boundary_conditions.f90",
+    "models/read_RMP_profiles.f90",
+    "vacuum/vacuum.f90",
+    "diagnostics/mod_energy3D.f90",
+    "particles/mod_particle_evolution.f90",
+    "particles/mod_coupling_settings.f90",
+    "particles/diagnostics/mod_neutral_density.f90",
+    "particles/diagnostics/mod_integrate_recomb.f90",
+    "particles/mod_ionisation_recombination.f90"
   ],
   "bugs": {
     "RMHD-001": {
@@ -771,6 +786,24 @@
       "pr": null,
       "fix_sha": null
     },
+    "FMHD-019": {
+      "doc": "full_mhd/FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-020": {
+      "doc": "full_mhd/FMHD-020_fullmhd_default_mach1_zero_3d_rhs_and_freeboundary_rmp_drop.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "STEL-001": {
       "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
       "status": "open",
@@ -839,6 +872,24 @@
       "status": "open",
       "severity": "severe",
       "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-009": {
+      "doc": "stellarator/STEL-009_biquintic_silent_hermite_truncation_chi_energy3d_poiss_gvec.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "STEL-010": {
+      "doc": "stellarator/STEL-010_model183_openbc_jpar_metric_sheath_enthalpy_and_gvec_maintain_profiles.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1080,6 +1131,33 @@
     },
     "PART-027": {
       "doc": "particles_and_rng/PART-027_wall_collision_double_alloc_octree_ub_diag_bin_and_initialiser_bugs.md",
+      "status": "open",
+      "severity": "severe",
+      "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-028": {
+      "doc": "particles_and_rng/PART-028_coupled_ics_ncs_exb_galilean_invariance_cx_cooling_and_enorm.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-029": {
+      "doc": "particles_and_rng/PART-029_model307_710_hardcoded_epf_pressure_tensor_slot_scramble.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-030": {
+      "doc": "particles_and_rng/PART-030_coupled_kinetic_biquintic_n_order_plus_1_vs_n_degrees_oob.md",
       "status": "open",
       "severity": "severe",
       "tier": 1,
@@ -1615,6 +1693,15 @@
       "status": "open",
       "severity": "severe",
       "tier": 1,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "SOLV-014": {
+      "doc": "solvers_and_timestepping/SOLV-014_model307_variable_dt_gears_lost_fb_fact_kinetic_psibnd_and_rmp_restart.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

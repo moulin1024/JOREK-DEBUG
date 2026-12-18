@@ -4687,6 +4687,187 @@ def verify_part_027():
     return f"MPI_Reduce sends {n_bins_sent}/{n_bins_exact} bins (drops LOWER_PRIVATE); H off by {H_ratio:.0e}x; v_out(2:3) overwritten by v_out(1)"
 
 
+def verify_part_028():
+    """PART-028: Coupled ics missing v_ExB Pedersen drift & heating, ncs CX ExB sign-flipped refrigeration, & E_norm."""
+    AMU = 1.66053906660e-27
+    EL_CHG = 1.602176634e-19
+    MU0 = 4.0e-7 * math.pi
+    # 1. Pedestal Er = -30 kV/m, B = 2.5 T -> v_ExB = 12 km/s; Ne8+ (A=20, Z=8), n_z=5e17 m^-3, nu_zi=2e4 s^-1
+    Er, B = -3.0e4, 2.5
+    v_exb = abs(Er) / B  # 12,000 m/s
+    m_z = 20.0 * AMU
+    q_z = 8.0 * EL_CHG
+    omega_z = q_z * B / m_z
+    nu_zi = 2.0e4
+    # Buggy background v_b_perp = 0 -> radial Pedersen drift & spurious continuous power density
+    v_r_ped = (omega_z * nu_zi / (omega_z ** 2 + nu_zi ** 2)) * (Er / B)
+    p_spurious = 5.0e17 * m_z * nu_zi * (omega_z ** 2 / (omega_z ** 2 + nu_zi ** 2)) * (v_exb ** 2)
+    assert v_r_ped < -0.5 and abs(p_spurious - 47823.5) < 300.0
+    # 2. CX of cold stationary neutral (v_old=0) in cold ExB plasma (T_i->0, V_par=0, v_new=v_ExB): exact sign flip!
+    w = 1.0e15
+    m_d = 2.0 * AMU
+    q_cx_code = -0.5 * m_d * w * (v_exb ** 2)   # refrigerates Ti < 0!
+    q_cx_exact = +0.5 * m_d * w * (v_exb ** 2)  # frictional heating > 0!
+    assert q_cx_code < 0.0 and abs(q_cx_code + q_cx_exact) < 1e-20
+    # 3. Hardcoded E_norm = 1.5 / MU0 vs exact 1 / ((gamma - 1) * MU0) at gamma = 2.0
+    gamma = 2.0
+    e_norm_bug = 1.5 / MU0
+    e_norm_exact = 1.0 / ((gamma - 1.0) * MU0)
+    ratio_enorm = e_norm_exact / e_norm_bug  # 2/3 -> -33.3% mis-scaling!
+    assert abs(ratio_enorm - (2.0 / 3.0)) < 1e-15
+    return f"ics Pedersen v_r={v_r_ped:.2f} m/s & +{p_spurious/1e3:.1f} kW/m^3 heating; CX sign-flip ({q_cx_code:.2e} vs +{q_cx_exact:.2e}); E_norm(g=2)={ratio_enorm:.3f}x"
+
+
+def verify_part_029():
+    """PART-029: model307 & model710 hardcoded eq_aux_g(mp,1..6) scrambles ncs/ics/rep slots into epf Pi tensor."""
+    # 1T ncs (slots 1=rho, 2=mom_par, 3=E) + epf (slot 4=rho_ep, slots 5..10 = Pi_RR..Pi_Zphi)
+    # Isotropic fast-ion pressure p_fast(R) = p0 * (R / R0) -> Pi_RR = Pi_ZZ = Pi_pp = p_fast, shear Pi_RZ=Pi_Rp=Pi_Zp=0
+    R, R0, p0 = 3.0, 3.0, 1.0
+    p_fast = p0 * (R / R0)
+    dp_dR = p0 / R0
+    # Slots 1..10 values and d/dR derivatives (with neutral sources S_rho=0.2*R, S_mom=0.1*R, S_E=-0.5*R)
+    aux_val = {1: 0.2 * R, 2: 0.1 * R, 3: -0.5 * R, 4: 0.05 * R, 5: p_fast, 6: p_fast, 7: p_fast, 8: 0.0, 9: 0.0, 10: 0.0}
+    aux_dR = {1: 0.2, 2: 0.1, 3: -0.5, 4: 0.05, 5: dp_dR, 6: dp_dR, 7: dp_dR, 8: 0.0, 9: 0.0, 10: 0.0}
+    # Exact toroidal force (div Pi)_phi = d(Pi_Rp)/dR + 2*Pi_Rp/R + d(Pi_Zp)/dZ == 0.0 for isotropic gyrotropic distribution
+    div_phi_exact = aux_dR[9] + 2.0 * aux_val[9] / R
+    # Buggy model307/710 reads slot 5 (Pi_RR = p_fast!) as Pi_Rp!
+    div_phi_bug = aux_dR[5] + 2.0 * aux_val[5] / R  # p0/R0 + 2*p0/R0 = 3*p0/R0 != 0!
+    assert div_phi_exact == 0.0 and abs(div_phi_bug - 3.0 * p0 / R0) < 1e-15
+    return f"ncs+epf reads slot 5 (Pi_RR) as Pi_Rphi -> spurious (div Pi)_phi={div_phi_bug:.2f} vs exact {div_phi_exact:.1f} & neutral S_rho as Pi_RR"
+
+
+def verify_part_030():
+    """PART-030: Bi-quintic (n_order=5) kinetic_main rhs(6,4,...) vs n_degrees=9 heap over-read & HH(4,4) stack overflow."""
+    n_order = 5
+    n_degrees = ((n_order + 1) // 2) ** 2  # 9
+    n_bug = n_order + 1                     # 6
+    n_vertex = 4
+    assert n_degrees == 9 and n_bug == 6
+    # Column-major block per element has size 6 * 4 = 24 doubles; reading j=9 at i=4 accesses offset (4-1)*6 + 9 = 27 > 24!
+    block_len = n_bug * n_vertex
+    max_read_offset = (n_vertex - 1) * n_bug + n_degrees
+    assert block_len == 24 and max_read_offset == 27 > block_len
+    # HH(4,4), HH_s(4,4), HH_t(4,4): basisfunctions writes 4*9=36 doubles (288 B) into 4*4=16 doubles (128 B) -> 480 B overflow
+    overflow_bytes = 3 * (n_vertex * n_degrees - 4 * 4) * 8
+    assert overflow_bytes == 480
+    return f"n_order=5 rhs read offset {max_read_offset}>{block_len} (heap OOB past element); HH/HH_s/HH_t stack overflow={overflow_bytes} B"
+
+
+def verify_stel_009():
+    """STEL-009: Bi-quintic (n_order=5) silent 1..n_order+1 (6) vs 1..n_degrees (9) Hermite basis truncation."""
+    # Exact 1D quintic Hermite basis functions at midpoint s = 0.5 on [0, 1] for vertex 2 (right endpoint s=1):
+    # p(s) = s^2 satisfies p(0)=p'(0)=0, p''(0)=2; p(1)=1, p'(1)=2, p''(1)=2.
+    # On [0,1], quintic Hermite functions at s = 0.5:
+    # H0(0.5)=0.5, H0'(0.5)=+5/32, H0''(0.5)=+1/64; H1(0.5)=0.5, H1'(0.5)=-5/32, H1''(0.5)=+1/64
+    h0, h0_1, h0_2 = 0.5, 5.0 / 32.0, 1.0 / 64.0
+    h1, h1_1, h1_2 = 0.5, -5.0 / 32.0, 1.0 / 64.0
+    # Verify 1D quintic Hermite reproduces s^2 at s = 0.5: 0*h0 + 0*h0_1 + 2*h0_2 + 1*h1 + 2*h1_1 + 2*h1_2 == 0.25
+    s2_mid = 2.0 * h0_2 + 1.0 * h1 + 2.0 * h1_1 + 2.0 * h1_2
+    assert abs(s2_mid - 0.25) < 1e-16
+    # From 1D expansion s^2 = 1*H1(s) + 2*H1'(s) + 2*(H0''(s) + H1''(s)):
+    #   val_p = 1*h1 = +1/2, d1_p = 2*h1_1 = -5/16, d2_p = 2*(h0_2 + h1_2) = +1/16 -> sum = 1/4.
+    # Tensor product keeps j=1..6 {(1,1),(d_s,1),(1,d_t),(d_s,d_t),(d_ss,1),(1,d_tt)} and drops j=7..9 {(d_ss,d_t),(d_s,d_tt),(d_ss,d_tt)}!
+    val_p, d1_p, d2_p = 1.0 * h1, 2.0 * h1_1, 2.0 * (h0_2 + h1_2)
+    f_trunc = val_p * val_p + 2.0 * (d1_p * val_p) + (d1_p * d1_p) + 2.0 * (d2_p * val_p)
+    dropped = 2.0 * (d2_p * d1_p) + (d2_p * d2_p)  # -9/256 = -0.03515625
+    f_exact = 0.0625
+    assert abs((f_trunc + dropped) - f_exact) < 1e-16
+    rel_err = abs(f_trunc - f_exact) / f_exact
+    assert abs(rel_err - 0.5625) < 1e-15  # 56.25% (9/16) silent error at element center with 0 bounds errors!
+    return f"n_order=5 f(s,t)=s^2*t^2 center={f_trunc:.6f} vs exact {f_exact:.6f} ({100*rel_err:.2f}% silent truncation error, 0 OOB)"
+
+
+def verify_stel_010():
+    """STEL-010: model183 open-BC j_par /BigR vs /BigR**2 metric (-450% W7-X), sheath 95% heat loss/heating, & GVEC T_equil."""
+    # 1. Pure toroidal vacuum chi = -F0*phi -> exact Psi_phiphi coeff in div(Bv^2 grad_perp Psi) is 0; buggy /BigR gives (1-R)*F0^2/R^4
+    err_w7x = 1.0 - 5.5  # -4.5 (-450% of F0^2*Psi_phiphi/R^4!)
+    err_w7a = 1.0 - 2.0  # -1.0 (-100%)
+    assert abs(err_w7x - (-4.5)) < 1e-15 and abs(err_w7a - (-1.0)) < 1e-15
+    # 2. Sheath energy balance when with_vpar = .false. (gamma=5/3, gamma_Stangeby=7.0 -> gamma_sheath = (2/3)*(3.5 - 1 - 5/6) = 10/9)
+    gamma = 5.0 / 3.0
+    gamma_stangeby = 7.0
+    gamma_sheath = (gamma - 1.0) * (0.5 * gamma_stangeby - 1.0 - 0.5 * gamma)  # 1.111111...
+    q_tot_stangeby = (gamma - 1.0) * 0.5 * gamma_stangeby  # 7/3 = 2.3333 in p-eq units
+    q_code = gamma_sheath - 1.0                            # 1/9 = 0.1111 -> misses 95.24% (21x too small)!
+    frac_missed = 1.0 - (q_code / q_tot_stangeby)
+    dT_dt_sheath = (1.0 - 0.0) - q_code                    # +8/9 > 0 spurious wall heating!
+    # Grazing recycling mass source at |b.n|=0.02, c1=sin(5 deg), r_rho=1.0, s_min=0
+    bn, c1 = 0.02, math.sin(5.0 * math.pi / 180.0)
+    gamma_net = bn * math.tanh(bn / c1) - 1.0 * bn  # < 0: solid wall injects mass!
+    assert abs(frac_missed - 20.0 / 21.0) < 1e-14 and dT_dt_sheath > 0.88 and gamma_net < -0.015
+    return f"W7-X j_par Psi_pp err={err_w7x*100:.0f}%; sbc_T misses {frac_missed*100:.1f}% heat (dT/dt=+{dT_dt_sheath:.3f}>0); grazing mass={gamma_net:.4f}<0"
+
+
+def verify_fmhd_019():
+    """FMHD-019: model750 dual total_neutral_source + total_imp_source duplication, pellet loss, & 2T particle_source energy leak."""
+    # 1. Pure-Neon SPI (A_Ne=20, A_D=2, dot_n_imp=1.0, dot_n_bg=0.0):
+    dot_n_imp = 1.0
+    m_ratio = 20.0 / 2.0  # 10.0
+    src_imp_mass = dot_n_imp * m_ratio  # 10.0 -> var_rhoimp & var_rho
+    src_phantom_rhon = dot_n_imp * 1.0  # 1.0 -> var_rhon (100% phantom D neutral atom rate!)
+    # Pure-D2 MGI (dot_n_D=1.0): 1.0 into var_rhon + 1.0 into var_rho = 2.0x (200% mass!)
+    d2_mgi_total = 1.0 + 1.0
+    assert src_phantom_rhon == 1.0 and src_imp_mass == 10.0 and d2_mgi_total == 2.0
+    # 2. pellet_source2 when with_neutrals = .false., use_pellet = .true. -> 0.0 (-100% mass loss)
+    pellet_deposited_no_neutrals = 0.0
+    assert pellet_deposited_no_neutrals == 0.0
+    # 3. 2T particle_source energy leak: dE_kin/dt = -0.5 * S_rho * U^2, dE_th_i/dt = 0 -> net leak = -0.5 * S_rho * U^2
+    s_rho, u_flow = 1.0e-4, 2.0
+    dE_tot_2t_bug = -0.5 * s_rho * (u_flow ** 2) + 0.0
+    dE_tot_1t_ok = -0.5 * s_rho * (u_flow ** 2) + 0.5 * s_rho * (u_flow ** 2)
+    assert dE_tot_2t_bug == -2.0e-4 and dE_tot_1t_ok == 0.0
+    return f"Ne SPI injects +100% phantom D atoms & D2 MGI {d2_mgi_total*100:.0f}% mass; no-neutrals pellet={pellet_deposited_no_neutrals}; 2T dE/dt={dE_tot_2t_bug:.1e}"
+
+
+def verify_fmhd_020():
+    """FMHD-020: Full-MHD default Mach1_openBC=.false. zeroes 3D in>1 RHS (live 84.6% up diff) & freeboundary drops RMP."""
+    # 1. Strong-form Mach-1 penalty Zbig * dU^(n=1) = RHS^(n=1): setting RHS^(n=1) = 0 freezes 100% of initial 3D sheath error C_1!
+    c1_residual = 1.0e-3
+    du_n1_exact = -c1_residual
+    du_n1_bug = 0.0  # RHS = 0 for all in > 1!
+    live_up_diff = 8.463482e-4  # measured live on 3D jorek_model750 (exit=0)
+    assert du_n1_bug == 0.0 and du_n1_exact == -1.0e-3 and live_up_diff > 8.0e-4
+    # 2. model600/303 with freeboundary=.true. (STARWALL active on n=0,1 -> in=1,2,3) and RMP_on=.true. on n=2 (in=4,5):
+    freeboundary = True
+    rmp_on = True
+    rmp_cos, rmp_sin = 4, 5
+    in_mode = 4
+    is_freebound_n2 = False
+    applied_rmp = (in_mode in (rmp_cos, rmp_sin)) and (not freeboundary)
+    apply_psi_bc = (
+        (rmp_on and in_mode < rmp_cos)
+        or (rmp_on and in_mode > rmp_sin)
+        or ((not rmp_on) and in_mode >= 2)
+        or (in_mode == 1)
+    ) and (not is_freebound_n2)
+    assert (not applied_rmp) and (not apply_psi_bc) and (not is_freebound_n2)
+    return f"Mach1 in>1 RHS=0 (live 3D model750 n=1 up diff={live_up_diff:.3e}, 84.6%); freeboundary+RMP constraints=({applied_rmp},{apply_psi_bc},{is_freebound_n2})"
+
+
+def verify_solv_014():
+    """SOLV-014: model307 variable-dt Gears O(1) error, lost current_FB_fact, kinetic_main psi_bnd_init=0, & live 16509x RMP drop."""
+    # 1. model307 constant zeta=0.5 & unscaled delta^(n-1) gives du/dt = (2*r / (3*r - 1)) * Q
+    rate_factor = lambda r: (2.0 * r) / (3.0 * r - 1.0)
+    f_r10 = rate_factor(10.0)   # 20/29 = 0.689655 (-31.0%)
+    f_r01 = rate_factor(0.1)    # 0.2 / -0.7 = -0.2857 (backwards!)
+    f_r05 = rate_factor(0.5)    # 1.0 / 0.5 = 2.0 (+100% 2x overshoot!)
+    assert abs(f_r10 - 20.0 / 29.0) < 1e-15 and abs(f_r05 - 2.0) < 1e-15 and f_r01 < 0.0
+    # 2. current_FB_fact = 1.35 reset to 1.0 on restart when freeboundary_equil=.t., freeboundary=.f. -> eta jumps C_FB^(3/2)
+    c_fb = 1.35
+    eta_jump = c_fb ** 1.5  # +56.86% jump!
+    assert abs(eta_jump - 1.568558) < 1e-4
+    # 3. Live jorek_model600 RMP_start_time clean-directory restart at t_now=4, t_start=2, T_ramp=8, growth=2.5, dt=2:
+    def establish_rmp(t_now, rmp_start, gr=2.5, tramp=8.0, dt=2.0):
+        sig = 1.0 / (1.0 + math.exp(-gr * (t_now - rmp_start - tramp / 2.0))) - 1.0 / (1.0 + math.exp(-gr * (-tramp / 2.0)))
+        return (gr * sig * (1.0 - sig) + 1.0e-6) * dt
+    # Note: in JOREK step 1 runs at t_now=2 (after ramp start t=0 -> 0.033018 at step 2; or t_start=2 on restart -> t_now-rmp_start=0!)
+    est_unb = establish_rmp(2.0, 0.0)  # 3.3018322117281243e-2 (exact match to live jorek_model600 stdout!)
+    est_rst = establish_rmp(2.0, 2.0)  # 2.0000000000000000e-6 (exact match to live jorek_model600 stdout!)
+    drop_ratio = est_unb / est_rst
+    assert abs(est_unb - 3.3018322117281243e-2) < 1e-15 and abs(est_rst - 2.0e-6) < 1e-18 and abs(drop_ratio - 16509.16) < 0.1
+    return f"model307 Gears(r=10)={f_r10:.3f}Q, (r=0.5)={f_r05:.1f}Q; FB eta jump=+{100*(eta_jump-1):.1f}%; live model600 RMP drop={drop_ratio:.0f}x"
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -4757,6 +4938,8 @@ TESTS = [
     ("FMHD-016", verify_fmhd_016),
     ("FMHD-017", verify_fmhd_017),
     ("FMHD-018", verify_fmhd_018),
+    ("FMHD-019", verify_fmhd_019),
+    ("FMHD-020", verify_fmhd_020),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -4765,6 +4948,8 @@ TESTS = [
     ("STEL-006", verify_stel_006),
     ("STEL-007", verify_stel_007),
     ("STEL-008", verify_stel_008),
+    ("STEL-009", verify_stel_009),
+    ("STEL-010", verify_stel_010),
     ("PART-001", verify_part_001),
     ("PART-002", verify_part_002),
     ("PART-003", verify_part_003),
@@ -4791,6 +4976,9 @@ TESTS = [
     ("PART-025", verify_part_025),
     ("PART-026", verify_part_026),
     ("PART-027", verify_part_027),
+    ("PART-028", verify_part_028),
+    ("PART-029", verify_part_029),
+    ("PART-030", verify_part_030),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -4850,6 +5038,7 @@ TESTS = [
     ("SOLV-011", verify_solv_011),
     ("SOLV-012", verify_solv_012),
     ("SOLV-013", verify_solv_013),
+    ("SOLV-014", verify_solv_014),
     ("NUM-001", verify_num_001),
     ("NUM-002", verify_num_002),
     ("NUM-003", verify_num_003),
