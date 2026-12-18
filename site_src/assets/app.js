@@ -986,7 +986,7 @@
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn" id="jump-exhibits-btn">20 Annotated Figures ↓</button>
+          <button type="button" class="btn" id="jump-exhibits-btn">24 Annotated Figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
       </section>
@@ -1019,8 +1019,8 @@
         </button>
         <button type="button" class="kpi-card kpi-math" data-impact-jump="annotated figure comparisons">
           <div class="kpi-label">Annotated Figures</div>
-          <div class="kpi-value">20</div>
-          <div class="kpi-sub">14 Tier A · 6 Tier B · Jump ↓</div>
+          <div class="kpi-value">24</div>
+          <div class="kpi-sub">14 Tier A · 6 Tier B · 4 Other/Theses</div>
         </button>
       </section>
 
