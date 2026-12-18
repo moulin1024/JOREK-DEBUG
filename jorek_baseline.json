@@ -947,8 +947,8 @@
     "STEL-010": {
       "doc": "stellarator/STEL-010_model183_openbc_jpar_metric_sheath_enthalpy_and_gvec_maintain_profiles.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
