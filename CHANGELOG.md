@@ -2,19 +2,19 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
-## [0.20.0] - 2026-12-18 — Full 165-Bug Publication Impact Re-Audit (`v0.19.0` Baseline) & Exhibits 13–14
+## [0.20.0] - 2026-12-18 — Full 165-Record Publication Sensitivity Review (`v0.19.0` Baseline), Front-Page Tab, & 14 Annotated Figures
 
-- **Complete 165-Bug Literature Re-Audit (`reports/publication_impact_report.md`):**
-  - Re-audited all **95** post-2020 (`2021–2026`) JOREK publications (**90/95 = 94.7%** full-text audited, 83 simulation/mixed papers, plus 10 pre-2021 anchor papers from 2020) across *Nuclear Fusion*, *Physics of Plasmas*, *PPCF*, and *Physical Review Letters* against all **63 newly added Rounds 8–14 bug records (`v0.13.0`–`v0.19.0`, 165 total bugs)** and exact pre-submission `git` checkouts at `963d5790a`.
-  - **Updated Master Counts (`v0.11.1` → `v0.19.0`):** **26 Tier A (`31.3%`)**, **35 Tier B (`42.2%`, `+6` conservative `C -> B` upgrades)**, **22 Tier C (`26.5%`, `-6`)**, and **12 Tier D** — raising the affected share (`Tier A + Tier B`) from **`66.3%` (`55/83`) to `73.5%` (`61/83`, `+7.2 pp`)**.
-  - **6 New `C -> B` Upgrades:** *S.-J. Lee 2024 NF* (`RMHD-021`, `RMHD-022`, cond. `CORE-012`), *D. Hu 2024 NF* (`RMHD-021`, cond. `CORE-012`), *D. Hu 2023 NF* (`RMHD-021`), *R. Ramasamy 2021 NF* (`RMHD-023` + `RMHD-022` `12×` hyper-metric), *E. Nardon 2023 PoP* (`RMHD-023` on $\eta(j_\phi - j_{\phi 0})$), and *R. Ramasamy 2022 PoP* (`RMHD-023` + `RMHD-022`).
-  - **New Direct Smoking-Gun Associations (17 → 18 Tier-A1 Papers):**
-    - Promoted **H. Zhang *et al.* (2025 NF)** from Tier A2 → **Tier A1** via `FMHD-015` Bug 3 (Sec. 2.2 explicitly drops `model712` $T_i$–$T_e$ equipartition *"causing numerical instabilities"*).
-    - Added **`RMHD-023`** (`eq_g(1,1,ms,mt) = psi(phi=0)` verified live at `8b3a6a4402:models/model500/mod_elt_matrix_fft.f90:L295-315`) as a co-primary Tier-A1 smoking gun on **F. Wieschollek *et al.* (2022 PoP)** Figs. 18 & 20 (unexplained $\phi_O = 0^\circ$ vs. $90^\circ$ vs. $180^\circ$ current-profile bifurcation).
-    - Added **`CORE-012`** (live `2023-08-03`) as a compounding Tier-A1 match on **D. Bonfiglio *et al.* (2026 NF)** (forced $<1\,\text{eV}$ radiation cutoff & late-TQ convergence failures), and **`STEL-007` Bug 1** (live `2020-04-30`, verified at `46688a037:model183`) as a direct Tier-B match on **N. Nikulsin *et al.* (2022 PoP)**.
-  - **New Git Chronology Discoveries & Zero-Hit Eliminations:** Verified `VAC-004` (`delta_Icoils_0` PID accumulation) was live since **`2020-11-18`** (`9059e01c87`, active pre-kick in *Artola 2021 PPCF* & *Schwarz 2023 PPCF/NF*), `CORE-012` `T_min` flipped `-1e20 -> +1e-20` on **`2021-02-19`** (`7ac6e15d0`), and `PART-021`–`023`, `PART-025`, `FMHD-014`, `RMHD-026`, `RMHD-028`, and `RMHD-034` have **0 confirmed Tier-A hits** in 2021–2026 publications while remaining active hazards for 2026+ runs.
-- **Visual Smoking-Gun Gallery Expanded (`12 → 14` Exhibits):**
-  - Added [`reports/figures/13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) (Wieschollek 2022 PoP Fig. 18 & Sec. III.A.4 annotated with `RMHD-023`) and [`reports/figures/14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png) (Zhang 2025 NF Sec. 2.2 & Eqs. 1–4 annotated with `FMHD-015` Bug 3).
+- **Complete 165-Record Literature Review (`reports/publication_impact_report.md`):**
+  - Re-evaluated all **95** post-2020 (`2021–2026`) JOREK publications (**90/95 = 94.7%** full-text reviewed, 83 simulation/mixed studies, plus 10 pre-2021 anchor papers from 2020) across *Nuclear Fusion*, *Physics of Plasmas*, *PPCF*, and *Physical Review Letters* against all **63 newly added Rounds 8–14 records (`v0.13.0`–`v0.19.0`, 165 total)** and exact pre-submission `git` checkouts at `963d5790a`.
+  - **Updated Master Counts (`v0.11.1` → `v0.19.0`):** **26 Tier A (`31.3%`)**, **35 Tier B (`42.2%`, `+6` conservative `C -> B` reclassifications)**, **22 Tier C (`26.5%`, `-6`)**, and **12 Tier D** — bringing the combined Tier A + Tier B share from **`66.3%` (`55/83`) to `73.5%` (`61/83`, `+7.2 pp`)**.
+  - **6 `C -> B` Reclassifications:** *S.-J. Lee 2024 NF* (`RMHD-021`, `RMHD-022`, cond. `CORE-012`), *D. Hu 2024 NF* (`RMHD-021`, cond. `CORE-012`), *D. Hu 2023 NF* (`RMHD-021`), *R. Ramasamy 2021 NF* (`RMHD-023` + `RMHD-022` `12×` hyper-metric), *E. Nardon 2023 PoP* (`RMHD-023` on $\eta(j_\phi - j_{\phi 0})$), and *R. Ramasamy 2022 PoP* (`RMHD-023` + `RMHD-022`).
+  - **New Direct Code–Observation Correspondences (17 → 18 Tier-A1 Studies):**
+    - Reclassified **H. Zhang *et al.* (2025 NF)** from Tier A2 → **Tier A1** via `FMHD-015` Bug 3 (Sec. 2.2 notes omission of `model712` $T_i$–$T_e$ equipartition *"causing numerical instabilities"*).
+    - Added **`RMHD-023`** (`eq_g(1,1,ms,mt) = psi(phi=0)` verified at `8b3a6a4402:models/model500/mod_elt_matrix_fft.f90:L295-315`) alongside `CORE-002` on **F. Wieschollek *et al.* (2022 PoP)** Figs. 18 & 20 (open question on $\phi_O = 0^\circ$ vs. $90^\circ$ vs. $180^\circ$ current-profile evolution).
+    - Added **`CORE-012`** (present `2023-08-03`) on **D. Bonfiglio *et al.* (2026 NF)** ($<1\,\text{eV}$ radiation cutoff & late-TQ convergence limits), and **`STEL-007` Bug 1** (present `2020-04-30`, verified at `46688a037:model183`) on **N. Nikulsin *et al.* (2022 PoP)**.
+  - **Git Chronology & Zero-Hit Exclusions:** Verified `VAC-004` (`delta_Icoils_0` PID accumulation) was present since **`2020-11-18`** (`9059e01c87`, active pre-kick in *Artola 2021 PPCF* & *Schwarz 2023 PPCF/NF*), `CORE-012` `T_min` changed `-1e20 -> +1e-20` on **`2021-02-19`** (`7ac6e15d0`), and `PART-021`–`023`, `PART-025`, `FMHD-014`, `RMHD-026`, `RMHD-028`, and `RMHD-034` have **0 confirmed Tier-A hits** in 2021–2026 publications.
+- **Portal Front-Page Tab & 14 Annotated Figures:**
+  - Promoted **Publication Impact** to a dedicated top-level front-page tab (`#/publication-impact`) with clickable KPI jump cards and a sticky section TOC, and added neutral technical annotations across all 14 figures including [`13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) and [`14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png).
 
 ## [0.19.0] - 2026-12-18 — Deep Audit Round 14: Final Global T0 Cross-Cut Verification Sweep (3 New T0 Critical + 3 New T1 Severe Bug Records; 165 Total)
 
@@ -32,14 +32,14 @@ All notable additions, mathematical verification updates, and bug-status transit
   - `23 T0 Critical` (`13.9%`) · `61 T1 Severe` (`37.0%`) · `55 T2 High` (`33.3%`) · `20 T3 Medium` (`12.1%`) · `6 T4 Low` (`3.6%`).
 - **Verification & Portal:** Extended `verification/verify_all_derivations.py` to **163/163** passing proofs, registered 5 additional watch files in `jorek_baseline.json`, and rebuilt the static portal with all **165** bug records.
 
-## [0.18.0] - 2026-12-18 — Empirical 4-Journal Publication Impact Audit (2021–2026) & Annotated Smoking-Gun Figure Gallery
+## [0.18.0] - 2026-12-18 — Empirical 4-Journal Publication Sensitivity Review (2021–2026) & Annotated Figure Comparisons
 
-- **4-Journal Literature Audit (`reports/publication_impact_report.md`):**
-  - Replaced preliminary bug-impact notes with a complete timeline-strict forensic audit of **95** post-2020 (`2021–2026`) JOREK papers across *Nuclear Fusion* (51), *Physics of Plasmas* (21), *PPCF* (21), and *Physical Review Letters* (2) — **90/95 (`94.7%`) full-text audited** against verified `JOREK-DEBUG` records (Rounds 1–7 baseline, 102 records) and exact pre-submission `git` checkouts (plus 10 pre-2021 anchor papers from 2020): **26 Tier A (`31.3%` of 83 audited simulation/mixed papers)**, **29 Tier B (`34.9%`)**, **28 Tier C (`33.7%`)**, and **12 Tier D**.
-  - Prioritized **17 direct "smoking-gun" Tier-A1 associations** (plus 6 Tier-B direct matches) linking verified live bugs directly to explicitly reported anomalies, puzzles, or discrepancies in published figures/text.
-  - Added refined `git blame` chronology discoveries (`RMHD-012` live in `model303` since `2020-09-24` `ddbb2c765`; `CORE-002` `abs(Jb)` live since `2015-03-27` `33a7f97b8`; pre-Nov-2022 `CORE-001` linear extrapolation vs. post-Nov-2022 clamping).
-- **Visual Smoking-Gun Gallery (`reports/figures/*.png`) & Portal Support:**
-  - Added **12 high-resolution (240 DPI) cropped and annotated exhibits** from published PDFs (`01_smith_2020_src005.png` through `12_artola_2021_rmhd003.png`) embedded in `reports/publication_impact_report.md`.
+- **4-Journal Literature Review (`reports/publication_impact_report.md`):**
+  - Replaced preliminary bug-impact notes with a timeline-strict review of **95** post-2020 (`2021–2026`) JOREK papers across *Nuclear Fusion* (51), *Physics of Plasmas* (21), *PPCF* (21), and *Physical Review Letters* (2) — **90/95 (`94.7%`) full-text reviewed** against verified `JOREK-DEBUG` records (Rounds 1–7 baseline, 102 records) and exact pre-submission `git` checkouts (plus 10 pre-2021 anchor papers from 2020): **26 Tier A (`31.3%` of 83 reviewed simulation/mixed papers)**, **29 Tier B (`34.9%`)**, **28 Tier C (`33.7%`)**, and **12 Tier D**.
+  - Prioritized **17 direct code–observation correspondences** (plus 6 Tier-B direct matches) linking verified upstream code paths to observations or open questions noted in published figures and text.
+  - Added refined `git blame` chronology notes (`RMHD-012` present in `model303` since `2020-09-24` `ddbb2c765`; `CORE-002` `abs(Jb)` present since `2015-03-27` `33a7f97b8`; pre-Nov-2022 `CORE-001` linear extrapolation vs. post-Nov-2022 clamping).
+- **Annotated Figure Comparisons (`reports/figures/*.png`) & Portal Support:**
+  - Added **12 high-resolution (240 DPI) cropped and annotated figures** (`01_smith_2020_src005.png` through `12_artola_2021_rmhd003.png`) embedded in `reports/publication_impact_report.md`.
   - Updated `scripts/build_site.py` (copy `reports/figures/` into `_site/reports/figures/` and rewrite `./figures/` links for `portal.json`) and `site_src/assets/app.css` (responsive `.md-body img` styling) so all figures render cleanly on the GitHub Pages portal.
 
 ## [0.17.0] - 2026-12-17 — Deep Audit Round 13: 100% Util, Equation Codegen, Data Extractor, IMAS/ParaView, HowTo, & Benchmark Coverage Completed (9 New Verified Bug Records; 159 Total)

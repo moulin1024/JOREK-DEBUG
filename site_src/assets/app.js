@@ -978,49 +978,49 @@
     root.innerHTML = `
       <section class="hero-header">
         <div>
-          <h1>4-Journal Publication Impact Audit (2021–2026)</h1>
+          <h1>4-Journal Publication Sensitivity Assessment (2021–2026)</h1>
           <p class="hero-subtitle">
-            Timeline-strict forensic audit of <strong>95</strong> post-2020 JOREK publications across
+            Timeline-strict review of <strong>95</strong> post-2020 JOREK publications across
             <em>Nuclear Fusion</em>, <em>Physics of Plasmas</em>, <em>PPCF</em>, and <em>Physical Review Letters</em>
-            against all <strong>${state.portal.meta.total_bugs}</strong> verified bug records.
+            against all <strong>${state.portal.meta.total_bugs}</strong> verified upstream code findings — intended as a constructive guide for community re-verification.
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn" id="jump-exhibits-btn">14 Smoking-Gun Exhibits ↓</button>
+          <button type="button" class="btn" id="jump-exhibits-btn">14 Annotated Figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
       </section>
 
-      <section class="kpi-grid" aria-label="Publication impact summary metrics">
+      <section class="kpi-grid" aria-label="Publication sensitivity summary metrics">
         <button type="button" class="kpi-card" data-impact-jump="executive summary">
-          <div class="kpi-label">Papers Audited</div>
+          <div class="kpi-label">Papers Reviewed</div>
           <div class="kpi-value">95</div>
           <div class="kpi-sub">90 full-text (94.7%) · 83 sim./mixed</div>
         </button>
         <button type="button" class="kpi-card kpi-critical" data-impact-jump="priority tier a1">
-          <div class="kpi-label">Tier A · High Risk</div>
+          <div class="kpi-label">Tier A · Primary</div>
           <div class="kpi-value">26</div>
-          <div class="kpi-sub">31.3% of sim. · 18 A1 smoking guns</div>
+          <div class="kpi-sub">31.3% of sim. · 18 direct matches</div>
         </button>
         <button type="button" class="kpi-card kpi-severe" data-impact-jump="remaining tier-b">
-          <div class="kpi-label">Tier B · Mod. / Cond.</div>
+          <div class="kpi-label">Tier B · Secondary</div>
           <div class="kpi-value">35</div>
           <div class="kpi-sub">42.2% of sim. · 6 direct matches</div>
         </button>
-        <button type="button" class="kpi-card kpi-high" data-impact-jump="top literature-impacting">
-          <div class="kpi-label">Affected (Tier A+B)</div>
+        <button type="button" class="kpi-card kpi-high" data-impact-jump="most frequent literature-relevant">
+          <div class="kpi-label">Elevated (Tier A+B)</div>
           <div class="kpi-value">73.5%</div>
-          <div class="kpi-sub">61 of 83 audited simulation papers</div>
+          <div class="kpi-sub">61 of 83 reviewed simulation papers</div>
         </button>
         <button type="button" class="kpi-card kpi-fixed" data-impact-jump="tier c">
-          <div class="kpi-label">Tier C · Clean</div>
+          <div class="kpi-label">Tier C · Low / Clean</div>
           <div class="kpi-value">22</div>
-          <div class="kpi-sub">26.5% verified clean / mitigated</div>
+          <div class="kpi-sub">26.5% unaffected or mitigated</div>
         </button>
-        <button type="button" class="kpi-card kpi-math" data-impact-jump="visual smoking-gun gallery">
-          <div class="kpi-label">Annotated Exhibits</div>
+        <button type="button" class="kpi-card kpi-math" data-impact-jump="annotated figure comparisons">
+          <div class="kpi-label">Annotated Figures</div>
           <div class="kpi-value">14</div>
-          <div class="kpi-sub">240-DPI cropped figures · Jump ↓</div>
+          <div class="kpi-sub">240-DPI technical notes · Jump ↓</div>
         </button>
       </section>
 
@@ -1054,7 +1054,7 @@
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     const jumpBtn = root.querySelector("#jump-exhibits-btn");
-    if (jumpBtn) jumpBtn.addEventListener("click", () => scrollToSection("visual smoking-gun gallery"));
+    if (jumpBtn) jumpBtn.addEventListener("click", () => scrollToSection("annotated figure comparisons"));
     root.querySelectorAll("[data-impact-jump]").forEach((btn) => {
       btn.addEventListener("click", () => scrollToSection(btn.getAttribute("data-impact-jump")));
     });
