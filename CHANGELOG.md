@@ -2,7 +2,7 @@
 
 All notable additions, mathematical verification updates, and bug-status transitions in this repository are recorded here.
 
-## [0.24.1] - 2026-12-18 — `RMHD-001` Provenance, `RMHD-001`/`RMHD-002` Impact-Window Corrections & `CORE-001` Dating/Magnitude Correction & `RMHD-023`/`CORE-002`/`CORE-006`/`CORE-012`/`CORE-017`/`FMHD-001`/`FMHD-014` Re-Grades (`T0` → `T1`) & `CORE-018`/`FMHD-005` Re-Grades (`T0` → `T2`) & `FMHD-010` Re-Grade (`T0` → `T4`)
+## [0.24.1] - 2026-12-18 — `RMHD-001` Provenance, `RMHD-001`/`RMHD-002` Impact-Window Corrections & `CORE-001` Dating/Magnitude Correction & `RMHD-023`/`CORE-002`/`CORE-006`/`CORE-012`/`CORE-017`/`FMHD-001`/`FMHD-014`/`FMHD-015` Re-Grades (`T0` → `T1`) & `CORE-018`/`FMHD-005` Re-Grades (`T0` → `T2`) & `FMHD-010` Re-Grade (`T0` → `T4`)
 
 - **`RMHD-001` regression commit corrected (`rmhd_core/RMHD-001_*.md`, `README.md`, `reports/publication_impact_report.md`):** the `* r0_corr` factor added by `4966f0253` (2021-04-16) was lost at merge `9cb93e063` (2021-05-17) on the `IMAS-3610-with_TeTi-switch-600` branch and reached `develop` between 2021-07-23 and 2021-07-30. Merge `e749632028` (2022-02-09), previously blamed, did not introduce it: both of its parents already lacked the factor.
 - **Historical window moved from February 2022 to late July 2021.** No publication tier changes: no paper had been excluded from `RMHD-001` on the basis of the old date, and *Hu 2022 NF* (already Tier A) now falls inside the window.
@@ -18,7 +18,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 - **`FMHD-005` re-graded `T0 Critical` → `T2 High` (record, `README.md`, `jorek_baseline.json`):** the spurious braking $2\mu u_\phi/R^2$ is real and on by default, but it is about $2\%$ of the physical viscous diffusion rate of a typical rotation profile, with braking times of about $90\,\text{ms}$ to $1.2\,\text{s}$ at the default viscosity, longer than most full-MHD simulations.
 - **`FMHD-010` re-graded `T0 Critical` → `T4 Low` (record, `README.md`, `jorek_baseline.json`):** the wrong zeroing index and the missing cross-derivative only shape the hard-coded $10^{-12}$ seed perturbation; the `model710` shared-variable writes store the same constants on every call, and the overwritten `rho_min` has no reader in `model710`.
 - **`FMHD-014` re-graded `T0 Critical` → `T1 Severe` (record, `README.md`, `jorek_baseline.json`):** the uninitialised `psi_norm` passed to `bootstrap_current` is a real silent error, but only with the opt-in `bootstrap = .true.` in the full-MHD models; the `model750` `n_order >= 5` index-0 writes need a compile-time 1T or no-neutral build and are partly loud.
-- **Updated priority distribution (`206` total records):** `20 T0 Critical` (`9.7%`) · `90 T1 Severe` (`43.7%`) · `69 T2 High` (`33.5%`) · `20 T3 Medium` (`9.7%`) · `7 T4 Low` (`3.4%`).
+- **`FMHD-015` re-graded `T0 Critical` → `T1 Severe` (record, `README.md`, `jorek_baseline.json`):** the grade rests on the spurious ionisation-energy terms in the ion time-derivative matrix of `model750` (opt-in `with_impurities`); the other items are Jacobian-only or deliberate and visible (explicit thermalisation, the `direction(2) == 3` open-boundary skip).
+- **Updated priority distribution (`206` total records):** `19 T0 Critical` (`9.2%`) · `91 T1 Severe` (`44.2%`) · `69 T2 High` (`33.5%`) · `20 T3 Medium` (`9.7%`) · `7 T4 Low` (`3.4%`).
 
 ## [0.24.0] - 2026-12-18 — Deep Audit Round 17: Extended `T0`–`T2` Full-Repository Completion Sweep & Live Binary/LAPACK/FFTW3 Reproductions (+3 Pure-Silent `T0` + 6 `T1` + 13 `T2`; `206` Total)
 
