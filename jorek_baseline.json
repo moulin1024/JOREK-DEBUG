@@ -380,8 +380,8 @@
     "RMHD-023": {
       "doc": "rmhd_core/RMHD-023_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
