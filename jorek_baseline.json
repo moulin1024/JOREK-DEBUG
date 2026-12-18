@@ -713,8 +713,8 @@
     "FMHD-005": {
       "doc": "full_mhd/FMHD-005_parallel_viscosity_broken_ibp_rigid_rotation_braking.md",
       "status": "open",
-      "severity": "critical",
-      "tier": 0,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
