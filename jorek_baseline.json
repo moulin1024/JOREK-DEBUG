@@ -1229,8 +1229,8 @@
     "PART-023": {
       "doc": "particles_and_rng/PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1238,8 +1238,8 @@
     "PART-024": {
       "doc": "particles_and_rng/PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1310,8 +1310,8 @@
     "PART-032": {
       "doc": "particles_and_rng/PART-032_mod_event_timestep_stalled_unpack_oneshot_overwrite_dgetrf_drop_and_xerbla.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1319,8 +1319,8 @@
     "PART-033": {
       "doc": "particles_and_rng/PART-033_re_gc_init_7x_weight_paren_typo_inverted_pitch_cdf_missing_nmpi_and_dropped_rk45_dt.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1328,8 +1328,8 @@
     "PART-034": {
       "doc": "particles_and_rng/PART-034_3d_wall_loads_trial_push_50pct_strike_shadowing_frozen_sim_time_and_exb_sign_flip.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1337,8 +1337,8 @@
     "PART-035": {
       "doc": "particles_and_rng/PART-035_particle_verification_gamma_for_ptot_nan_double_amu_scaling_and_pre_alloc_msd.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
