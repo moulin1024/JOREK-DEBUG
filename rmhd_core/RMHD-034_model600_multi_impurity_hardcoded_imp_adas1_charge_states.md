@@ -1,49 +1,41 @@
-# RMHD-034: Flagship `model600` Multi-Impurity `construct_imp_charge_states` Hardcodes `imp_adas(1)` / `imp_cor(1)` Instead of `index_main_imp` (`2.7×–16×` Charge-State, Ionization-Energy, & `Z_eff` Corruption)
+# RMHD-034: Model600 takes fluid impurity charge states from the first ADAS species
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-034` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (`LIVE` Multi-Impurity Flagship `model600` Disruptions / SPI / MGI: `construct_imp_charge_states` & `P_imp` Allocations Hardcode `imp_adas(1)` and `imp_cor(1)` Instead of `index_main_imp`, Silently Replacing Fluid Impurity $\bar{Z}$, $E_{\text{ion}}$, $dE_{\text{ion}}/dT$, $\alpha_e$, $n_e$, and $Z_{\text{eff}}$ With Background Species 1 [`2.7×–4×` Electron Density Error, `4×–10×` Ionization Energy Error, `7×–16×` `Z_eff_imp` Error])** |
+| **Severity** | **Severe — T1** |
 | **Category** | Flagship Reduced-MHD Multi-Impurity Charge-State Physics (`models/model600/mod_elt_matrix_fft.f90`) |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L368-L369), [L5338](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5338), [L5368-L5396](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5368-L5396), [L5458-L5490](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5458-L5490) |
-| **Affected Models** | **`model600`** *(counterpart to Full-MHD `model750` `FMHD-011`)* |
-| **Trigger Conditions** | Any multi-impurity `model600` simulation (`with_impurities = .true.`, `n_adas > 1`, `index_main_imp > 1`, e.g., background Be/C/W at slot 1 + fluid Ne/Ar SPI/MGI at `index_main_imp = 2`) |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90:364-370](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L364-L370), [models/model600/mod_elt_matrix_fft.f90:5368-5401](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5368-L5401), [models/model600/mod_elt_matrix_fft.f90:5456-5494](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5456-L5494), [models/model600/initialise_parameters.f90:365-379](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L365-L379) |
+| **Affected Models** | `model600` |
+| **Trigger Conditions** | Build with `with_impurities=.true.` and use ADAS with `2 <= index_main_imp <= n_adas` and different atomic data in slot 1. |
+| **Git Provenance** | [`cd93c00aad`](https://github.com/iterorganization/JOREK/commit/cd93c00aad2ec9032eab2d5ac796da90d07fcbfe) (2021-11-30), [`e807e4945a`](https://github.com/iterorganization/JOREK/commit/e807e4945a9a4bf638f02bf7af2809db84a5f444) (2022-02-07), [`a426737aac`](https://github.com/iterorganization/JOREK/commit/a426737aac295b901c862c64341c95fc843e866e) (2022-02-09), [`3714a37a88`](https://github.com/iterorganization/JOREK/commit/3714a37a882d95fe9286f51e315afce18d7ba433) (2022-11-16) |
 
 ---
 
-## 1. Detailed Bug Description & Proof
+**The charge distribution changes when the same fluid species moves between ADAS slots.** Model600 [selects the mass](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5338-L5353) by `index_main_imp`, passes that index to `total_imp_source` (lines 1379 and 1452), and [selects its radiation tables](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5797-L5806) accordingly. Yet [both work arrays](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L364-L370), [both interpolation branches and ionization energies](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5368-L5401), and [charge moments, derivatives and limits](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5456-L5494) use slot 1. These matching bounds explain why a different atomic number can silently give a plausible result.
 
-In `models/model600/mod_elt_matrix_fft.f90`, lines `1379, 1452, 5338, 5756, 5803` all honor `index_main_imp` for the fluid impurity's mass (`m_imp`), injection sources, and radiation (`Lrad`). However, `P_imp`/`dP_imp_dT` allocation (`L368-L369`) and the entire ADAS coronal charge-state / ionization-energy / `Z_eff` evaluator (`L5368-L5396, L5458-L5490`) hardcode index **`1`**:
-```fortran
-! L368-L369:
-allocate(P_imp(0:imp_adas(1)%n_Z))
-allocate(dP_imp_dT(0:imp_adas(1)%n_Z))
-...
-! L5368-L5384, L5458-L5468:
-if (allocated(imp_adas(1)%ionisation_energy)) then
-   call imp_cor(1)%interp_linear(density=20., temperature=log10(Te_corr_eV*EL_CHG/K_BOLTZ), ...)
-   do ion_i = 1, imp_adas(1)%n_Z
-      E_ion     = E_ion     + P_imp(ion_i)     * imp_adas(1)%ionisation_energy(ion_k)
-      dE_ion_dT = dE_ion_dT + dP_imp_dT(ion_i) * imp_adas(1)%ionisation_energy(ion_k)
-...
-do ion_i = 1, imp_adas(1)%n_Z
-   Z_eff = Z_eff + m_i_over_m_imp * rimp0_corr * P_imp(ion_i) * real(ion_i, 8)**2
-```
+## Reach
 
-### Quantitative Impact
-- **Be/C wall background at slot 1 + fluid Ar SPI/MGI at `index_main_imp = 2` ($T_e = 1\,\text{keV}$):** Ar's true $\bar{Z} \approx 16$, $E_{\text{ion}} \approx 4.6\,\text{keV}$, $\langle Z^2\rangle \approx 256$ are silently replaced by Be/C values ($\bar{Z} = 4\text{–}6$, $\langle Z^2\rangle = 16\text{–}36$) — **`2.7×–4.0×` error in impurity electron density, `4×–10×` error in ionization potential energy, and `7.1×–16.0×` error in `Z_eff_imp`** (directly corrupting Spitzer resistivity, pressure `Pe0`, and e–i thermalization)!
-- **W ($Z = 74$) background at slot 1 + fluid Ne ($Z = 10$) at `index_main_imp = 2`:** Ne is assigned W's $\bar{Z} \approx 25\text{–}45$ and $E_{\text{ion}} \sim 20\text{–}50\,\text{keV}$ (**`2.5×–4.5×` overestimation of $\bar{Z}$**)!
+[Fluid impurities default off](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L7-L10). Enabling them [defaults to one species in slot 1](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L796-L805), as in `SPI_600` and `SPI_600_rhon_TiTe` with Ne. The [namelist](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L187-L189) allows [multiple species with ADAS](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L365-L379). [Initialization preserves their order](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L36-L69) even with zero background concentration. Model600 [uses unified assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L91-L92), which [dispatches to the same matrix procedure](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L61-L67) for [both temperature models](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1083-L1125) independently of injection.
 
----
+## Slot swap test
 
-## 2. Minimal Reproduction
+A bounds-checked Fortran probe used the pinned allocation and charge routine, density correction and coronal modules with OPEN-ADAS ACD/SCD `96_ne` and `89_ar`. The two-temperature case used corrected electron temperature 1 keV, coronal density $10^{20}$ m$^{-3}$, corrected total and fluid impurity mass densities 1 and 0.1 in code units, and mass ratio 0.05.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_034`).
+| Slots | Fluid Ar index | Mean charge | `Z_eff_imp` | `ne_JOREK` | `Z_eff` |
+|---|---:|---:|---:|---:|---:|
+| Ar, Ne | 1 | 15.975 | 255.341 | 0.979875 | 2.22141 |
+| Ne, Ar | 2 | 9.953 | 99.114 | 0.949766 | 1.46938 |
 
----
+The [electron density includes main ions](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5433-L5464), so its decrease was only 3.1%. The impurity second moment `Z_eff_imp` fell 61%. Assumed single charges for Be/C–Ar or W–Ne cannot establish general error factors. Consequences include [electron pressure](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5662-L5665), [optional thermalization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5509-L5527) and [temperature-dependent resistivity](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_plasma_functions.f90#L188-L200).
 
-## 3. Fix Proposal
+With [optional energies](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_openadas.f90#L153-L181) absent, both orders yielded zero ionization energy. Supplying synthetic 1 eV steps only for Ar gave `E_ion=1.60817e-5` and `dE_ion_dT=1.84776e-5` in code units for index 1 and zeros for index 2.
 
-Replace every hardcoded `imp_adas(1)` and `imp_cor(1)` at `models/model600/mod_elt_matrix_fft.f90:368-369, 5368-5396, 5458-5490` with `imp_adas(index_main_imp)` and `imp_cor(index_main_imp)` (guarding `index_main_imp >= 1`).
+## Correction
+
+Use the selected index throughout allocation and evaluation. This restored both controls in the probe. Reject zero for fluid impurities before any lookup, retaining zero for background-only operation. Regress both permutations in each temperature model.
+
+## Git history
+
+On 2021-11-30 [`cd93c00aad`](https://github.com/iterorganization/JOREK/commit/cd93c00aad2ec9032eab2d5ac796da90d07fcbfe) replaced scalar mass selection with `imp_type(i_main_imp)` while retaining slot 1 for charge. On 2022-02-07 [`e807e4945a`](https://github.com/iterorganization/JOREK/commit/e807e4945a9a4bf638f02bf7af2809db84a5f444) introduced the scalar namelist selector. On 2022-02-09 [`a426737aac`](https://github.com/iterorganization/JOREK/commit/a426737aac295b901c862c64341c95fc843e866e) applied it to mass. On 2022-11-16 [`3714a37a88`](https://github.com/iterorganization/JOREK/commit/3714a37a882d95fe9286f51e315afce18d7ba433) moved existing allocations outside the loop. The discrepancy was present in the 2023-01-26 develop snapshot [`7ddd95a498`](https://github.com/iterorganization/JOREK/commit/7ddd95a4980df8e2ad76458b28ec12e93d037375).

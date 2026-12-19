@@ -3330,28 +3330,38 @@ def verify_rmhd_028():
 
 
 def verify_rmhd_029():
-    """RMHD-029: model004 doubly-periodic zero rows, model002-004 zeroed radial Hermite slopes, & model001 empty FFT stub."""
-    # 1. model004 doubly-periodic orphaned DOFs on 32x32 mesh (n_var=3, n_tor=3): top interior (nZ-2=30) * 4 DOFs * 3 * 3 = 1080
-    nR, nZ, n_var, n_tor = 32, 32, 3, 3
-    zero_rows_top_only = 4 * (nZ - 2) * n_var * n_tor
-    zero_rows_all_per = 4 * (nR + nZ - 3) * n_var * n_tor
-    assert zero_rows_top_only == 1080 and zero_rows_all_per == 2196
+    """Enumerate periodic index gaps and control the cubic slope and model001 dispatch cases."""
+    def holes(nr, nz, right=True):
+        # Each entry represents a four-DOF block in grid_bezier_square order.
+        rows = [list(range(j * nr + 1, (j + 1) * nr + 1)) for j in range(nz)]
+        if right:
+            for row in rows:
+                row[-1] = row[0]
+        rows[-1] = rows[0][:]
+        used = {block for row in rows for block in row}
+        return 4 * (max(used) - len(used))
 
-    # 2. model002-004 cubic Hermite radial profile n(R) = n0 + g*dR*s with zeroed nodal slopes n_s(0)=n_s(1)=0:
-    # Interpolant n_tilde(s) = n0 + g*dR*(3*s^2 - 2*s^3) => dn_tilde/dR = g*(6*s - 6*s^2)
-    g = 2.5
-    grad_node = g * (6.0 * 0.0 - 6.0 * 0.0)     # s = 0 -> 0.0 (-100% error)
-    grad_mid = g * (6.0 * 0.5 - 6.0 * 0.25)     # s = 0.5 -> 1.5*g (+50% overshoot)
-    assert grad_node == 0.0 and abs(grad_mid / g - 1.5) < 1e-15
+    small, supplied = holes(32, 32), holes(90, 90)
+    assert (small, supplied, holes(90, 6)) == (120, 352, 16)
+    assert holes(32, 32, right=False) == 0
+    assert (small * 3 * 3, supplied * 3 * 3) == (1080, 3168)
 
-    # 3. model001 default n_tor = 3 > n_tor_fft_thresh = 2 routes into empty mod_elt_matrix_fft stub
-    n_tor_def, n_tor_fft_thresh_def = 3, 2
-    uses_empty_fft_stub = (n_tor_def > n_tor_fft_thresh_def)
-    assert uses_empty_fft_stub
-    return (
-        f"model004 zero rows={zero_rows_top_only} ({zero_rows_all_per} full); "
-        f"model002-004 dn/dR node=0% / mid=+50%; model001 empty FFT stub={uses_empty_fft_stub}"
-    )
+    # Derivative on a unit interval with endpoint difference 2.5 and equal endpoint slopes.
+    def derivative(s, slope):
+        return 2.5 * (6*s - 6*s*s) + slope * (6*s*s - 6*s + 1)
+
+    points = (0.0, 0.5, 1.0)
+    assert [derivative(s, 0.0) for s in points] == [0.0, 3.75, 0.0]
+    assert all(derivative(s, 2.5) == 2.5 for s in points)
+
+    def selects_stub(lo, hi, n_tor=3, threshold=2):
+        return lo == 1 and hi == n_tor and n_tor >= threshold
+
+    assert selects_stub(1, 3) and selects_stub(1, 3, threshold=3)
+    assert not selects_stub(2, 3) and not selects_stub(1, 1, n_tor=1)
+    return (f"model004 scalar gaps={small}/{supplied} on 32/90 square grids "
+            f"({small * 9}/{supplied * 9} full rows), cubic gradient 0/3.75 vs 2.5, "
+            "model001 full-range FFT stub after build repair")
 
 
 def verify_fmhd_009():
@@ -3636,28 +3646,36 @@ def verify_vac_005():
 
 
 def verify_rmhd_030():
-    """RMHD-030: model333 singular 3D harmonic preconditioner (n_tor>3) & model306/333 open-BC NaN/sign flip."""
-    # 1. When n_tor > 3 and use_fft=.false. (preconditioner blocks), ELM_build_basis_functions sets HHZ=HHZ_p=HHZ_pp=1.0
-    #    for BOTH cos(n*phi) and sin(n*phi), making every 2x2 harmonic sub-block [[a, a], [a, a]] singular (det = 0).
-    a = 3.7
-    det_2x2 = a * a - a * a
-    assert det_2x2 == 0.0
+    """RMHD-030: local Gram matrix, regularized damping and oriented sheath flux."""
+    import math
 
-    # 2. model333/306 open BC: bdotn/abs(bdotn) or (Vpar0*ps0_s)/abs(Vpar0*ps0_s) raises ZeroDivisionError (IEEE NaN) at 0
-    nan_on_zero = False
-    try:
-        _ = 0.0 / abs(0.0)
-    except ZeroDivisionError:
-        nan_on_zero = True
-    assert nan_on_zero
+    def gram_det(pair):
+        x, y = zip(*pair)
+        def mean_product(a, b):
+            return sum(u * v for u, v in zip(a, b)) / len(a)
+        return mean_product(x, x) * mean_product(y, y) - mean_product(x, y)**2
 
-    # 3. model306 open BC sign flip on inward parallel flow: Vpar0*ps0_s < 0 -> Vpar0*ps0_s * normal = +|Vpar0*ps0_s| > 0!
-    vpar0, ps0_s = -1.5, 2.0
-    normal_bug = (vpar0 * ps0_s) / abs(vpar0 * ps0_s)
-    flux_bug = vpar0 * ps0_s * normal_bug
-    flux_true = vpar0 * ps0_s * (+1.0)  # outward normal_sign = +1 => negative (inward) flux
-    assert flux_bug == +3.0 and flux_true == -3.0
-    return f"model333 n>0 2x2 precond det={det_2x2:.1f} (50% rank-deficient); 0/0=NaN={nan_on_zero}; model306 inward flux {flux_true:+.1f}->{flux_bug:+.1f}"
+    # Eight planes, n_tor=5. The unit factors are placeholders only in FFT assembly.
+    angles = [2 * math.pi * k / 8 for k in range(8)]
+    physical = [(math.cos(p), math.sin(p)) for p in angles]
+    placeholders = [(1., 1.) for _ in angles]
+    assert math.isclose(gram_det(physical), 0.25)
+    assert gram_det(placeholders) == 0.0
+    # Compare -d(RHS)/dV with the coded coefficient of 1 after removing common factors.
+    b = eps = 1.e-3
+    def rhs(v):
+        return -v * b / (b + eps)
+    h = 1.e-5
+    damping = -(rhs(1 + h) - rhs(1 - h)) / (2 * h)
+    assert math.isclose(damping, 0.5)
+    assert math.isclose(1.0 / damping, 2.0)
+    # Choose positive field projection and positive tangential derivative.
+    for velocity in (1.5, -1.5):
+        signed = velocity * 2.0
+        assembled = signed * (signed / abs(signed))
+        assert assembled == 3.0
+        assert (assembled == signed) == (velocity > 0)
+    return "Direct subset volume Gram determinant 0 vs 0.25, damping 1 vs 0.5, inward factor +3 vs -3"
 
 
 def verify_fmhd_012():
@@ -3919,21 +3937,33 @@ def verify_stel_005():
 
 
 def verify_rmhd_031():
-    """RMHD-031: model501/502 var_rhon=var_rhoimp=8 IMAS 20x Ar / 10x Ne mis-scaling & index_main_imp=0 OOB."""
-    # 1. variable_names(8) checks var_rhon BEFORE var_rhoimp -> always returns 'rho_n'
-    var_rhon, var_rhoimp = 8, 8
-    label = "rho_n" if 8 == var_rhon else ("rho_imp" if 8 == var_rhoimp else "unknown")
-    assert label == "rho_n"
-    # IMAS exports impurity mass density using A_D=2 instead of A_imp (Ar=40 -> 20x, Ne=20 -> 10x)
-    ar_err = 40.0 / 2.0
-    ne_err = 20.0 / 2.0
-    assert ar_err == 20.0 and ne_err == 10.0
+    """RMHD-031: slot-eight dispatch, IMAS density scaling and validation order."""
+    # The same label is correct in 500, but triggers the wrong branch in 501 and 502.
+    def density_name(slot, neutral, impurity):
+        if slot == neutral:
+            return "rho_n"
+        if slot == impurity:
+            return "rho_imp"
+        return None
 
-    # 2. index_main_imp < 0 allows 0 -> 1-based imp_adas(0) OOB!
-    index_main_imp = 0
-    passes_bug_check = not (index_main_imp < 0 or index_main_imp > 1)
-    assert passes_bug_check is True and index_main_imp < 1
-    return f"model501/502 var(8)->'{label}' (IMAS Ar {ar_err:.0f}x, Ne {ne_err:.0f}x wrong); index_main_imp=0 passes check={passes_bug_check}"
+    assert density_name(8, 8, 0) == "rho_n"
+    assert density_name(8, 8, 8) == "rho_n"
+    assert density_name(8, 0, 8) == "rho_imp"
+    raw, n0, main_mass = 0.02, 1.e20, 2.0
+    for mass, ratio in [(40, 20), (20, 10)]:
+        as_neutral = raw * n0
+        as_impurity = raw * n0 * main_mass / mass
+        assert as_neutral / as_impurity == ratio
+
+    # Compare accepted inputs with valid one-based positions, including default 1.
+    for count in (0, 1, 2):
+        accepted = [i for i in range(-1, count + 2) if not (i < 0 or i > count)]
+        assert set(accepted) - set(range(1, count + 1)) == {0}
+    limit = 10
+    for requested in (1, 10, 11):
+        invalid = [i for i in range(2, requested + 1) if i > limit]
+        assert invalid == ([11] if requested == 11 else [])
+    return "Slot 8 selects rho_n, IMAS Ar/Ne ratios 20/10 at mass 2, invalid indices 0 and 11"
 
 
 def verify_rmhd_032():
@@ -3963,16 +3993,36 @@ def verify_rmhd_032():
 
 
 def verify_rmhd_033():
-    """RMHD-033: slab model001 default equil=.true. writes slot 3 > n_var=2 & model002-004 @n_input_profiles IndexError."""
-    # 1. model001 n_var=2, equil=.true. -> equilibrium.f90 writes slot 3 > n_var=2 (OOB)
-    n_var_001, equil_slot = 2, 3
-    assert equil_slot > n_var_001
+    """Check slab equilibrium dispatch, one-based field bounds and live profile row widths."""
+    def solves(restart=False, import_rz=False, equil=True, n_flux=0):
+        return not restart and ((equil and not import_rz) or n_flux > 1)
 
-    # 2. model002/004 write 2 profile cols and model003 writes 4, but header declares @n_input_profiles: 10 -> IndexError!
-    hdr = 10
-    cols_002, cols_003 = 2, 4
-    assert hdr > cols_002 and hdr > cols_003
-    return f"model001 equil=.true. accesses var {equil_slot}>n_var={n_var_001} OOB; @n_input_profiles={hdr} vs {cols_002}/{cols_003} cols (IndexError)"
+    assert solves() and not solves(restart=True) and not solves(import_rz=True)
+    assert not solves(equil=False) and solves(equil=False, n_flux=2)
+    for nvar in (2, 3, 4):
+        fields = range(1, nvar + 1)
+        assert (3 in fields) == (nvar > 2)
+        assert 0 not in fields and 1 in fields
+
+    # Mirror plot_live_data.py's split and indexing of a single numeric row after psin.
+    def read_row(line, declared):
+        data = [float(value) for value in line.split()[2:]]
+        return [data[i] for i in range(declared)]
+
+    for row, count in (("@input_profiles: 0.5 0.7 1.0", 2),
+                       ("@input_profiles: 0.5 0.7 1.4 1.0 2.0", 4)):
+        assert len(read_row(row, count)) == count
+        try:
+            read_row(row, 10)
+        except IndexError:
+            pass
+        else:
+            raise AssertionError("Mismatched count did not overrun the profile row")
+
+    invalid = [i for i in range(2, 11 + 1) if i not in range(1, 10 + 1)]
+    assert invalid == [11]
+    return ("model001 GS slot 3 exceeds 2 fields after build repair, "
+            "input_profiles 10 vs 2/4/2 columns, first invalid injection index 11")
 
 
 def verify_fmhd_013():
@@ -4412,13 +4462,56 @@ def verify_num_012():
 
 
 def verify_rmhd_034():
-    """RMHD-034: model600 construct_imp_charge_states hardcoding imp_adas(1) vs index_main_imp."""
-    # Be (Z=4) at slot 1 vs Ar (Z=16 at Te=1 keV) at index_main_imp=2
-    z_slot1, z_main = 4.0, 16.0
-    z_ratio = z_main / z_slot1
-    z2_ratio = (z_main ** 2) / (z_slot1 ** 2)
-    assert abs(z_ratio - 4.0) < 1e-12 and abs(z2_ratio - 16.0) < 1e-12
-    return f"Be(1)+Ar(2) at 1 keV: Z off {z_ratio:.1f}x, Z^2 (Z_eff_imp) off {z2_ratio:.1f}x"
+    """RMHD-034 checks a fluid Ar slot swap with sampled model600 coronal populations."""
+    import math
+
+    # P(q) from the Fortran probe at 1 keV and 1e20 m^-3 (ACD/SCD 89_ar, 96_ne).
+    # Negligible tails below 1e-15 are omitted. No ADAS reader is run here.
+    populations = {
+        "Ar": (0.0,) * 8 + (3.53112304434e-14, 5.68497533292e-12, 5.89367946685e-10,
+                             4.14484023894e-8, 2.25067125669e-6, 1.23662867297e-4,
+                             0.00331215949116, 0.0715709341139, 0.872227077786,
+                             0.0519594954544, 0.0008043775728),
+        "Ne": (0.0,) * 5 + (1.09734963618e-12, 3.76465958681e-9, 5.74470421911e-6,
+                             0.00198990556295, 0.0428308047283, 0.955173541239),
+    }
+    # dP/dT in K^-1 for the synthetic Ar-only energy fixture.
+    dpar = (0.0,) * 9 + (-6.19698999777e-18, -5.52966240160e-16, -3.24219755590e-14,
+                          -1.39439695122e-12, -5.59145090695e-11, -9.28201976218e-10,
+                          -7.37377646927e-9, -1.33713953479e-8, 2.10195361530e-8,
+                          7.11179527562e-10)
+
+    def evaluate(slots, main, fixed, energies=False):
+        assert slots[main - 1] == "Ar"
+        species = slots[main - 1 if fixed else 0]
+        p = populations[species]
+        assert math.isclose(sum(p), 1.0, abs_tol=1e-11, rel_tol=0.0)
+        z = sum(q * x for q, x in enumerate(p))
+        z2 = sum(q * q * x for q, x in enumerate(p))
+        ratio, rho, rimp = 0.05, 1.0, 0.1
+        ne = rho + (ratio * z - 1.0) * rimp
+        zeff = (rho - rimp + ratio * rimp * z2) / ne
+        energy = gradient = 0.0
+        if energies and species == "Ar":
+            # 1 eV per ionization step, central_density=1, dTe0_corr_dT=1.
+            e, kb = 1.602176565e-19, 1.3806488e-23
+            energy = ratio * e * 4e-7 * math.pi * 1e20 * z
+            gradient = ratio * e / kb * sum(q * x for q, x in enumerate(dpar))
+        return z, z2, ne, zeff, energy, gradient
+
+    control = evaluate(("Ar", "Ne"), 1, False, True)
+    swapped = evaluate(("Ne", "Ar"), 2, False, True)
+    assert evaluate(("Ne", "Ar"), 2, True, True) == control
+    assert evaluate(("Ar", "Ne"), 1, True, True) == control
+    assert evaluate(("Ar", "Ne"), 1, False)[4:] == swapped[4:] == (0.0, 0.0)
+    for result, reference in (
+        (control, (15.9749927954, 255.340916065, 0.979874964, 2.221410548, 1.608166142e-5, 1.847762207e-5)),
+        (swapped, (9.953172135, 99.114284889, 0.949765861, 1.469384700, 0.0, 0.0)),
+    ):
+        for value, expected in zip(result, reference):
+            assert math.isclose(value, expected, rel_tol=1e-8)
+    return (f"Sampled Ar/Ne swap with fluid Ar changes ne from {control[2]:.6f} to {swapped[2]:.6f} "
+            f"and Z_eff from {control[3]:.5f} to {swapped[3]:.5f}. Selecting the fluid slot restores both.")
 
 
 def verify_fmhd_014():
