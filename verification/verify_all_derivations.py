@@ -1632,60 +1632,87 @@ def verify_part_006():
 
 
 def verify_part_007():
-    """PART-007: Eckstein sputtered energy E = Y_E * E missing /Y."""
-    E0 = 250.0
-    Y = 2.34e-5
-    E_sput_true = 5.0
-    Y_E = Y * (E_sput_true / E0)
-    E_bug = Y_E * E0
-    E_fix = (Y_E / Y) * E0
-    assert_close(E_fix, E_sput_true, rel_tol=1e-12, msg="Fixed E_sput = (Y_E/Y)*E0")
-    assert_close(E_sput_true / E_bug, 1.0 / Y, rel_tol=1e-12, msg="Buggy E_sput is 1/Y = 42,735x too cold")
-    speed_ratio = math.sqrt(E_sput_true / E_bug)
-    assert_close(speed_ratio, 206.7, rel_tol=1e-2, msg="Speed 207x too slow")
-    return f"250eV D->W: E_bug={E_bug:.2e} eV ({1/Y:.0f}x too cold, speed {speed_ratio:.0f}x too slow)"
+    """PART-007 checks conditional energy normalization, two temperatures and wall weights."""
+    import math
+    e0, y, ye = 250.0, 2.34e-5, 4.68e-7
+    assert_close(ye * e0, 0.000117)
+    assert_close(ye * e0 / y, 5.0)
+    # A conditional coefficient needs no further yield division.
+    assert_close(y * (5.0 / e0) * e0, ye * e0)
+    ti, te, q = 30, 10, 1
+    assert (2*te + 3*q*te, 2*ti + 3*q*te) == (50, 90)
+    assert_close(math.sqrt(4.0) * 1.5 * ti, 90.0)
+
+    def weights(poloidal, toroidal):
+        distances = [1 - poloidal] * 2 + [poloidal] * 2
+        old = [d * ((-toroidal if i < 2 else toroidal) % 1) for i, d in enumerate(distances)]
+        new = [d * (1 - toroidal if i % 2 == 0 else toroidal) for i, d in enumerate(distances)]
+        return old, new
+
+    old, new = weights(0.2, 0.25)
+    for result, expected in zip(old + new, (0.6, 0.6, 0.05, 0.05, 0.6, 0.2, 0.15, 0.05)):
+        assert_close(result, expected)
+    old, new = weights(0.2, 0)
+    assert sum(old) == 0 and sum(new) == 1
+    return "Conditional table convention, 50 vs 90 eV incident energy, plane-boundary area sum 0 vs 1"
 
 
 def verify_part_008():
-    """PART-008: mod_coupled_projection filter_parallel n^4 damping & rep/epf M-times over-counting."""
-    # Field-aligned mode f = cos(m*theta - n*phi) with m = q*n:
-    # Exact B.grad f = (B_phi/R)*[-n*sin + m/q * sin] = 0!
-    # Buggy factors d/dphi onto BOTH terms: (B_phi/R)*[n*(-n*cos) + (-n)*(m/q * cos_shifted)]
-    # Wait: for harmonic H_m(phi) = cos(n*phi), dH/dphi = -n*sin(n*phi); exact (F0/R^2*v*H_p + [v,psi]/R*H)
-    # Using f(theta,phi) = cos(qn*theta)*cos(n*phi) + sin(qn*theta)*sin(n*phi) = cos(qn*theta - n*phi):
-    # Buggy applies H_p to poloidal bracket too:
-    #   T_part = -n*cos(qn*theta)*sin(n*phi) + n*sin(qn*theta)*cos(n*phi) = n*sin(qn*theta - n*phi)
-    #   P_part_true = -n*sin(qn*theta)*cos(n*phi) + n*cos(qn*theta)*sin(n*phi) = -n*sin(qn*theta - n*phi) -> sum = 0!
-    #   P_part_bug  = (-n*sin(qn*theta))*(-n*sin(n*phi)) + (n*cos(qn*theta))*(n*cos(n*phi)) = n^2*cos(qn*theta - n*phi)
-    #   <(T + P_bug)^2> = <n^2 sin^2 + n^4 cos^2> = 0.5*(n^2 + n^4)!
-    for n, expected in ((1, 1.0), (2, 10.0), (5, 325.0), (10, 5050.0)):
-        mean_sq_bug = 0.5 * (n ** 2 + n ** 4)
-        assert_close(mean_sq_bug, expected, rel_tol=1e-12, msg=f"n={n} buggy filter energy = 0.5(n^2+n^4)")
-    # rep/epf over-counting factor M = nstep_inner_loop / inner_stepsize
-    n_inner, step_inner = 100, 10
-    M = n_inner // step_inner
-    assert M == 10, "M=10x over-counting of rep/epf feedback"
-    return "field-aligned filter_parallel: n=5 -> 325, n=10 -> 5050 (exact=0); rep/epf inflated Mx"
+    """PART-008 compares batch means to full-step means and samples a helical filter mode."""
+    for stride in (100, 10):
+        for period in (1, 3, 120):
+            samples = []
+            rhs = 0.0
+            p = min(stride, period)
+            for start in range(0, 100, stride):
+                batch = [start + k for k in range(1, stride + 1) if k % p == 0]
+                samples.extend(batch)
+                rhs += sum(batch) / (stride // p)
+            assert_close(rhs, (100 // stride) * sum(samples) / len(samples))
+    for n in (1, 2, 5, 10):
+        square = 0.0
+        for i in range(128):
+            phi = 2 * math.pi * i / 128
+            phase = n * (0.7 - phi)
+            toroidal = n * math.sin(phase)
+            poloidal = -n * math.sin(phase)
+            assert_close(toroidal + poloidal, 0.0)
+            square += (toroidal + n**2 * math.cos(phase))**2 / 128
+        assert_close(square, (n**2 + n**4) / 2)
+    # A twofold density multiplier does not double a finite probability.
+    prob_ratio = math.expm1(-2) / math.expm1(-1)
+    assert_close(prob_ratio, 1 + math.exp(-1))
+    return "one batch unchanged, ten batches give 10x, n=10 filter mean square 5050, CX probability ratio 1.368 for optical depths 2 and 1"
 
 
 def verify_part_009():
-    """PART-009: Missing 1/R in kinetic<->GC conversion & spurious R in calc_Qin dBn(3)."""
-    # 3.5 MeV alpha in ITER: R = 6.2 m, B_Z = 1 T, B_phi = 5.3 T, pure v_R = v_alpha
-    m_alpha = 4.0 * ATOMIC_MASS_UNIT
-    q_alpha = 2.0 * EL_CHG
-    E_J = 3.5e6 * EL_CHG
-    v_R = math.sqrt(2.0 * E_J / m_alpha)
-    R = 6.2
-    B_Z, B_phi = 1.0, 5.3
-    B_norm = math.hypot(B_Z, B_phi)
-    # (v x b_hat)_phi = v_R * b_Z (in right-handed R,Z,phi: e_R x e_Z = +e_phi)
-    rho_phi = (m_alpha * v_R * (B_Z / B_norm)) / (q_alpha * B_norm)  # meters
-    dphi_bug_deg = math.degrees(rho_phi)
-    dphi_true_deg = math.degrees(math.atan2(rho_phi, R))
-    assert_close(dphi_bug_deg / dphi_true_deg, R, rel_tol=1e-3, msg="ITER dphi off by R=6.2x")
-    assert_close(dphi_bug_deg, 0.531, rel_tol=2e-2, msg="ITER dphi_bug ~ 0.531 deg")
-    assert_close(dphi_true_deg, 0.086, rel_tol=2e-2, msg="ITER dphi_true ~ 0.086 deg")
-    return f"ITER 3.5MeV alpha: dphi_bug={dphi_bug_deg:.3f} deg vs exact {dphi_true_deg:.3f} deg ({R:.1f}x)"
+    """PART-009 compares the conversion angle with Cartesian geometry and checks Qin's derivative."""
+    R, bz, bphi = 6.2, 1.0, 5.3
+    mass, charge = 4 * ATOMIC_MASS_UNIT, 2 * EL_CHG
+    radial_speed = math.sqrt(2 * 3.5e6 * EL_CHG / mass)
+
+    def displacement(zfield):
+        return mass * radial_speed * zfield / (charge * (zfield**2 + bphi**2))
+
+    # At phi = 0 the toroidal unit vector points along -y in JOREK.
+    rho = displacement(bz)
+    exact = math.atan2(rho, R)
+    assert math.isclose(R * math.tan(exact), rho)
+    assert math.isclose(rho / exact, R, rel_tol=1e-6)
+    assert displacement(0.0) == 0.0 and displacement(-bz) == -rho
+    assert math.isclose(math.hypot(math.cos(rho), math.sin(rho)), 1.0)
+
+    # Fixed R, psi_R = 1 + sin(phi), psi_Z = 0, F0 = 5, at phi = 0.
+    def bn(phi):
+        return math.hypot(1 + math.sin(phi), 5.0) / R
+
+    h = 1e-5
+    finite_diff = (bn(h) - bn(-h)) / (2 * h)
+    partial = 1.0 / (R**2 * bn(0))
+    assert math.isclose(partial, finite_diff, rel_tol=1e-8)
+    assert math.isclose(R * partial / finite_diff, R, rel_tol=1e-8)
+    return (f"R={R} m, 3.5 MeV radial alpha, angle {math.degrees(rho):.4f} vs "
+            f"{math.degrees(exact):.4f} deg, Qin derivative {R*partial:.5f} vs {finite_diff:.5f} T/rad")
 
 
 def verify_vac_003():
@@ -1945,25 +1972,24 @@ def verify_rmhd_016():
 
 
 def verify_part_010():
-    """PART-010: Stellarator calc_EBpsiU reversed E_es (200% v_ExB & 2x spurious E_par)."""
-    # Tokamak limit of model183: chi = F0 * phi => B_v = (0, 0, F0/R)
-    # Ideal MHD: d(psi/F0)/dt = (B . grad Phi) / B_v^2; E_true = +grad(Phi) - d(psi/F0)/dt * B_v
-    F0, R = 5.0, 2.0
-    Bv = (0.0, 0.0, F0 / R)
-    Bv2 = (F0 / R) ** 2
-    B = (0.2, -0.1, F0 / R)  # B . B_v = Bv2
-    grad_Phi = (1.5, -0.8, 0.4)
-    B_dot_gradPhi = sum(b * g for b, g in zip(B, grad_Phi))
-    dpsi_dt_over_F0 = B_dot_gradPhi / Bv2  # ideal MHD induction
-
-    E_true = tuple(g - dpsi_dt_over_F0 * bv for g, bv in zip(grad_Phi, Bv))
-    E_bug = tuple(-g - dpsi_dt_over_F0 * bv for g, bv in zip(grad_Phi, Bv))
-
-    Epar_true = sum(e * b for e, b in zip(E_true, B))
-    Epar_bug = sum(e * b for e, b in zip(E_bug, B))
-    assert_close(Epar_true, 0.0, abs_tol=1e-14, msg="Exact stellarator ideal E . B == 0")
-    assert_close(Epar_bug, -2.0 * B_dot_gradPhi, rel_tol=1e-12, msg="Buggy E . B == -2 (B . grad Phi)!")
-    return f"ideal E.B: fixed={Epar_true:.1e}, buggy={Epar_bug:.4f} (-2 B.gradPhi); v_ExB reversed 200%"
+    """PART-010 checks the model 183 sign convention and optional field-reader paths."""
+    radius, f0, chi_p, phi_r, phi_p = 2.0, 5.0, -5.0, 3.0, 4.0
+    b = chi_p / radius
+    psi_t = f0 * (phi_p / radius) / b
+    for sign in (-1, 1):
+        er = sign * phi_r
+        ephi = sign * phi_p / radius - psi_t * b / f0
+        assert_close(-er / b, sign * 1.2)
+        assert_close(ephi, 0.0 if sign == 1 else -4.0)
+    # Model 600 with density, no fluid neutrals or fluid impurities.
+    for two_temp in (False, True):
+        for vpar in (False, True):
+            nvar = 6 + int(vpar) + int(two_temp)
+            te = 7 + int(vpar) if two_temp else 0
+            assert (7 > nvar or 7 == te) == (not vpar)
+    delta, step, interval = 0.25, 0.02, 0.10
+    assert_close((delta / step) / (delta / interval), 5.0)
+    return "Vertical drift −1.2 vs +1.2, slot 7 conflicts without parallel flow, snapshot derivative ratio 5"
 
 
 def verify_part_011():
