@@ -841,8 +841,8 @@
     "FMHD-013": {
       "doc": "full_mhd/FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -949,8 +949,8 @@
     "STEL-004": {
       "doc": "stellarator/STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
