@@ -1523,25 +1523,26 @@ def verify_stel_001():
 
 
 def verify_stel_002():
-    """STEL-002: model180 open BC j_gvec = curl(B) missing -Bp / BigR."""
-    # Pure vacuum toroidal field B_phi = F0 / R => dB_phi/dR = -F0 / R^2, exact j_Z = 0
-    F0, R = 4.726, 2.0
-    Bp = F0 / R
-    Bp_R = -F0 / (R * R)
-    jZ_bug = -Bp_R
-    jZ_fix = -Bp_R - Bp / R
-    J_MA_m2 = (jZ_bug / MU_ZERO) * 1.0e-6
-    assert_close(jZ_fix, 0.0, abs_tol=1e-15, msg="Fixed vacuum curl = 0")
-    assert_close(jZ_bug, 1.1815, rel_tol=1e-4, msg="W7-A spurious j_Z = 1.1815 T/m")
-    assert_close(J_MA_m2, 0.9402, rel_tol=1e-3, msg="W7-A spurious J_Z = 0.94 MA/m^2")
-    return f"W7-A vacuum: buggy j_Z={jZ_bug:.4f} T/m ({J_MA_m2:.2f} MA/m^2!) vs exact 0"
+    """STEL-002 checks cylindrical curl and its projection in the open-edge penalty."""
+    f0, radius = 4.726, 2.0
+    bp = f0 / radius
+    jz = f0 / radius**2
+    exact = jz - bp / radius
+    assert_close(exact, 0.0, abs_tol=1e-15)
+    assert_close(jz / MU_ZERO * 1e-6, 0.9402, rel_tol=1e-3)
+
+    def edge(vertical, toroidal):
+        return -vertical * (jz - exact), (vertical**2 + toroidal**2) / f0
+
+    assert edge(0, -bp)[0] == 0 and edge(0, -bp)[1] > 0
+    assert edge(0, 0) == (0, 0)
+    for sign in (-1, 1):
+        assert_close(edge(sign * 0.2, -bp)[0], -sign * 0.2363, rel_tol=1e-12)
+    return f"Local curl error {jz:.4f} T/m, zero toroidal projection, tilted edge errors ±0.2363"
 
 
 def verify_stel_003():
-    """STEL-003: model183 3D sheath area dl vs normal_mag, Psi0_xy sign flip & nu_phi_source."""
-    # 1. W7-X-like helical-axis + rotating-ellipse 3D boundary:
-    #    R(s,phi) = R0 + d_ax*cos(Np*phi) + a*cos(s)*cos(Np*phi/2) - b*sin(s)*sin(Np*phi/2)
-    #    Z(s,phi) =    - d_ax*sin(Np*phi) + a*cos(s)*sin(Np*phi/2) + b*sin(s)*cos(Np*phi/2)
+    """Synthetic surface area, coordinate derivative and isolated source checks."""
     R0, d_ax, a, b, Np = 5.5, 0.45, 0.35, 0.80, 5
     worst_err = 0.0
     area_bug, area_exact = 0.0, 0.0
@@ -1563,22 +1564,35 @@ def verify_stel_003():
             area_bug += R * dl
             area_exact += R * normal_mag
     tot_err = (area_bug / area_exact - 1.0) * 100.0
-    assert_close(worst_err, -17.42, rel_tol=2e-2, msg="W7-X helical+ellipse peak area err ~ -17.4%")
-    assert_close(tot_err, -4.73, rel_tol=2e-2, msg="W7-X helical+ellipse total area err ~ -4.7%")
+    assert_close(worst_err, -17.42, rel_tol=2e-2, msg="Synthetic rotating ellipse peak area err ~ -17.4%")
+    assert_close(tot_err, -4.73, rel_tol=2e-2, msg="Synthetic rotating ellipse total area err ~ -4.7%")
 
-    # 2. Psi0_xy Jacobian-gradient sign flip: exact -(J_x/J)*Psi_y vs buggy +(J_x/J)*Psi_y (+2*(J_x/J)*Psi_y err)
-    xjac, xjac_x, Psi_y = 2.0, 0.6, 1.5
-    term_exact = -(xjac_x / xjac) * Psi_y
-    term_bug = +(xjac_x / xjac) * Psi_y
-    assert_close(term_bug - term_exact, 2.0 * (xjac_x / xjac) * Psi_y, rel_tol=1e-14, msg="+2(J_R/J)*Psi_Z error")
-
-    # 3. nu_phi_source inverted Jacobian amplification factor G = (1 - 2*lam)/(1 - lam)
-    lam = 0.8  # > 2/3 -> unstable!
-    G_bug = (1.0 - 2.0 * lam) / (1.0 - lam)
-    G_fix = 1.0 / (1.0 + lam)
-    assert_close(abs(G_bug), 3.0, rel_tol=1e-12, msg="nu_phi_source |G_bug|=3.0 > 1")
-    assert abs(G_fix) < 1.0, "Fixed implicit Euler |G_fix| < 1"
-    return f"W7-X 3D area: peak {worst_err:.1f}% (tot {tot_err:.1f}%); nu_phi_source lam=0.8 |G_bug|={abs(G_bug):.1f} > 1"
+    # x=t+t*t/2, y=s, Psi=s at t=0. Physical mixed derivative vanishes.
+    xt, xtt, ys = 1.0, 1.0, 1.0
+    jac = xt * ys
+    jac_x = xtt * ys**2 / jac
+    numerator_x_term = xtt * ys / jac**2
+    coded = numerator_x_term + jac_x * xt / jac**2
+    corrected = numerator_x_term - jac_x * xt / jac**2
+    assert coded == 2 and corrected == 0
+    # chi=R=s*(1+sin(phi)) at s=1 and phi=0 is constant at fixed R.
+    rp, rp_x, chi_x, chi_px = 1.0, 1.0, 1.0, 1.0
+    metric = rp * rp_x * chi_x
+    assert -2*rp*chi_px + metric == -1
+    assert -2*rp*chi_px + 2*metric == 0
+    # Isolated Euler step with target zero and initial potential one.
+    lam = 0.8
+    rhs = lam
+    coded = 1 + rhs / (-1 + lam)
+    corrected = 1 + rhs / (-1 - lam)
+    assert_close(coded, -3.0)
+    assert_close(corrected, 1 / (1 + lam))
+    # With a raw toroidal increment exactly offset by the geometry term.
+    for ratio in (1, 2):
+        raw = geometry = 0.25
+        assert ratio * raw - ratio * geometry == 0
+        assert raw - ratio * geometry == (1-ratio)*raw
+    return f"Synthetic area bias {worst_err:.1f}% peak, {tot_err:.1f}% integrated. Isolated Euler factor {coded:.2f} vs {corrected:.3f}."
 
 
 def verify_part_006():
@@ -4185,30 +4199,38 @@ def verify_core_015():
 
 
 def verify_stel_005():
-    """STEL-005: model183 mod_boundary_ndotB MPI skewed average, sbc_factor 0/0, & model180 multi-step zj divergence."""
-    # 1. W7-A n_mpi=16 boundary node 475: E18 counted on 2 ranks (k1=2), E19 on 1 rank (k2=1)
-    E18, E19 = 0.20, 0.80
-    avg_true = (E18 + E19) / 2.0
-    avg_mpi16 = (2 * E18 + 1 * E19) / 3.0
-    rel_err = abs(avg_mpi16 - avg_true) / avg_true
-    assert abs(avg_true - 0.50) < 1e-15 and abs(avg_mpi16 - 0.40) < 1e-15 and abs(rel_err - 0.20) < 1e-15
-
-    # 2. sbc_factor(0.0) with c1 = 0.0 -> 0/0 ZeroDivisionError (IEEE NaN / SIGFPE)
-    sbc_nan = False
-    try:
-        _ = math.tanh(0.0 / 0.0)
-    except ZeroDivisionError:
-        sbc_nan = True
-    assert sbc_nan
-
-    # 3. model180 missing -v*Bv2*zj0: after k=5 steps, zj_k = 5 * j_tgt instead of 1 * j_tgt!
-    j_tgt = 1.0
-    zj_bug, zj_fix = 0.0, 0.0
-    for _ in range(5):
-        zj_bug += j_tgt             # missing -zj0
-        zj_fix += (j_tgt - zj_fix)  # exact incremental form
-    assert zj_bug == 5.0 and zj_fix == 1.0
-    return f"W7-A n_mpi=16 ndotB avg={avg_mpi16:.2f} vs {avg_true:.2f} ({rel_err*100:.0f}% MPI skew); sbc 0/0={sbc_nan}; model180 5-step zj={zj_bug:.1f}x"
+    """Reconstruct cubic GVEC rank overlaps and solve a fixed two-row control."""
+    def counts(node, ranks, shared):
+        # 20 radial points, 24 poloidal. Only the axis value is shared.
+        total = 4*480 - (23 if shared else 0)
+        def multiplicity(first):
+            vertices = (first, first+24, first+25, first+1)
+            indices = [4*(v-1)+d-(23 if shared else 0)
+                       for v in vertices for d in range(1, 5)]
+            return sum(any(r*total//ranks < i <= (r+1)*total//ranks
+                           for i in indices) for r in range(ranks))
+        return multiplicity(node-25), multiplicity(node-24)
+    assert counts(476, 2, True) == (1, 1)
+    assert counts(475, 16, True) == (2, 2)
+    assert counts(475, 16, False) == (2, 1)
+    a, b = counts(476, 16, True)
+    assert (a, b) == (2, 1)
+    average = (a * 0.2 + b * 0.8) / (a + b)
+    assert_close(average, 0.4)
+    assert_close((0.2+0.8)/2, 0.5)
+    # K dPsi + M dj = -K Psi and M dj = F, with optional -M j on both rows.
+    def solve(include_old):
+        k, mass, force = 3.0, 2.0, 6.0
+        psi = current = 0.0
+        for _ in range(5):
+            old = mass*current if include_old else 0.0
+            dj = (force-old)/mass
+            psi += (-k*psi-old-mass*dj)/k
+            current += dj
+        return psi, current
+    assert solve(False) == (-2.0, 15.0)
+    assert solve(True) == (-2.0, 3.0)
+    return "Synthetic 16-rank cut at node 476 gives 0.4 vs 0.5. Fixed projection after five solves gives 15 vs 3."
 
 
 def verify_rmhd_031():
@@ -4838,21 +4860,33 @@ def verify_fmhd_015():
 
 
 def verify_stel_007():
-    """STEL-007: model183 CN DAE (-1)^n theta instability, Mach-1 clamped slope, & live int3d_new 15x R_c."""
-    # 1. Pure algebraic constraint with theta=0.5: R^{n+1} = (1 - 1/theta)*R^n + (1/theta)*eps -> -R^n + 2*eps
-    theta = 0.5
-    amp = 1.0 - 1.0 / theta
-    eps_amp = 1.0 / theta
-    assert abs(amp - (-1.0)) < 1e-12 and abs(eps_amp - 2.0) < 1e-12
-    # 2. Clamped Hermite slope=0 on linear f(s)=s: H_10(0.5)*1 = 0.5 vs exact midpoint 0.5, slope err 100%, mid derivative 1.5 (+50%)
-    # Hermite cubic h01(s) = 3s^2 - 2s^3 has derivative h01'(0.5) = 1.5 vs exact 1.0 (+50% overshoot)
-    dh01_mid = 6.0 * 0.5 - 6.0 * (0.5 ** 2)
-    assert abs(dh01_mid - 1.5) < 1e-12
-    # 3. Live int3d_new R_c with hardcoded harmonic 1 over n_coord_tor=29 at phi=0: sum(cos(0) for in=1,3..29) = (29+1)/2 = 15
-    n_coord_tor = 29
-    rc_scale = 1 + sum(1 for k in range(2, n_coord_tor + 1, 2))
-    assert rc_scale == 15
-    return f"CN DAE amp={amp:+.1f} (eps {eps_amp:.1f}x); Mach-1 Hermite mid-slope={dh01_mid:.1f} (+50%); int3d_new R_c scale={rc_scale}x"
+    """STEL-007 fixed-row constraints, Hermite control, 2T slot and normal orientation."""
+    import math
+    def advance(r, theta, eps=0):
+        return r + (-r + eps)/theta
+    assert advance(0, .5) == 0 and advance(1, .5) == -1
+    assert advance(-1, .5, .25) == 1.5 and advance(-1, 1) == 0
+    s = .5
+    assert 3*s**2-2*s**3 == .5 and 6*s*(1-s) == 1.5
+    fields = [0.]*8
+    fields[6:8] = (2., 3.)
+    def flow(t, v=1):
+        gamma = 5/3
+        return gamma/(gamma-1)*2*t*v
+    assert flow(fields[0]) == 0 and math.isclose(flow(sum(fields[6:8])), 25)
+    assert flow(5, 0) == 0
+    def inside(n):
+        basis = [1] + [1, 0]*((n-1)//2)
+        coefficients = [10, .2] + [0]*(n-1)
+        return sum(basis)*coefficients[0], sum(a*b for a,b in zip(basis,coefficients))
+    assert inside(1) == (10, 10)
+    repeated, correct = inside(29)
+    assert repeated == 150 and correct == 10.2
+    for wall, agree in [(11, False), (9, True)]:
+        def sign_out(rc):
+            return -math.copysign(1, rc-wall)
+        assert (sign_out(repeated) == sign_out(correct)) == agree
+    return "CN preserves zero and alternates mismatch, cubic midpoint slope 1.5, 2T flow 0 vs 25, geometry-dependent sign"
 
 
 def verify_part_025():
@@ -4947,18 +4981,39 @@ def verify_fmhd_017():
 
 
 def verify_fmhd_018():
-    """FMHD-018: model750 1T Qjac_p(T,UR) Te0 (0.5x), 1T open-BC 2x, 2x/0x E_ion_bg, model712 col swap, & NEO off."""
-    # Default 1T: Qvec has -T0*UgradRho, so d/dUR = -T0*UgradRho_UR; L4159 uses Te0 = 0.5*T0
-    T0, Te0, UgradRho_UR = 0.02, 0.01, 4.0
-    jac_exact = -T0 * UgradRho_UR
-    jac_bug = -Te0 * UgradRho_UR
-    assert abs(jac_bug / jac_exact - 0.5) < 1e-12
-    # 1T open BC: Ti0 = 0.5*T0 -> d/dT = 0.5 * d/dTi, but L575 uses 1.0 * rhoVdia_dot_n_Ti (2x)
-    ratio_openbc = 1.0 / 0.5
-    # model712 L2979 puts -Dn_perp_num * lap_V * lap_bf into col var_rho (0.0 in var_rhon diagonal)
-    diag_rhon_bug, offdiag_rho_bug = 0.0, -1e-6
-    assert abs(ratio_openbc - 2.0) < 1e-12 and diag_rhon_bug == 0.0 and offdiag_rho_bug < 0.0
-    return f"1T Qjac(T,UR)={jac_bug/jac_exact:.1f}x; openBC rhoVdia={ratio_openbc:.1f}x; 712 Dn_perp_num diag=0 (moved to var_rho)"
+    """Differentiate isolated full-MHD terms with all other coefficients frozen."""
+    from math import isclose
+
+    def derivative(fn, x):
+        h = 1.e-6
+        return (fn(x + h) - fn(x - h)) / (2 * h)
+
+    T, drho = .02, 4.
+    adv = derivative(lambda u: -T * u * drho, .3)
+    radial = -.5 * T * drho
+    assert isclose(adv, -T * drho) and isclose(2 * radial, adv)
+    flux = derivative(lambda temp: 3 * (.5 * temp), T)
+    assert isclose(2 * flux, 3.)
+    # Freeze all geometry except the test and trial toroidal gradients.
+    gamma, energy, D, Dpar, sc, Bp2_over_B2 = 5/3, .3, .4, .9, .1, .6
+    def bg(imp_grad):
+        dif = 1.2 - imp_grad
+        return -(gamma - 1) * energy * (D * dif + (Dpar + sc - D) * Bp2_over_B2 * dif)
+    expected = derivative(bg, .7)
+    perp = (gamma - 1) * energy * D
+    parallel = (gamma - 1) * energy * (Dpar + sc - D) * Bp2_over_B2
+    one_temp = perp + parallel + perp + parallel
+    assert isclose(one_temp, 2 * expected) and not isclose(expected, 0.)
+    # Check both density columns and the disabled control.
+    for dn in (0., 1e-6):
+        def neutral(plasma, gas):
+            return -dn * 2 * (3 * gas)
+        true = (derivative(lambda x: neutral(x, 2.), 1.),
+                derivative(lambda x: neutral(1., x), 2.))
+        assembled = (-dn * 2 * 3, 0.)
+        assert all(isclose(a, b) for a, b in zip(true, reversed(assembled)))
+        assert (true[0] == assembled[0]) == (dn == 0.)
+    return f"1T radial {radial:g} vs {adv:g}, boundary ratio {3/flux:.1f}, background {one_temp:g} vs {expected:g}, 712 columns reversed for nonzero diffusion"
 
 
 def verify_fem_015():
