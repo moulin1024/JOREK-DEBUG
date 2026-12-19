@@ -1596,30 +1596,39 @@ def verify_stel_003():
 
 
 def verify_part_006():
-    """PART-006: Homma sign() folding (E[mu]=1/2 vs 1/3) & Takizuka-Abe collisions."""
-    # 1. Homma |alpha| > 1 clipped integral
-    N = 100000
-    h = 1.0 / N
-    mean_bug = sum(abs(2.0 * math.sqrt((i + 0.5) * h) - 1.0) * h for i in range(N))
-    mean_fix = sum((2.0 * math.sqrt((i + 0.5) * h) - 1.0) * h for i in range(N))
-    assert_close(mean_bug, 0.5, rel_tol=1e-5, msg="Buggy E[|2*sqrt(R)-1|] = 1/2")
-    assert_close(mean_fix, 1.0 / 3.0, rel_tol=1e-5, msg="Exact E[2*sqrt(R)-1] = 1/3")
+    """PART-006 checks clipped angular moments, scattering and relative energy."""
+    import math
+    n = 20000
+    r = [(i + 0.5) / n for i in range(n)]
+    raw = [2 * math.sqrt(u) - 1 for u in r]
+    for sign in (-1, 1):
+        folded = [math.copysign(x, sign) for x in raw]
+        assert_close(sum(folded) / n, 0.5 * sign)
+        assert_close(sum(raw) / n * sign, sign / 3)
+        assert sum(sign * y != x for x, y in zip(raw, folded)) == n // 4
 
-    # 2. Takizuka-Abe large-angle xi = tan(u*pi/2) -> Theta = pi*u
-    sin2_bug = sum(math.sin(PI * (i + 0.5) * h) ** 2 * h for i in range(N))
-    sin2_fix = 2.0 / 3.0
-    assert_close(sin2_bug, 0.5, rel_tol=1e-6, msg="Buggy E[sin^2 Theta] = 1/2")
-    assert_close((sin2_bug / sin2_fix - 1.0) * 100.0, -25.0, rel_tol=1e-4, msg="-25% pitch-angle scattering")
+    # Integrate the conditional first moment against the Maxwell speed density.
+    # The common density constant and step size cancel in each ratio.
+    for qhat, ref in [(0.005, 0.0), (0.5, 47.6), (1.0, 95.7), (1.5, 78.6)]:
+        coded = corrected = 0.0
+        for i in range(120000):
+            w = (i + 0.5) / 10000
+            weight = w**5 * math.exp(-0.5 * w * w)
+            alpha = -qhat * w * (1 - w * w / 5)
+            mean = min(1.0, max(-1.0, alpha)) / 3
+            corrected += weight * mean
+            coded += weight * (math.copysign(0.5, alpha) if abs(alpha) > 1 else mean)
+        assert_close(100 * (coded / corrected - 1), ref, abs_tol=0.05)
 
-    # 3. v_perp = 0, v3 = -v, Theta = pi => |v'|^2 = 9 * v^2!
-    v3 = -1.0
-    nv = abs(v3)
-    one_minus_cos = 2.0  # Theta = pi
-    v3_prime_bug = v3 - nv * one_minus_cos  # -3.0 -> E = 9x!
-    v3_prime_fix = v3 - v3 * one_minus_cos  # +1.0 -> E = 1x!
-    assert_close(v3_prime_bug ** 2, 9.0, rel_tol=1e-14, msg="9x energy violation at v3<0, Theta=pi")
-    assert_close(v3_prime_fix ** 2, 1.0, rel_tol=1e-14, msg="Fixed energy strictly conserved")
-    return "Homma E[mu]=0.500 (vs 0.333, +50%); TA E[sin^2T]=-25.0%, v3<0 energy=9.0x"
+    assert_close(sum(math.sin(math.pi * u)**2 for u in r) / n, 0.5)
+    assert_close(sum(4 * u * (1 - u) for u in r) / n, 2 / 3)
+    for vz in (-1.0, 1.0):
+        for c in (-1.0, 0.0, 1.0):
+            transverse2 = 1 - c*c
+            energy = transverse2 + (vz - abs(vz)*(1-c))**2
+            assert_close(energy, 5 - 4*c if vz < 0 else 1)
+            assert_close(transverse2 + (vz - vz*(1-c))**2, 1)
+    return "Clipped mean magnitude 1/2 vs 1/3, mean sin² 1/2 vs 2/3, negative-axis relative energy up to 9×"
 
 
 def verify_part_007():
@@ -5054,21 +5063,46 @@ def verify_core_016():
 
 
 def verify_stel_008():
-    """STEL-008: mod_chi (-1)/2==0 OOB & axis xjac==0 NaN + model183 2T dirichlet/natural%Ti/Te bypass."""
-    # Fortran integer division toward zero: (-1)/2 == 0 -> index 0+1=1 when l=0
-    l = 0
-    fortran_idx = int((l - 1) / 2) + 1
-    assert fortran_idx == 1
-    # get_chi_corr divides by xjac=0 on axis
-    xjac = 0.0
-    axis_div_zero = (xjac == 0.0)
-    # model183 2T: var_T == 0 while var_Ti=6, var_Te=8; L116 only tests k==var_T; L313 only tests natural%T
-    var_T, var_Ti, var_Te = 0, 6, 8
-    dirichlet_Ti, natural_Ti = False, True
-    skipped_L116 = (var_Ti == var_T and not dirichlet_Ti)
-    caught_L313 = (False)  # natural%T is False even though natural%Ti is True
-    assert axis_div_zero and (not skipped_L116) and (not caught_L313)
-    return f"l=0 -> (l-1)/2+1={fortran_idx} OOB; axis xjac=0 NaN; 2T var_Ti={var_Ti}!=var_T={var_T} bypasses dirichlet & FATAL"
+    """Model the Dommaschk indices and partial sum, axis metric, and model183 boundary switches."""
+    import math
+
+    def bad_indices(cutoff):
+        # Fortran integer division truncates toward zero.
+        return [(ell, k, abs(ell - 1)) for ell in range(cutoff + 1)
+                for k in range(int((ell - 1) / 2) + 1)
+                if abs(ell - 1) > cutoff]
+
+    assert bad_indices(0) == [(0, 0, 1)]
+    assert not bad_indices(1) and not bad_indices(9)
+    # NaN sentinel for the unassigned tail of a first-order evaluation.
+    v = [3., 4., math.nan]
+    full = [0. + x for x in v]
+    limited = [0. + x for x in v[:2]] + [0.]
+    assert full[:2] == limited[:2] and math.isnan(full[2]) and limited[2] == 0.
+
+    def metric(s, t):
+        # R = R0+s, Z = s*t. Only the Z_st term survives in xjac_x.
+        rs, rt, zs, zt, zst = 1., 0., t, s, 1.
+        return rs * zt - rt * zs, rs * zst, zst * (rs * zt + rt * zs)
+
+    jac, jac_s, numerator = metric(0., 0.)
+    assert numerator == jac == 0. and jac_s == 1.
+    jac, _, numerator = metric(.25, 0.)
+    assert numerator / jac == 1.
+
+    def rejected(mach, parallel, natural):
+        return (mach and parallel) or 'rho' in natural or 'T' in natural
+
+    for parallel in (False, True):
+        for species, index in [('Ti', 6), ('Te', 7 + int(parallel))]:
+            var_t = 0
+            fixed = {'T': True, species: False}
+            skipped = index == var_t and not fixed['T']
+            assert not skipped and not fixed[species]
+            assert not rejected(False, parallel, {species})
+            assert rejected(False, parallel, {species, 'T'})
+            assert rejected(True, parallel, {species}) == parallel
+    return "N third index 1 exceeds cutoff 0, undefined tail, axis 0/0 and species-only boundary omissions"
 
 
 def verify_diag_019():
@@ -5277,24 +5311,43 @@ def verify_stel_009():
 
 
 def verify_stel_010():
-    """STEL-010: model183 open-BC j_par /BigR vs /BigR**2 metric (-450% W7-X), sheath 95% heat loss/heating, & GVEC T_equil."""
-    # 1. Pure toroidal vacuum chi = -F0*phi -> exact Psi_phiphi coeff in div(Bv^2 grad_perp Psi) is 0; buggy /BigR gives (1-R)*F0^2/R^4
-    err_w7x = 1.0 - 5.5  # -4.5 (-450% of F0^2*Psi_phiphi/R^4!)
-    err_w7a = 1.0 - 2.0  # -1.0 (-100%)
-    assert abs(err_w7x - (-4.5)) < 1e-15 and abs(err_w7a - (-1.0)) < 1e-15
-    # 2. Sheath energy balance when with_vpar = .false. (gamma=5/3, gamma_Stangeby=7.0 -> gamma_sheath = (2/3)*(3.5 - 1 - 5/6) = 10/9)
-    gamma = 5.0 / 3.0
-    gamma_stangeby = 7.0
-    gamma_sheath = (gamma - 1.0) * (0.5 * gamma_stangeby - 1.0 - 0.5 * gamma)  # 1.111111...
-    q_tot_stangeby = (gamma - 1.0) * 0.5 * gamma_stangeby  # 7/3 = 2.3333 in p-eq units
-    q_code = gamma_sheath - 1.0                            # 1/9 = 0.1111 -> misses 95.24% (21x too small)!
-    frac_missed = 1.0 - (q_code / q_tot_stangeby)
-    dT_dt_sheath = (1.0 - 0.0) - q_code                    # +8/9 > 0 spurious wall heating!
-    # Grazing recycling mass source at |b.n|=0.02, c1=sin(5 deg), r_rho=1.0, s_min=0
-    bn, c1 = 0.02, math.sin(5.0 * math.pi / 180.0)
-    gamma_net = bn * math.tanh(bn / c1) - 1.0 * bn  # < 0: solid wall injects mass!
-    assert abs(frac_missed - 20.0 / 21.0) < 1e-14 and dT_dt_sheath > 0.88 and gamma_net < -0.015
-    return f"W7-X j_par Psi_pp err={err_w7x*100:.0f}%; sbc_T misses {frac_missed*100:.1f}% heat (dT/dt=+{dT_dt_sheath:.3f}>0); grazing mass={gamma_net:.4f}<0"
+    """STEL-010 toroidal cancellation, local sheath balance and a profile-gradient control."""
+    import math
+    for radius in (1., 2., 5.5):
+        chi_phi, psi_pp = -1., 1.
+        bv2 = (chi_phi/radius)**2
+        lap_term = bv2*psi_pp/radius**2
+        dphi = chi_phi*psi_pp/radius**2
+        coded = lap_term - chi_phi*dphi/radius
+        proper = lap_term - chi_phi*dphi/radius**2
+        assert math.isclose(coded/lap_term, 1-radius, abs_tol=1e-14)
+        assert abs(proper) < 1e-14
+    gamma = 5/3
+    for physical, expected in ((7, 1/21), (8, 1/6)):
+        sheath = (gamma-1)*(physical/2 - 1 - gamma/2)
+        total = (gamma-1)*physical/2
+        assert math.isclose((sheath-1)/total, expected)
+        assert math.isclose(sheath-1 + gamma + gamma*(gamma-1)/2, total)
+        assert 1-(sheath-1) > 0
+    assert 1-(4.5-1) == -2.5
+    def flux(b, reflection, minimum):
+        c1 = math.sin(math.radians(5))
+        return b*(math.tanh(b/c1)-reflection) + math.sin(math.radians(minimum))
+    assert flux(.02, 0, 0) > 0 and flux(.02, 1, 0) < 0
+    assert flux(.02, 1, 1) > 0 and flux(.05, 1, 1) < 0
+
+    # Analytical profile with supplied nonzero width, no x-point.
+    def slope(s, width, center):
+        z = (s-center)/width
+        return (1e-6-1e-8)*(-.5*(1-math.tanh(z))-.5*(1-s)/(width*math.cosh(z)**2))
+    try:
+        slope(.5, 0., 0.)
+    except ZeroDivisionError:
+        pass
+    else:
+        raise AssertionError("Expected the preset width to be singular")
+    assert math.isclose(slope(.5, 1., 5.), -9.89999984926e-7, rel_tol=1e-10)
+    return f"Normalized toroidal remainder 0, -1, -4.5; local reflected flux at 1 degree {flux(.02,1,1):+.5f} and {flux(.05,1,1):+.5f}; zero width singular"
 
 
 def verify_fmhd_019():
@@ -5462,18 +5515,32 @@ def verify_fmhd_021():
 
 
 def verify_stel_011():
-    """STEL-011: Stellarator rank-0 stop deadlocks, worker element%chi dealloc, dropped aux_nodes, intent(in) velocity, & live_data."""
-    # 1. Broadcast_elements worker assignment `element(ife) = anelement` deallocates allocated worker chi
-    worker_chi_allocated_before = True
-    anelement_chi_allocated = False
-    worker_chi_allocated_after = anelement_chi_allocated  # F2008 intrinsic derived-type assignment deallocates allocatable components
-    assert worker_chi_allocated_before and not worker_chi_allocated_after
-    # 2. model710 init_live_data_model passes fake psi_axis=0, psi_bnd=1 (dpsi=1.0) vs physical dpsi=-0.266 into F_profile: sqrt(dpsi*(F_mid^2-F0^2)+F0^2)
-    f0, f_mid_sq_diff, dpsi_true = 3.0, -2.0, 0.266326
-    f_true = math.sqrt(dpsi_true * f_mid_sq_diff + f0 ** 2)
-    f_fake = math.sqrt(1.0 * f_mid_sq_diff + f0 ** 2)
-    assert abs(f_fake - math.sqrt(7.0)) < 1e-15 and abs(f_fake - f_true) > 0.25
-    return f"11 rank-0 MPI stop deadlocks; worker chi deallocated={not worker_chi_allocated_after}; fake-dpsi F={f_fake:.3f} vs {f_true:.3f}"
+    """Check the integrated F-profile counterexample and upper X-point sentinel."""
+    from math import isclose, sqrt, tanh
+
+    # Quadratic test profile at a fixed normalized coordinate away from attenuation.
+    def mid(x):
+        return 2.7 + .25 * x + .1 * x * x
+
+    x, f0, h = .4, 3., 1.e-6
+    m, dm = mid(x), .25 + .2 * x
+    values = []
+    for span in (1., .266326):
+        def field(s):
+            return sqrt(f0 ** 2 + span * (mid(s) ** 2 - f0 ** 2))
+
+        f = field(x)
+        df = (field(x + h) - field(x - h)) / (2 * h * span)
+        assert isclose(f * df, m * dm, rel_tol=1.e-8)
+        values.append(f)
+    assert abs(values[0] - values[1]) > .1
+    # Density upper attenuation at Z=0, only when xpoint and upper branch apply.
+    def upper(zx):
+        zstar = max(-40., min(40., -zx / .1))
+        return .5 * (1. - tanh(zstar))
+
+    assert upper(-99.) == 0. and upper(99.) == 1.
+    return f"F={values[0]:.4f}/{values[1]:.4f}, FF'={m * dm:.5f} for both spans, upper attenuation 0 vs 1"
 
 
 def verify_part_031():
@@ -5849,18 +5916,26 @@ def verify_core_019():
 
 
 def verify_stel_012():
-    """STEL-012: model180 setup_boundary_condition missing Hermite bnd_element%size scaling & even m_pol_bc zero rows."""
-    # 1. At a 2:1 boundary element grading (s_left = 0.2, s_right = 0.1), omitting bnd_element%size on dPsi/du creates 2x slope jump
-    s_left, s_right, true_dpsi_dl = 0.2, 0.1, 3.5
-    stored_dof_unscaled = s_left * true_dpsi_dl  # unscaled dPsi/du on element 1
-    eval_slope_right = (stored_dof_unscaled * s_right) / s_right  # interior multiplies by element%size -> jump s_left/s_right = 2.0x!
-    jump_ratio = s_left / s_right
-    # 2. Even m_pol_bc = 16, n_tor = 5: populated poloidal modes = 1 + 2*((16-1)//2) = 15 < 16 -> 5 zero rows/cols!
-    m_pol_bc, n_tor = 16, 5
-    populated_modes = 1 + 2 * ((m_pol_bc - 1) // 2)
-    zero_rows = (m_pol_bc - populated_modes) * n_tor
-    assert abs(jump_ratio - 2.0) < 1e-12 and populated_modes == 15 and zero_rows == 5
-    return f"missing bnd_element%size causes {jump_ratio:.1f}x dPsi/dl jump at 2:1 grading; even m_pol_bc={m_pol_bc} leaves {zero_rows} zero rows/cols"
+    """STEL-012 checks the actual odd/even Fourier pairing of the model 180 solve."""
+    import math
+    for m_count in (1, 15, 16, 35, 36, 128):
+        rows, cols = set(), set()
+        for n in range(1, 4):
+            scale = (2 if n == 1 else 1) * math.pi * 4.726 / 5
+            for m in range(1, m_count + 1):
+                for mm in range(1, m_count + 1):
+                    a = 0.0
+                    if m % 2 == 1 and mm == m + 1:
+                        a = -math.pi * (mm // 2)
+                    elif m % 2 == 0 and mm == m - 1:
+                        a = math.pi * (m // 2)
+                    if a * scale:
+                        assert (n, m) not in rows and (n, mm) not in cols
+                        rows.add((n, m))
+                        cols.add((n, mm))
+        missing = 3 if m_count % 2 else 0
+        assert 3 * m_count - len(rows) == 3 * m_count - len(cols) == missing
+    return "Three toroidal blocks, three zero pivots for odd counts, full pairing for 16, 36 and 128"
 
 
 def verify_vac_008():

@@ -1,86 +1,36 @@
-# PART-006: Homma Distorted-Maxwellian `sign()` Hemisphere Folding ($+95.7\%$ Heat-Flux Bias) & Takizuka–Abe Collision Non-Isotropy / $9\times$ Energy Violation
+# PART-006: Impurity collision sampling folds clipped directions and can violate relative energy conservation
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `PART-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Silent $+48\text{–}96\%$ Ion Thermal-Force Heat-Flux Bias & $-25\%$ Large-Angle Pitch Scattering / $9\times$ Energy Jump)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Kinetic Coulomb Collisions (`particles/mod_collisions.f90`) |
-| **Affected File(s)** | [particles/mod_collisions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L62-L77), [L339-L341](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L339-L341) |
-| **Affected Models** | Kinetic impurity (`ics`) & binary Coulomb collision simulations (`use_kin_bg_collisions = .true.`, Homma2012/2013/2020) |
-| **Trigger Conditions** | **Bug A:** Any Homma thermal-force collision run where $|\alpha(w)| > 1$ (e.g. SOL/pedestal heat flux, default `homma2020_alpha = 1.5`). **Bug B:** Large-angle Takizuka–Abe collisions ($D_u \Delta t \ge 1$, routine for high-$Z$ impurities in divertor/SOL) & $v_\perp < 10^{-14}$ with $v_3 < 0$ |
-| **Git Provenance** | [`b173b5757a`](https://github.com/iterorganization/JOREK/commit/b173b5757a47055c18cb23fb426b1c613b50dac7) (2025-03-05) |
+| **Affected File(s)** | [particles/mod_collisions.f90:55-85](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L55-L85), [particles/mod_collisions.f90:317-352](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L317-L352), [particles/mod_particle_evolution.f90:582-623](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_evolution.f90#L582-L623) |
+| **Affected Models** | Kinetic impurities with magnetized background collisions |
+| **Trigger Conditions** | Enabled `ics` background collisions with positive charge and raw background temperature at least 1 eV reach the sampler. Each error has a separate velocity or scattering threshold. |
+| **Git Provenance** | [`b173b5757a`](https://github.com/iterorganization/JOREK/commit/b173b5757a47055c18cb23fb426b1c613b50dac7) (2025-03-05), [`a3dde57907`](https://github.com/iterorganization/JOREK/commit/a3dde579073427986c9c1ea26addf51705416511) (2025-03-05), [`6904dcad93`](https://github.com/iterorganization/JOREK/commit/6904dcad93d5d677ccd6979afe0d4731d50d3177) (2025-03-05), [`1d026bfbd2`](https://github.com/iterorganization/JOREK/commit/1d026bfbd26a4ba8e64fb27d34141e9a96b0e369) (2025-03-10) |
 
 ---
 
-## 1. Detailed Bug Description
+## Reach
 
-### Bug A: Fortran `sign()` Translates `(2*sqrt(R) - 1) * sgn(alpha)` Into `|2*sqrt(R) - 1| * sgn(alpha)` ([mod_collisions.f90:L339-L341](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L339-L341))
-```fortran
-! particles/mod_collisions.f90:334, 340 (BUGGY!)
-! Comment L334: (2 Sqrt[R] - 1) * Sign[alpha]
-where(abs(alpha) .gt. 1.d0) cos_theta_2 = sign(2.d0*sqrt(R)-1.d0, alpha) ! BUG: Fortran sign(A,B) = |A|*sgn(B)!
-```
+[Collisions default off](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L943-L946). Both [ordinary](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/particle_imp_xpoint_600/input#L169-L177) and [fixed RNG](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/particle_imp_xpoint_600_fixed_rng/input#L178-L186) X-point inputs enable them for group 2. After the [temperature gate](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_evolution.f90#L393-L402), [charged particles](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_evolution.f90#L582-L623) use Homma2013 or the preset Homma2020 with the magnetized sampler. There are [20 draws](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_evolution.f90#L299-L301) per eligible particle substep. This establishes access, not threshold frequency.
 
-### Bug B: Takizuka–Abe Non-Isotropic Large-Angle Scattering & Energy Violation at $v_\perp \approx 0$ ([mod_collisions.f90:L62-L77](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L62-L77))
-```fortran
-! particles/mod_collisions.f90:62-77 (BUGGY on L65 and L77!)
-if (Du * dt .lt. 1d0) then
-  xi = boxmueller_transform(u(1:2))*sqrt(Du*dt)
-else
-  xi = tan(u(1) * PI/2.d0)       ! BUG 1: uniform in Theta (not cos Theta!) -> -25% E[sin^2 Theta]!
-endif
-...
-if (nvp .lt. 1d-14) then
-  delta_v = [nv*sin_theta*cos_phi, nv*sin_theta*sin_phi, -nv*one_minus_cos_theta] ! BUG 2: -nv instead of -v(3)!
-```
+## A. Clipped distribution
 
----
+The [angular parameter](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L327-L341) is $\alpha=A|\mathbf q|w(1-w^2/5)$. The [Homma2020 parameter 1.5](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L182-L189) limits parallel flux and is distinct from $\alpha$.
 
-## 2. Mathematical Derivation & Proof
+When $|\alpha|>1$, Fortran `sign` takes the absolute value of $2\sqrt R-1$, folding the lowest quarter of uniform draws. The signed mean magnitude becomes $1/2$ instead of $1/3$. A compiled extract with $w=1$, $A|\mathbf q|=2$, $R=1/16$ returned $+0.5$ instead of $-0.5$. Use `(2*sqrt(R)-1)*sign(1.d0,alpha)`.
 
-### 2.1 Homma Distorted-Maxwellian Hemisphere Folding (Bug A)
-For $|\alpha| > 1$, Homma & Hatayama (JCP 2012 Sec. 4.2.4) clip $|\alpha| \to 1$, giving $p(\mu) = \frac{1 + \text{sgn}(\alpha)\mu}{2}$ on $\mu \in [-1, 1]$ with inverse CDF $\mu = (2\sqrt{R} - 1)\,\text{sgn}(\alpha)$ and $\mathbb{E}[\mu \mid |\alpha| > 1] = \frac{1}{3}\,\text{sgn}(\alpha)$.
-Because Fortran `sign(A, B)` returns $|A|\,\text{sgn}(B)$, the 25% of draws with $R \in [0, 0.25)$ ($2\sqrt{R} - 1 < 0$) are folded into the forward hemisphere:
-$$\mathbb{E}\big[|2\sqrt{R} - 1|\big] = \int_0^{1/4}(1 - 2\sqrt{R})\,dR + \int_{1/4}^1(2\sqrt{R} - 1)\,dR = \frac{1}{12} + \frac{5}{12} = \mathbf{\frac{1}{2}} \neq \frac{1}{3} \quad (\mathbf{+50\%}\text{ mean bias on clipped draws!}).$$
-For $\hat{q} = |A\mathbf{q}| \in \{0.5, 1.0, 1.5\}$, this inflates the sampled heat flux $\langle \frac{1}{2} w^2 w_\parallel\rangle$ by **$+47.6\%$**, **$+95.7\%$**, and **$+78.6\%$** respectively **relative to Homma's intended clipped distribution** ($q_{\text{clip}} = 0.232, 0.183, 0.126$, rather than unclipped Chapman–Enskog $\hat{q}$), and zeroes the opposite hemisphere completely for the $62.6\%$ of draws hitting $|\alpha| > 1$ at $\hat{q} = 1.5$, directly corrupting the ion thermal force and impurity friction balance!
+Integrating $\frac12w^3 E[\cos\theta|w]$ over Maxwell speeds gives relative increases of 47.6%, 95.7% and 78.6% for $|A\mathbf q|=0.5,1,1.5$. The clipped fraction at 0.005 is about $3\times10^{-22}$. These are sampler results. Predicting thermal screening or transport requires coupled comparisons.
 
-### 2.2 Takizuka–Abe Non-Isotropy & $9\times$ Energy Jump (Bug B)
-1. When $D_u \Delta t \ge 1$, Takizuka & Abe (1977) require isotropic $\cos\Theta \sim U(-1, 1)$ ($\mathbb{E}[\cos^2\Theta] = 1/3$, $\mathbb{E}[\sin^2\Theta] = 2/3$). Setting $\xi = \tan(\pi u/2)$ produces $\Theta = \pi u \sim U(0, \pi)$:
-   $$\mathbb{E}[\cos^2\Theta] = \frac{1}{2} \; (\mathbf{+50\%}), \qquad \mathbb{E}[\sin^2\Theta] = \frac{1}{2} \; (\mathbf{-25\%}\text{ pitch-angle scattering!}).$$
-   For $\text{W}^{10+}$ in a $10\,\text{eV}, 10^{20}\,\text{m}^{-3}$ divertor plasma, $D_u \Delta t \ge 1$ triggers for any $\Delta t \ge 3.4\,\text{ns}$!
-2. When $v_\perp < 10^{-14}$ and $v_3 = -|\mathbf{v}| < 0$, exact elastic rotation needs $\Delta v_3 = -v_3(1-\cos\Theta) = +|\mathbf{v}|(1-\cos\Theta)$. Using `-nv` gives $v_3' = -v(2-\cos\Theta)$, so $|\mathbf{v}'|^2 = v^2(5 - 4\cos\Theta) \in [v^2, \mathbf{9 v^2}]$ (**up to $9\times$ kinetic energy creation**!). *(Note: in continuous 3D thermal sampling the measure of $v_\perp < 10^{-14}$ is $\sim 10^{-36}$, so this branch mainly triggers in 1D/aligned beam or unit-test configurations.)*
+## B. Rotation
 
----
+[At $D_u\Delta t\ge1$](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L55-L75), $\theta=\pi U$ gives mean $\sin^2\theta=1/2$, versus $2/3$ for isotropic directions. Sample uniform cosine for isotropy. $D_u$ varies as relative speed to the power −3 and $\Delta t$ is the particle substep divided by 20. There is no fixed 3.4 ns threshold.
 
-## 3. Minimal Reproduction
+[Below transverse speed $10^{-14}$ m/s](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_collisions.f90#L76-L85), use `-v(3)` instead of `-nv` in either scattering regime. For exactly negative axial velocity the relative energy ratio is $5-4\cos\theta$, approaching nine at backscatter. A compiled right-angle collision gave five, versus one on the positive axis. Pair momentum is preserved. The ratio excludes center-of-mass motion.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_part_006`).
+## Git history
 
----
-
-## 4. Fix Proposal
-
-```diff
---- a/particles/mod_collisions.f90
-+++ b/particles/mod_collisions.f90
-@@ -62,15 +62,18 @@
-   if (Du * dt .lt. 1d0) then
-     xi = boxmueller_transform(u(1:2))*sqrt(Du*dt)
-+    sin_theta = 2.d0*xi(1)/(1.d0+xi(1)**2)
-+    one_minus_cos_theta = 2.d0*xi(1)**2/(1.d0+xi(1)**2)
-   else
--    xi = tan(u(1) * PI/2.d0)
-+    one_minus_cos_theta = 2.d0*u(1)
-+    sin_theta = 2.d0*sqrt(u(1)*(1.d0 - u(1)))
-   endif
--  sin_theta = 2.d0*xi(1)/(1.d0+xi(1)**2)
--  one_minus_cos_theta = 2.d0*xi(1)**2/(1.d0+xi(1)**2)
-   ...
-   if (nvp .lt. 1d-14) then
--    delta_v = [nv*sin_theta*cos_phi, nv*sin_theta*sin_phi, -nv*one_minus_cos_theta]
-+    delta_v = [nv*sin_theta*cos_phi, nv*sin_theta*sin_phi, -v(3)*one_minus_cos_theta]
-@@ -337,5 +340,5 @@
--  where(abs(alpha) .gt. 1.d0) cos_theta_2 = sign(2.d0*sqrt(R)-1.d0,alpha)
-+  where(abs(alpha) .gt. 1.d0) cos_theta_2 = (2.d0*sqrt(R) - 1.d0) * sign(1.d0, alpha)
-```
+[`b173b5757a`](https://github.com/iterorganization/JOREK/commit/b173b5757a47055c18cb23fb426b1c613b50dac7) introduced both defects behind a false guard on 2025-03-05. [`a3dde57907`](https://github.com/iterorganization/JOREK/commit/a3dde579073427986c9c1ea26addf51705416511) enabled that block and [`6904dcad93`](https://github.com/iterorganization/JOREK/commit/6904dcad93d5d677ccd6979afe0d4731d50d3177) made it selectable the same day. [`1d026bfbd2`](https://github.com/iterorganization/JOREK/commit/1d026bfbd26a4ba8e64fb27d34141e9a96b0e369) added the unified-loop call on March 10. [`19afee0b8a`](https://github.com/iterorganization/JOREK/commit/19afee0b8a356c7252be97ae0117931e7dd0918b) independently imported these expressions on May 27. Both histories are ancestors of the pin. The available history does not establish a 2022–2024 deployment.
