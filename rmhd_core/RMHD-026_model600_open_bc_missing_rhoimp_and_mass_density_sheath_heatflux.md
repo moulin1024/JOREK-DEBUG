@@ -1,50 +1,40 @@
-# RMHD-026: `model600` Open-Boundary Sheath Matrix Completely Omits Impurities (`var_rhoimp`) & Multiplies Sheath Heat Fluxes by Total Mass Density `r0` ($10\text{–}20\times$ Divertor Heat-Loss Inflation)
+# RMHD-026: Missing impurity flux and composition-independent sheath terms in `model600`
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-026` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (Zero Open-BC Outflow/Reflection Assembled for `var_rhoimp`, Unphysical $\rho_D = \rho - \rho_{\text{imp}} < 0$ Drain, & $10\text{–}20\times$ Sheath Heat-Flux Inflation in Impurity Clouds)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Core Reduced-MHD Impurity Open-Boundary Sheath Physics (`models/model600/`) |
-| **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L133-L140), [L297-L301](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L297-L301), [L342-L369](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L342-L369); [models/model600/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L20-L120); [models/preset_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L89), [L514-L519](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L514-L519) |
-| **Affected Models** | `model600` (`with_impurities = .true.`) *(distinct from [RMHD-003](RMHD-003_grazing_sheath_ion_heating.md), [RMHD-024](RMHD-024_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md), and Full-MHD [FMHD-009](../full_mhd/FMHD-009_model750_open_bc_rho0_spontaneous_impurity_creation.md))* |
-| **Trigger Conditions** | `model600` with `with_impurities = .true.` and `bc_natural_open = .true.` |
-| **Git Provenance** | [`d1652f0a2`](https://github.com/iterorganization/JOREK/commit/d1652f0a2793468fb2681bebef9e0c7893124227) (2022-04-07, `model600/mod_boundary_matrix_open.f90`) |
+| **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90:127-140](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L127-L140), [models/model600/mod_elt_matrix_fft.f90:5429-5445](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5429-L5445), [models/model600/initialise_parameters.f90:22-242](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L22-L242) |
+| **Affected Models** | `model600` |
+| **Trigger Conditions** | Fluid impurities, parallel flow and natural open boundaries with relevant rows enabled. |
+| **Git Provenance** | [`4cd97c6015`](https://github.com/iterorganization/JOREK/commit/4cd97c6015024b068acdd40937ca38d4e4b62a00) (2021-08-02), [`6015532335`](https://github.com/iterorganization/JOREK/commit/6015532335322519075e79e9b45294b4679582f8) (2022-02-16), [`fd1dcba6e9`](https://github.com/iterorganization/JOREK/commit/fd1dcba6e9d5d33f0856aca8f1010d9185a08c42) (2022-02-17), [`8aff630a63`](https://github.com/iterorganization/JOREK/commit/8aff630a63c50c09a93e275d5bf625729ea4e541) (2022-03-16) |
 
 ---
 
-## 1. Detailed Bug Cluster & Mathematical Proofs
+At JOREK `963d5790a` the `model600` sheath adds a total-density sink without a corresponding fluid-impurity sink. The temperature terms depend on total mass even at fixed temperature and changing composition. These are leading-order residual errors when open boundaries and fluid impurities coincide. They meet the catalog's T1 criterion for `bc_natural_open`.
 
-### 1.1 `var_rhoimp` Is Completely Omitted From `model600` Open-Boundary Matrix & `/in1/` Namelist
-Although [models/preset_parameters.f90:L89, L514-L519](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L514-L519) defines `imp_reflection = 0.d0` and enables `bcs(1:4)%natural%rho_imp = .true.` by default:
-1. [models/model600/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L20-L120) omits `imp_reflection` from `namelist /in1/`, making it impossible to configure in `model600` input files.
-2. [models/model600/mod_boundary_matrix_open.f90:L133-L140, L342-L369](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L342-L369) never interpolates `var_rhoimp`, never checks `bcs(bnd_type)%natural%rho_imp`, and assembles **zero** boundary terms for `rhs_ij(var_rhoimp)` or `amat(var_rhoimp, :)`!
-3. **Physical violation ($\rho_D < 0$):** In `model600`, `var_rho` evolves **total** mass density $\rho = \rho_D + \rho_{\text{imp}}$. At grazing wall segments (`L344`), `rhs_ij(var_rho) = - v * r0 * cs0 * BigR * dl * c_angle * tstep` drains total $\rho$ exponentially at rate $\nu_{\text{wall}} = c_{s0} c_{\text{angle}} / \Delta_{\perp}$, while $\partial_t \rho_{\text{imp}}|_{\text{open-BC}} \equiv 0$. Starting from any impurity-dominated radiative divertor layer ($\rho_{\text{imp},0} = f_{\text{imp}}\rho_0$), total $\rho(t) = \rho_0 e^{-\nu_{\text{wall}} t}$ drops below $\rho_{\text{imp},0}$ for $t > \nu_{\text{wall}}^{-1}\ln(1/f_{\text{imp}})$, driving main-ion density $\rho_D = \rho - \rho_{\text{imp}} < 0$! Likewise, setting `imp_reflection > 0` injects zero reflected neutrals/impurities into `var_rhon`/`var_rhoimp`.
+**Reproduction.** The isolated test compiled the unmodified pinned `models/model600/mod_boundary_matrix_open.f90` and configures the pinned model settings for 1T and 2T with fluid impurities and parallel flow. It uses minimal dependency stubs and a synthetic single-point Hermite edge (boundary type 1, $R=3$, unit length, $T_i=T_e=1$, $\rho=21$, default sheath coefficients). These are isolated boundary entries. No full simulation was run.
 
-### 1.2 Sheath Heat Fluxes & Target Sound Speed Multiply `Ti0, Te0, T0` by Total Mass Density `r0` Instead of Species Pressures `Pi0, Pe0` (`L298-L300, L348-L356`)
-In `model600/mod_elt_matrix_fft.f90:5654-5660`, species pressures are $P_{i0} = (r_0 + \alpha_i r_{\text{imp},0}) T_{i0}$ ($n_{\text{tot,ion}} = n_D + n_{\text{imp}}$) and $P_{e0} = (r_0 + \alpha_e r_{\text{imp},0}) T_{e0}$ ($n_e = n_D + Z_{\text{imp}} n_{\text{imp}}$), where $\alpha_i = \frac{2}{A_{\text{imp}}} - 1 < 0$ and $\alpha_e = \frac{2 Z_{\text{imp}}}{A_{\text{imp}}} - 1 \le 0$.
+| First-node RHS | Total density | Impurity density | 1T temperature | 2T ion | 2T electron |
+|---|---:|---:|---:|---:|---:|
+| 1° floor, no parallel flux | −1.003754 | 0 | −7.026278 | +1.115171 | −2.007508 |
+| 0° floor, no parallel flux | 0 | 0 | 0 | 0 | 0 |
+| 0° floor, unit parallel flux factor | 0 | 0 | −73.5 | +11.6655 | −21 |
 
-Yet [models/model600/mod_boundary_matrix_open.f90:L298-L300, L348-L356](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L348-L356) computes:
-```fortran
-cs0 = sqrt(gamma * (Ti0_corr + Te0_corr))                                       ! L298: ignores m_eff & Z_imp!
-rhs_ij(var_Ti) = - v * (gamma_sheath_i - 1.d0) * r0 * Ti0 * vpar0 * ps0_s ...   ! L348: r0*Ti0 instead of Pi0!
-rhs_ij(var_Te) = - v * (gamma_sheath_e - 1.d0) * r0 * Te0 * vpar0 * ps0_s ...   ! L352: r0*Te0 instead of Pe0!
-```
-**Quantitative Impact in Radiative Divertor / SPI Clouds:**
-Consider a cold $\text{Ar}^{2+}$ divertor plasma ($A_{\text{imp}} = 40, Z_{\text{imp}} = 2 \implies \alpha_i = -0.95, \alpha_e = -0.90$) with $n_D = 1, n_{\text{imp}} = 1$:
-- True particle densities (in JOREK units): $n_i = n_D + n_{\text{imp}} = 2.0$, $n_e = n_D + 2 n_{\text{imp}} = 3.0$, whereas total mass density is $r_0 = 1 + 20(1) = \mathbf{21.0}$.
-- Replacing $P_{i0} = n_i T_{i0}$ and $P_{e0} = n_e T_{e0}$ by $r_0 T_{i0}$ and $r_0 T_{e0}$ inflates ion sheath heat flux by **$r_0 / n_i = 10.5\times$** and electron sheath heat flux by **$r_0 / n_e = 7.0\times$**!
-- Simultaneously, target sound speed $c_{s,\text{true}} = \sqrt{\gamma(P_{i0} + P_{e0}) / \rho_0} = \sqrt{\gamma(2 T_i + 3 T_e)/21}$ is overestimated by `cs0 = sqrt(gamma*(Ti + Te))` by **$\sqrt{42/5} = 2.90\times$**, compounding grazing heat-loss inflation to **$20.3\text{–}30.4\times$** (and over $50\times$ in Tungsten clouds)!
+At 1°, varying `rhoimp` from 0 to 20 left every RHS and matrix entry unchanged. Switching off `natural%rho_imp` and setting `imp_reflection` directly to 0.9 also produced no change. The impurity row and column remained zero in all five cases.
 
----
+**Reach.** `matrix/construct_matrix_mod.f90:85–102,146–188` requires `bc_natural_open` and a recognized boundary edge. Use `with_rho`, `with_vpar` and `with_impurities`, with the appropriate natural rows enabled at either endpoint. `models/preset_parameters.f90:79–97,472–519` defaults to open BC off, 1° floor, reflection coefficients zero and natural impurity types **1, 4, 5, 9, 11, 15, 19**. The angle term is additive wherever enabled. At 0° only the floor term disappears. `SPI_600` and `SPI_600_rhon_TiTe` enable fluid impurities in `settings.sh:3` but leave open BC off. Both `AUGSPI_600_vpar_*` cases activate open BC in `input:10` with fluid impurities disabled in `settings.sh:3`. No checked regression tests this combination.
 
-## 2. Minimal Reproduction
+**Corrections to the record.** The [boundary kernel](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L168-L179) interpolates *all* fields at lines 168–179, then excludes the impurity from the mask (127–140), RHS (340–375) and matrix (416–503). `models/model600/initialise_parameters.f90:22–242,252–263` lacks `imp_reflection` in `/in1/`, so it cannot be set by that input. There is no established requirement to return impurities as main-species neutrals. Volume advection still acts in `mod_elt_matrix_fft.f90:2169–2183`. A simplified sink with frozen impurity mass can drive the inferred main mass negative. No such trajectory was measured in a simulation.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_026`).
+The [volume equations](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5429-L5445) use `r0-rimp0` for main mass and composition-dependent pressures (`mod_elt_matrix_fft.f90:1234,5338–5353,5429–5445,5647,5662,5681`). At `central_mass=2.01455279245`, Ar mean charge 2, total mass 21 and impurity mass 20, the incident sheath pressure factors are 10.5× (ion), 7× (electron), and 8.4× (equal-temperature 1T). These are local coefficient ratios. `gamma_sheath_i=-0.111` makes the isolated ion contribution positive. The 2.90× speed ratio assumes equal temperatures and a particular single-fluid acoustic closure. Neither compounded net losses nor tungsten exposure are established. The species switch handles D2, Ar and Ne, with D2 fallback. A separate nodal Mach condition (`mod_boundary_conditions.f90:311,496–540`) also uses a composition-independent speed and should be checked when revising the closure.
 
----
+## Git history
 
-## 3. Fix Proposals
+Parent diffs and ancestry show that [`d1652f0a27`](https://github.com/iterorganization/JOREK/commit/d1652f0a2793468fb2681bebef9e0c7893124227) (2022-04-07) changed boundary array strides relative to its first parent. The row mask predates fluid impurities ([`4cd97c6015`](https://github.com/iterorganization/JOREK/commit/4cd97c6015024b068acdd40937ca38d4e4b62a00), 2021-08-02). [`8b2871abab`](https://github.com/iterorganization/JOREK/commit/8b2871abab8ce189d64f75191fac7efed013a804) added the natural impurity flag on 2021-08-10. [`e0e73b33a2`](https://github.com/iterorganization/JOREK/commit/e0e73b33a299396e44b8812f75a75e5737fc20f1) introduced the volume pressure formulas on 2021-08-18, and [`e2702dde76`](https://github.com/iterorganization/JOREK/commit/e2702dde765841a795ecf93a08f48183fc91355c) switched the sheath from corrected to raw density on 2021-10-11. The impurity continuity implementation [`6015532335`](https://github.com/iterorganization/JOREK/commit/6015532335322519075e79e9b45294b4679582f8) (2022-02-16), option exposure [`fd1dcba6e9`](https://github.com/iterorganization/JOREK/commit/fd1dcba6e9d5d33f0856aca8f1010d9185a08c42) (2022-02-17) and index fix [`8aff630a63`](https://github.com/iterorganization/JOREK/commit/8aff630a63c50c09a93e275d5bf625729ea4e541) (2022-03-16) left that boundary unextended. The `develop` snapshot `cf39b4a7c^2` lacks the option. The feature merge [`cf39b4a7c2`](https://github.com/iterorganization/JOREK/commit/cf39b4a7c2a899ec5f3bf912ed6b479eacb332e4) (2023-01-25) leaves the boundary file identical to its second parent, and is present in `53075a709^2`, the 2023-01-26 `develop` snapshot.
 
-1. Add `imp_reflection` to `namelist /in1/` in `models/model600/initialise_parameters.f90`.
-2. In `models/model600/mod_boundary_matrix_open.f90`: interpolate `rimp0 = eq_g(var_rhoimp)` when `with_impurities`, assemble grazing sink `- v * rimp0 * cs0 * BigR * dl * c_angle * tstep` on `var_rhoimp` (matching `var_rho`) plus impurity reflection proportional to **`rimp0`** (not `r0`), evaluate $\alpha_i, \alpha_e$ from `impurities_Point_Modeling`, replace `r0 * Ti0` / `r0 * Te0` / `r0 * T0` with `Pi0 = (r0 + alpha_i*rimp0)*Ti0` and `Pe0 = (r0 + alpha_e*rimp0)*Te0`, and use `cs0 = sqrt(gamma * (Pi0_corr + Pe0_corr) / max(r0_corr, 1.d-12))` (with matching `var_rhoimp` Jacobians).
+## Suggested correction
+
+Implement the matching impurity floor flux and Jacobian, specify reflection bookkeeping across species, use the same pressure definitions as the volume, and test 1T/2T and zero-impurity controls. The model's existing routines are `construct_imp_charge_states` and `construct_pressure`.

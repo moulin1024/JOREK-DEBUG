@@ -4,6 +4,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-19** — T1 review, round 2. Retained T1 for RMHD-023, RMHD-024, RMHD-026, RMHD-027 and RMHD-028. Corrected the corner penalty, the direction of the heating error, the FFT dispatch and the scope of source and sheath effects. Updated the analytical checks and publication cross-references.
 - **2026-12-19** — Regraded [RMHD-014](rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md) from **T1 Severe** to **T2 High**. Verified the charge-curvature and matrix errors, corrected their Git history and separated the conditional zero-moment division from the disabled diamagnetic terms. The catalog now has 235 records (14 T0, 103 T1, 85 T2, 25 T3, 8 T4).
 
 ## [0.25.3] - 2026-12-18 — Publication Sensitivity Assessment Synced to Full 235-Record Catalog (`v0.25.3`: Round-18 / `DIAG-032` Audit & `claude_review` Chronology/Scale Reconciliation)

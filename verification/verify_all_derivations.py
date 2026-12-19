@@ -3080,43 +3080,35 @@ def verify_rmhd_023():
         overflowed = True
     assert overflowed
 
-    return (
-        f"3D phi=0 source bias: alpha=0 {rel_bias_0*100:+.1f}%, alpha=pi/2 0.0%, alpha=pi {rel_bias_pi*100:+.1f}% "
-        f"(true avg invariant); velocity() |x|={abs(x_ped):.0f}>178.15 overflows cosh^4"
-    )
+    def annulus(mode, phase):
+        theta = [math.tau * i / 256 for i in range(256)]
+        weights = [3 + math.cos(t) for t in theta]
+        return sum(w * (1 - math.tanh(0.1 * math.cos(mode * t - phase)))
+                   for w, t in zip(weights, theta)) / sum(weights)
+    ratio = annulus(1, 0)
+    assert abs(ratio - 0.983375) < 1e-6
+    assert abs(annulus(1, math.pi / 2) - 1) < 1e-12
+    assert abs(annulus(2, 0) - 1) < 1e-12
+    return (f"At one profile width local bias {rel_bias_0:+.1%} to {rel_bias_pi:+.1%}. "
+            f"At 0.1 widths weighted m=1 ratio {ratio:.6f} vs 1 on rotation. cosh^4 overflows at 190.")
 
 
 def verify_rmhd_024():
-    """RMHD-024: Corner 1/3 Mach-1 triple penalty, model600 2T open-BC cs inflation, ignored no_mach1_bc, & RMP gap."""
-    T1 = 1.0e-8
-    Ti_edge = 0.5 * T1
-    T_corr_bug = T1 * (0.5 + 0.5 * math.exp((Ti_edge - T1) / (0.5 * T1)))
-    t_ratio = T_corr_bug / Ti_edge
-    cs_ratio_edge = math.sqrt(t_ratio)
-    cs_ratio_zero = math.sqrt(2.0)
-    assert abs(t_ratio - (1.0 + math.exp(-1.0))) < 1e-12
-    assert abs(cs_ratio_edge - 1.16956) < 1e-4
-
-    zbig = 1.0e12
-    v_mach1, v0 = 1.5, 0.3
-    dv_corner = (zbig * (v_mach1 - v0)) / (3.0 * zbig)
-    dv_exact = v_mach1 - v0
-    assert abs(dv_corner / dv_exact - 1.0 / 3.0) < 1e-12
-
-    rmp_cos = [2, 6]
-    rmp_sin = [3, 7]
-    unconstrained = []
-    for harmonic_in in range(1, 8):
-        in_rmp = (harmonic_in in rmp_cos) or (harmonic_in in rmp_sin)
-        apply_psi_bc = (harmonic_in == 1) or (harmonic_in < rmp_cos[0]) or (harmonic_in > rmp_sin[-1])
-        if not in_rmp and not apply_psi_bc:
-            unconstrained.append(harmonic_in)
-    assert unconstrained == [4, 5]
-
-    return (
-        f"corner dv/dv_exact=1/3; 2T open-BC T_corr x{t_ratio:.4f} -> cs +{(cs_ratio_edge-1)*100:.1f}% "
-        f"(max +{(cs_ratio_zero-1)*100:.1f}%); RMP gap leaves in={unconstrained} unconstrained"
-    )
+    """Two-temperature floor and repeated assignments to a single diagonal."""
+    floor = 1e-8
+    def corr(t):
+        return t if t >= floor else floor * (1 + math.exp(2 * (t / floor - 1))) / 2
+    def ratio(t):
+        return math.sqrt(2 * corr(t) / corr(2 * t))
+    assert abs(ratio(floor / 2) - math.sqrt(1 + math.exp(-1))) < 1e-12
+    assert ratio(0) == math.sqrt(2) and ratio(floor) == 1
+    zbig, target, old = 1e12, 1.5, 0.3
+    diagonal = {}
+    for direction in ("s", "t", "s"):
+        diagonal[7, 7] = zbig
+    dv = zbig * (target - old) / diagonal[7, 7]
+    assert abs(dv - (target - old)) < 1e-12
+    return f"2T local speed at half floor {ratio(floor / 2):.5f}x. Repeated corner assignment retains full target."
 
 
 def verify_rmhd_025():
@@ -3285,71 +3277,56 @@ def verify_fem_013():
 
 
 def verify_rmhd_026():
-    """RMHD-026: model600 open BC omits var_rhoimp (rho_D < 0 drain) & uses mass density r0 in sheath heat fluxes."""
-    # Ar2+ radiative divertor plasma: A_imp=40, Z_imp=2, n_D=1, n_imp=1
-    alpha_i = 2.0 / 40.0 - 1.0          # -0.95
-    alpha_e = (2.0 * 2.0) / 40.0 - 1.0  # -0.90
-    r_D, r_imp = 1.0, 20.0
-    r0 = r_D + r_imp                    # 21.0
-    n_i = r0 + alpha_i * r_imp          # 2.0
-    n_e = r0 + alpha_e * r_imp          # 3.0
-    assert abs(n_i - 2.0) < 1e-12 and abs(n_e - 3.0) < 1e-12
-
-    qi_inflation = r0 / n_i             # 10.5x
-    qe_inflation = r0 / n_e             # 7.0x
-    # Target sound speed cs_code = sqrt(gamma*(Ti+Te)) vs cs_true = sqrt(gamma*(n_i*Ti + n_e*Te)/r0) for Ti=Te=T
-    cs_inflation = math.sqrt(2.0 / ((n_i + n_e) / r0))  # sqrt(42/5) = 2.898x
-    grazing_qi_inflation = qi_inflation * cs_inflation  # 30.43x
-    assert qi_inflation == 10.5 and qe_inflation == 7.0 and grazing_qi_inflation > 30.0
-
-    # Grazing drain: r(t) = r0*exp(-nu*t), r_imp(t) = r_imp => r_D(t) = r(t) - r_imp < 0 for nu*t > ln(21/20)
-    t_neg_nu = 0.1  # > ln(1.05) = 0.04879
-    r_D_after = r0 * math.exp(-t_neg_nu) - r_imp
-    assert r_D_after < 0.0
-    return (
-        f"Ar2+ sheath q_i x{qi_inflation:.1f}, q_e x{qe_inflation:.1f}, cs x{cs_inflation:.2f} "
-        f"(grazing q_i x{grazing_qi_inflation:.1f}); missing var_rhoimp drains rho_D={r_D_after:.2f}<0"
-    )
+    """Isolate composition factors at fixed mass, temperature and velocity."""
+    main, imp, mass_ratio, charge = 1.0, 20.0, 2 / 40, 2
+    rho = main + imp
+    ni = main + mass_ratio * imp
+    ne = main + charge * mass_ratio * imp
+    factors = rho / ni, rho / ne, 2 * rho / (ni + ne)
+    assert factors == (10.5, 7.0, 8.4)
+    gamma_i = -0.111
+    assert abs(-gamma_i * rho - 2.331) < 1e-12
+    # Compare only the grazing sink in the density rows.
+    def losses(angle):
+        speed = math.sqrt(10 / 3) * math.sin(math.radians(angle))
+        return -rho * speed, 0.0, -imp * speed
+    assert losses(0) == (0, 0, 0)
+    total, implemented, matched = losses(1)
+    assert total < matched < implemented == 0
+    return f"Ar2+ ion/electron/1T pressure ratios {factors}. No matching impurity grazing term."
 
 
 def verify_rmhd_027():
-    """RMHD-027: model199 energy non-conservation (missing /r0 on Ohmic & heat_source), OpenMP GAMMA override, & abs(T)."""
-    # Pedestal/edge density r0 = 0.05 vs core r0 = 1.0 in dT/dt = (gamma-1)*eta*j^2 (missing /r0)
-    r0_edge = 0.05
-    dT_dt_inflation = 1.0 / r0_edge  # 20x local heating!
-    # Global thermal energy rate dW_th/dt = int (r0/(gamma-1)) * dT/dt dV = int r0 * eta * j^2 dV != int eta * j^2 dV
-    # For r0(r) = 1 - 0.95*r^2 and uniform j_phi on r in [0, 1] (dV ~ r dr):
-    N = 2000
-    dr = 1.0 / N
-    p_mag_diss = sum(((i + 0.5) * dr) * dr for i in range(N))
-    p_th_code = sum((1.0 - 0.95 * ((i + 0.5) * dr) ** 2) * ((i + 0.5) * dr) * dr for i in range(N))
-    e_conservation_ratio = p_th_code / p_mag_diss  # 0.525 != 1.0 (47.5% magnetic energy disappears!)
-    assert abs(e_conservation_ratio - 0.525) < 1e-6
-
-    # abs(T) makes T0 < ZK_prof_neg_thresh=0.0 unreachable and reflects T_raw = -1e-5 -> +1e-5
-    T_raw = -1.0e-5
-    T0_code = abs(T_raw)
-    zk_clamp_triggered = (T0_code < 0.0)
-    assert T0_code > 0.0 and not zk_clamp_triggered
-    return (
-        f"edge dT/dt x{dT_dt_inflation:.0f} (1/r0); global dW_th/P_Ohm={e_conservation_ratio:.3f}!=1.000; "
-        f"abs(T) blocks floor={not zk_clamp_triggered}"
-    )
+    """Heating relative to a volumetric source and derivative of reflected temperature."""
+    gamma, power = 5 / 3, 1e-5
+    def ratio(rho):
+        code = (gamma - 1) * power
+        expected = (gamma - 1) * power / rho
+        return code / expected
+    assert abs(ratio(0.05) - 0.05) < 1e-12
+    assert ratio(1) == 1 and ratio(2) == 2
+    for t in (-1.0, 1.0):
+        h = 1e-5
+        fd = (abs(t + h)**-1.5 - abs(t - h)**-1.5) / (2 * h)
+        assembled = -1.5 * abs(t)**-2.5
+        assert abs(fd / assembled - math.copysign(1, t)) < 1e-8
+    return f"Heating at density 0.05 is {ratio(0.05):.0%} of reference. Reflected derivative reverses at negative T."
 
 
 def verify_rmhd_028():
-    """RMHD-028: model305/306 mod_elt_matrix_fft omits var_jec/var_jec2 (zero rows) & model501/502 unmaintained rotation."""
-    # 1. model306 has n_var=9, but mod_elt_matrix_fft only populates vars 1..7 => 2/9 = 22.2% zero interior rows/cols!
-    n_nodes_int, n_deg, n_tor = 400, 4, 5
-    zero_rows_305 = n_nodes_int * n_deg * 1 * n_tor  # var_jec=8
-    zero_rows_306 = n_nodes_int * n_deg * 2 * n_tor  # var_jec=8, var_jec2=9
-    assert zero_rows_305 == 8000 and zero_rows_306 == 16000
-
-    # 2. model501/502 initialized rotation V0*J0(k1*r) decays as exp(-visco_par * k1^2 * t) without -Vt0_x/-Vt0_y source
-    visco_par, k1_sq, t_sim = 1.0e-4, 25.0, 400.0
-    v_rem_code = math.exp(-visco_par * k1_sq * t_sim)  # exp(-1) = 0.3679 vs maintained 1.0
-    assert abs(v_rem_code - math.exp(-1.0)) < 1e-12
-    return f"3D FFT zero rows: model305={zero_rows_305}, model306={zero_rows_306}; model501/502 rot decays to {v_rem_code:.3f} vs 1.000"
+    """Count omitted element equations for each dispatch and isolate the viscous term."""
+    def omitted(nvar, threshold=99, full=True):
+        n_tor = 3
+        last_assembled = 7 if full and n_tor >= threshold else nvar
+        return 4 * 4 * n_tor * (nvar - last_assembled)
+    for nvar, count in [(8, 48), (9, 96)]:
+        assert omitted(nvar, 3) == omitted(nvar, 2) == count
+        assert omitted(nvar) == omitted(nvar, 3, False) == 0
+    def residual(gradient, target=0):
+        return -1e-5 * 3 * (gradient - target)
+    assert abs(residual(1) + 3e-5) < 1e-15
+    assert residual(1, 1) == residual(0) == 0
+    return "Three harmonics, FFT omits 48/96 ECCD rows and columns per element. Unit gradient gives -3e-5 vs 0."
 
 
 def verify_rmhd_029():
