@@ -229,8 +229,8 @@
     "RMHD-003": {
       "doc": "rmhd_core/RMHD-003_grazing_sheath_ion_heating.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -265,8 +265,8 @@
     "RMHD-007": {
       "doc": "rmhd_core/RMHD-007_double_counted_D_ionization_energy.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
