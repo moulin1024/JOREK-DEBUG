@@ -490,8 +490,8 @@
     "RMHD-032": {
       "doc": "rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -625,8 +625,8 @@
     "CORE-008": {
       "doc": "core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -652,8 +652,8 @@
     "CORE-011": {
       "doc": "core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -787,8 +787,8 @@
     "FMHD-007": {
       "doc": "full_mhd/FMHD-007_model710_eq_aux_stack_overflow_elmpnn_and_ohmic_cap.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

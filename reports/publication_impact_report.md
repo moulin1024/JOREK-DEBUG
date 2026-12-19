@@ -1,6 +1,6 @@
 # JOREK Code Audit — Empirical Publication Sensitivity Assessment (2020–2026)
 
-Audit baseline: `upstream/develop` ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be), **all 235 verified findings across Rounds 1–18 & Live Minimal-Engine Audit [`v0.25.4`: 16 pure-silent 1T+2T-flagship T0 Critical, 107 T1 Severe, 79 T2 High, 25 T3 Medium, 8 T4 Low]**, updated 2026-12-19).  
+Audit baseline: `upstream/develop` ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be), **all 235 verified findings across Rounds 1–18 & Live Minimal-Engine Audit [`v0.25.4`: 16 pure-silent 1T+2T-flagship T0 Critical, 109 T1 Severe, 75 T2 High, 27 T3 Medium, 8 T4 Low]**, updated 2026-12-19).  
 Companion technical catalogs: [`deep_bug_audit_report.md`](./deep_bug_audit_report.md) · [`math_refactoring_report.md`](./math_refactoring_report.md) · [`README.md`](../README.md).
 
 > **Scope, Collegial Intent, & Methodological Caveats:** This assessment is intended as a constructive, community-oriented guide to help JOREK developers and authors prioritize which published workflows are most sensitive to recently identified upstream code issues and would benefit most from targeted re-checks once fixes are merged. Identifying an active upstream issue does **not** imply author oversight and does **not** automatically invalidate a paper's physical conclusions. Every publication reviewed below was evaluated against four strict criteria before assigning a sensitivity tier:
