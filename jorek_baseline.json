@@ -427,8 +427,8 @@
     "RMHD-025": {
       "doc": "rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
