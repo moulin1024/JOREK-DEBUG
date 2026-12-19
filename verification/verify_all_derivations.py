@@ -3064,52 +3064,50 @@ def verify_part_014():
 # ---------------------------------------------------------------------------
 
 def verify_core_012():
-    """CORE-012: T_raw < T_min bypasses corr_neg_temp (1e24-1e48x transport explosion) & coulomb_log_ei clamp."""
-    T0 = 1.0e-4
-    T1 = 1.0e-8
-    T_min = 1.0e-20  # preset_parameters.f90:292 default
+    """CORE-012 checks the floor switch, its conductivity override and the logarithm derivatives."""
+    import math
 
-    def corr_neg_temp(T):
-        if T >= T1:
-            return T
-        return T1 * (0.5 + 0.5 * math.exp((T - T1) / (0.5 * T1)))
+    def smooth(t, edge):
+        if t >= edge:
+            return t
+        return 0.5 * edge * (1.0 + math.exp(2.0 * (t / edge - 1.0)))
 
-    T_above = 1.0e-19
-    T_below = 0.0  # any T_raw < T_min = 1e-20 (e.g. slight negative undershoot)
-    Tc_above = corr_neg_temp(T_above)
-    Tc_below = corr_neg_temp(T_below)
-    assert abs(Tc_below / T1 - (0.5 + 0.5 * math.exp(-2.0))) < 1e-12
+    def factors(raw, corrected, floor=1e-20, center=1e-6):
+        # Unit amplitudes with hypertransport on and the negative-T fallback supplied.
+        ratio = (floor if raw < floor else corrected) / center
+        return ratio**-1.5, ratio**-3, 1e-3 if raw < 0 else ratio**2.5
 
-    # Smooth T_corr values vs buggy T_raw < T_min overwrite
-    eta_smooth = (Tc_above / T0) ** (-1.5)
-    eta_bug = (T_min / T0) ** (-1.5)
-    eta_jump = eta_bug / eta_smooth
-    assert abs(eta_bug - 1.0e24) / 1.0e24 < 1e-12
-    assert eta_jump > 4.2e17
+    f = 1e-20
+    above = factors(f, smooth(f, 1e-8))
+    below = factors(0.0, smooth(0.0, 1e-8))
+    jump = below[0] / above[0]
+    assert math.isclose(jump, 4.277019287e17)
+    assert math.isclose(below[1] / above[1], jump**2)
+    assert math.isclose(below[2], 1e-35)
+    assert factors(-f, smooth(-f, 1e-8))[2] == 1e-3
+    assert math.isclose(factors(0, 1e-12)[0] / factors(f, 1e-12)[0], 1e12)
 
-    hres_smooth = (Tc_above / T0) ** (-3.0)
-    hres_bug = (T_min / T0) ** (-3.0)
-    hres_jump = hres_bug / hres_smooth
-    assert abs(hres_bug - 1.0e48) / 1.0e48 < 1e-12
-    assert hres_jump > 1.8e35
+    # These regression inputs have equal effective edge temperatures.
+    floor = 5e-5
+    for species, edge in [(1, 3e-4), (2, 6e-4)]:
+        def eta(t):
+            return factors(t, smooth(species * t, edge) / species, floor)[0]
 
-    zk_smooth = (Tc_above / T0) ** 2.5
-    zk_bug = (T_min / T0) ** 2.5
-    zk_drop = zk_bug / zk_smooth
-    assert abs(zk_bug - 1.0e-40) / 1.0e-40 < 1e-12
-    assert zk_drop < 5.0e-30
+        spi_jump = eta(math.nextafter(floor, 0.0)) / eta(floor)
+        assert math.isclose(spi_jump, 6.735758447)
+        assert eta(0.0) == eta(-floor)
 
-    # Bug 2: coulomb_log_ei ne_cm3 clamp leaves nonzero dlnA_dr0
-    central_density = 1.0
-    ne_cm3_clamped = 1.0e10
-    dne_cm3_dr0 = 1.0e14 * central_density  # 1e20 * 1e-6
-    dlnA_dr0_bug = -0.5 / ne_cm3_clamped * dne_cm3_dr0
-    assert abs(dlnA_dr0_bug - (-5000.0)) < 1e-9
+    def density_term(rho):
+        return -0.5 * math.log(max(1e10, rho * 1e14))
 
-    return (
-        f"T_raw<1e-20 overrides T_corr={Tc_below:.2e}: eta/visco x{eta_jump:.2e} (->1e24), "
-        f"hyper x{hres_jump:.2e} (->1e48), ZKpar x{zk_drop:.2e}; clamped dlnA_dr0={dlnA_dr0_bug:.0f} vs 0"
-    )
+    rho, h = 5e-5, 1e-6
+    numerical = (density_term(rho + h) - density_term(rho - h)) / (2 * h)
+    returned = -0.5 * 1e14 / max(1e10, rho * 1e14)
+    assert numerical == 0 and returned == -5000
+    scaled = 15.0 / 20.0
+    assert math.isclose(scaled * (-0.5) / 20, -0.01875)
+    assert math.isclose(((15 - 0.5 * h) / 20 - (15 + 0.5 * h) / 20) / (2 * h), -0.025, abs_tol=1e-9)
+    return f"1T inverse-power jump {jump:.3g}, SPI 1T and 2T {spi_jump:.3f}, clamped log slope {returned:.0f} vs {numerical:.0f}."
 
 
 def verify_rmhd_021():
@@ -3873,26 +3871,35 @@ def verify_core_013():
 
 
 def verify_core_014():
-    """CORE-014: omp_set_dynamic thread_struct OOB, wrong MPI thread-level != abort, & live_data3 log(0) SIGFPE."""
-    # 1. Task-scoped omp_set_dynamic inside parallel region: probe=2 threads -> alloc(2), later 8-thread region writes 6 slots OOB
-    alloc_threads, runtime_threads = 2, 8
-    oob_slots = runtime_threads - alloc_threads
-    assert oob_slots == 6
+    """CORE-014 analytical controls for worker indices, MPI support and signed sums."""
+    import math
 
-    # 2. MPI_Init_thread: MPI_THREAD_FUNNELED (1) required, MPI_THREAD_MULTIPLE (3) provided -> != falsely aborts!
-    mpi_required, mpi_provided = 1, 3
-    bug_abort = (mpi_required != mpi_provided)
-    std_abort = (mpi_provided < mpi_required)
-    assert bug_abort is True and std_abort is False
+    def overrun(team, capacity, active_ids):
+        return [tid + 1 for tid in range(team) if tid in active_ids and tid + 1 > capacity]
 
-    # 3. live_data3 log(0) - log(0) -> ValueError (IEEE (-Inf)-(-Inf)=NaN / SIGFPE)
-    log_zero_crash = False
-    try:
-        _ = math.log(0.0) - math.log(0.0)
-    except ValueError:
-        log_zero_crash = True
-    assert log_zero_crash
-    return f"thread_struct OOB={oob_slots} slots (8 vs 2); MPI_THREAD_MULTIPLE(3)!=FUNNELED(1) false abort={bug_abort}; live_data3 log(0) crash={log_zero_crash}"
+    assert not overrun(8, 8, range(8))
+    assert not overrun(8, 2, [0, 1])
+    invalid = overrun(8, 2, range(8))
+    assert invalid == [3, 4, 5, 6, 7, 8]
+
+    # Integer ranks denote the MPI support ordering, independent of vendor encodings.
+    def false_aborts(required):
+        return [p for p in range(4) if p != required and p >= required]
+
+    assert false_aborts(1) == [2, 3] and false_aborts(3) == []
+
+    def valid_rate(previous, current, dt):
+        a, b = sum(previous), sum(current)
+        if min(a, b, dt) <= 0:
+            return None
+        return 0.5 * (math.log(b) - math.log(a)) / dt
+
+    assert math.isclose(valid_rate([1], [4], 1), math.log(2))
+    assert valid_rate([0], [0], 1) is None
+    assert valid_rate([1, 2], [1, -1], 1) is None
+    assert valid_rate([1], [-1], 1) is None
+    assert valid_rate([1], [4], 0) is None
+    return "Conditional worker indices 3-8 exceed capacity 2, two stronger levels rejected for FUNNELED, signed cancellation invalidates logs"
 
 
 def verify_part_019():
@@ -4042,27 +4049,31 @@ def verify_num_007():
 
 
 def verify_core_015():
-    """CORE-015: sigterm_called char vs 4-byte LOGICAL ABI mismatch, check_grid xjac==0 bypass, & create_polar_lines_5 fold."""
-    # 1. x86_64 SysV ABI: char return sets %al=0 while leaving residual upper 24 bits in %eax (e.g. 0x00000100)
-    eax_before = 0x00000100
-    al_ret = 0  # sigtermed == 0 -> no SIGTERM sent!
-    eax_after_char_ret = (eax_before & ~0xFF) | (al_ret & 0xFF)
-    mpi_logical_eval = (eax_after_char_ret != 0)  # MPI_LOR reads 4-byte int -> .TRUE. (spurious abort!)
-    assert eax_after_char_ret == 256 and mpi_logical_eval is True
+    """Check sampled determinants, per-rank control flow and cubic join continuity."""
+    def changes_sign(sample):
+        return min(sample) * max(sample) < 0
 
-    # 2. check_grid: xjac_min * xjac_max < 0 misses degenerate xjac_min == 0.0
-    xjac_min, xjac_max = 0.0, 1.5
-    flagged_bug = (xjac_min * xjac_max < 0.0)
-    flagged_fix = (xjac_min * xjac_max <= 0.0)
-    assert (not flagged_bug) and flagged_fix
+    assert changes_sign((-1., 1.))
+    assert not changes_sign((0., 1.))
+    assert not changes_sign((0., 0.))
+    assert not changes_sign((-1., -2.))
+    def reaches_broadcast(samples, ranks):
+        return [rank != 0 or not changes_sign(samples) for rank in range(ranks)]
 
-    # 3. create_polar_lines_5: straight polyline P_k=(k,0), delta=0.1 -> Seg 6 P0=3.9, P1=(2.9+8)/3=3.6333 < P0 (backward fold!)
-    P0, P1, P2, P3 = 3.9, (2.9 + 2.0 * 4.0) / 3.0, (4.1 + 2.0 * 4.0) / 3.0, 4.1
-    # Evaluate cubic Bezier at t = 0.25
-    t = 0.25
-    B_t = (1 - t) ** 3 * P0 + 3 * t * (1 - t) ** 2 * P1 + 3 * t ** 2 * (1 - t) * P2 + t ** 3 * P3
-    assert P1 < P0 and B_t < P0  # folds backward past start endpoint 3.9!
-    return f"char ret leaves eax=0x{eax_after_char_ret:x} -> MPI_LOGICAL={mpi_logical_eval} (spurious SIGTERM); check_grid(0*1.5<0)={flagged_bug}; polar5 B(0.25)={B_t:.3f}<P0={P0}"
+    assert reaches_broadcast((-1., 1.), 2) == [False, True]
+    assert all(reaches_broadcast((1., 2.), 3))
+    # Unit-spaced radial control points, with all fractions 0.1.
+    d = 0.1
+    end3 = 2*d + 3*(1-d)
+    start5 = 4*d + 3*(1-d)
+    end5 = 3*d + 4*(1-d)
+    end4 = end5
+    start6 = end5
+    control = (end3 + 2*4) / 3
+    corrected = (start6 + 2*4) / 3
+    assert abs(end4 - start5 - 0.8) < 1e-12
+    assert control < start6 < corrected
+    return f"Rank paths differ after a sign change. Zero samples can pass. Unused polar helper gap {end4-start5:.1f}."
 
 
 def verify_stel_005():
@@ -4817,26 +4828,32 @@ def verify_fem_015():
 
 
 def verify_core_016():
-    """CORE-016: mod_bootstrap_functions overwrites global n_flux/n_open/n_private/n_leg & divides by n_psi=0 on polar grids."""
-    # X-point mutation
-    n_flux, n_open, n_outer, n_private, n_leg = 20, 8, 0, 5, 8
-    n_spline = 100
-    n_psi = n_flux + n_open + n_outer
-    n_flux_mut = (n_flux * n_spline) // n_psi
-    n_open_mut = (n_open * n_spline) // n_psi
-    if n_flux_mut + n_open_mut != n_spline:
-        n_flux_mut += n_spline - (n_flux_mut + n_open_mut)
-    n_private_mut, n_leg_mut = 0, 0
-    assert n_flux_mut == 72 and n_open_mut == 28 and n_private_mut == 0 and n_leg_mut == 0
-    # Polar grid n_flux=n_open=n_outer=0 -> n_psi=0 integer div-by-zero
-    n_psi_polar = 0 + 0 + 0
-    div_zero_hit = False
+    """Simulation and VTK counts use different budgets and share the same metadata."""
+    def counts(values, knots, double_null=False):
+        closed, opened, outer, private, leg = values
+        total = closed + opened + outer
+        c = closed * knots // total
+        o = opened * knots // total
+        x = outer * knots // total if double_null else 0
+        c += knots - (c + o + x)
+        return c, o, x, 0, 0
+
+    original = 20, 8, 0, 5, 8
+    first = counts(original, 30)
+    assert first == (22, 8, 0, 0, 0)
+    assert counts(first, 30) == first
+    assert counts(first, 100) == (74, 26, 0, 0, 0)
+    assert counts(original, 100) == (72, 28, 0, 0, 0)
+    assert counts((11, 5, 0, 5, 5), 30) == (21, 9, 0, 0, 0)
+    assert counts((25, 0, 0, 0, 0), 30)[0] == 30
+    assert counts((20, 4, 6, 2, 1), 30, True) == (20, 4, 6, 0, 0)
     try:
-        _ = (0 * n_spline) // n_psi_polar
+        counts((0, 0, 0, 5, 5), 30)
     except ZeroDivisionError:
-        div_zero_hit = True
-    assert div_zero_hit
-    return f"mutated globals ({n_flux},{n_open},{n_private},{n_leg})->({n_flux_mut},{n_open_mut},{n_private_mut},{n_leg_mut}); polar n_psi=0 SIGFPE"
+        pass
+    else:
+        raise AssertionError("Expected a zero denominator in the model calculation")
+    return "Shared closed/open counts 20/8 become 22/8 in evolution, then 74/26 in VTK. Preset denominator 16."
 
 
 def verify_stel_008():
@@ -5184,22 +5201,35 @@ def verify_rmhd_036():
 
 
 def verify_core_017():
-    """CORE-017: Missing pprime_fact=(psi_bnd-psi_axis)/delta_psi_GS in current.f90, equilibrium.f90, & projection."""
-    # GS solves Delta* psi_eq = FF' - R^2 * alpha * dp_prof/dpsi, while current.f90 & equilibrium.f90 omit alpha
-    dpsi_eq = 0.2663262069321227
-    delta_psi_gs = 1.25 * dpsi_eq
-    alpha = dpsi_eq / delta_psi_gs  # 0.80 (matching live jorek_model600 test)
-    ffp = -1.0
-    r2_pprime = -1.5                # beta_p ~ 1 regime
-    j_gs = ffp - alpha * r2_pprime  # -1.0 - 0.8*(-1.5) = +0.20
-    j_src_bug = ffp - r2_pprime     # -1.0 - (-1.5) = +0.50 (omits alpha!)
-    force_unbal_frac = (1.0 - alpha) / alpha  # +25% unbalanced grad p relative to JxB pressure balance
-    # Live jorek_model600 Step-0 & Step-2 var_zj discrepancies:
-    live_step0_rel = 21.129 / 60.949
-    live_step2_rel = 117.11 / 136.89
-    assert abs(alpha - 0.8) < 1e-15 and abs(j_src_bug - j_gs - (1.0 - alpha) * (-r2_pprime)) < 1e-15
-    assert abs(force_unbal_frac - 0.25) < 1e-15 and live_step0_rel > 0.34 and live_step2_rel > 0.85
-    return f"alpha={alpha:.2f}: dJ_src={j_src_bug-j_gs:+.2f}, unbal grad_p=+{100*force_unbal_frac:.0f}%; live model600 zj err={100*live_step0_rel:.1f}%->{100*live_step2_rel:.1f}%"
+    """CORE-017 checks a normalized linear pressure profile against the GS and current expressions."""
+    import math
+
+    radius, span, ffp = 2.0, 2.0, -1.0
+
+    def currents(target, slope):
+        # Linear profile at the middle of the confined region. The profile
+        # derivative in current() is with respect to the actual flux.
+        def pressure(psi):
+            return 1.5 + slope * psi / span
+
+        h = 1e-4
+        dp = (pressure(1.0 + h) - pressure(1.0 - h)) / (2 * h)
+        source = ffp - radius**2 * dp
+        alpha = span / target if target < 10000 else 1.0
+        gs = ffp - radius**2 * alpha * dp
+        expected = ffp - radius**2 * slope / (target if target < 10000 else span)
+        assert math.isclose(gs, expected, abs_tol=1e-10)
+        return gs, source
+
+    for target, slope in [(10000.0, -0.75), (span, -0.75), (2.5, 0.0)]:
+        gs, source = currents(target, slope)
+        assert gs == source
+    gs, source = currents(2.5, -0.75)
+    assert math.isclose(source, 0.5, abs_tol=1e-10)
+    assert math.isclose(gs, 0.2, abs_tol=1e-10)
+    reverse_gs, reverse_source = currents(1.6, -0.75)
+    assert reverse_gs > reverse_source
+    return f"At span/target = 0.8, GS gives {gs:.2f} and the profile source gives {source:.2f}. Matching spans agree."
 
 
 def verify_core_018():
