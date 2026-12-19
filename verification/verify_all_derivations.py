@@ -1712,16 +1712,50 @@ def verify_core_008():
 
 
 def verify_rmhd_014():
-    """RMHD-014: model501/502 unconverted d2Z_imp_dT2 (~10^17x), R^4 amat_63, & halved tauIC."""
-    n0 = 1.0e20
-    C_501 = 1.0 / (2.0 * K_BOLTZ * MU_ZERO * n0)
-    C_502 = 1.0 / (K_BOLTZ * MU_ZERO * n0)
-    assert_close(C_501 ** 2, 8.30e16, rel_tol=2e-2, msg="model501 d2Z_imp_dT2 factor ~8.3e16")
-    assert_close(C_502 ** 2, 3.32e17, rel_tol=2e-2, msg="model502 d2Z_imp_dT2 factor ~3.3e17")
-    # model501 amat_63 R^4 error:
-    assert_close(3.0 ** 4, 81.0, rel_tol=1e-12, msg="JET R^4 = 81x")
-    assert_close(6.2 ** 4, 1477.6336, rel_tol=1e-4, msg="ITER R^4 = 1478x")
-    return f"d2Z_imp_dT2 off by {C_501**2:.2e}x (501) / {C_502**2:.2e}x (502); amat_63 JET 81x, ITER 1478x"
+    """RMHD-014: charge moments, curvature conversion and isolated matrix terms."""
+    # The cold cutoff clears the mean only. Test a neutral and a weakly ionized mix.
+    for fractions, expected in (((1.0, 0.0, 0.0), 0.0), ((0.9999, 0.0, 1.0e-4), 4.0e-4)):
+        moment = sum(i**2 * p for i, p in enumerate(fractions))
+        assert_close(moment, expected, msg="second moment below the mean-charge cutoff")
+        nu = 2.0 * moment
+        dmoment = 0.3
+        if moment == 0.0:
+            assert_close(nu * dmoment, 0.0, msg="zero numerator at zero moment")
+        else:
+            assert_close(nu * dmoment / moment, 2.0 * dmoment, msg="finite charge term")
+
+    # Synthetic charge Z(K) = (K / K0)^2 and a nonlinear temperature correction.
+    for s, scale in ((2, 8.305e16), (1, 3.322e17)):
+        C = 1.0 / (s * K_BOLTZ * MU_ZERO * 1.0e20)
+        assert_close(C**2, scale, rel_tol=1e-4, msg="raw curvature multiplier")
+        T, h, K0 = 0.002, 1.0e-6, 1.0e6
+
+        def charge(t):
+            return (C * (t + 100.0 * t**2) / K0)**2
+
+        K = C * (T + 100.0 * T**2)
+        dK, d2K = C * (1.0 + 200.0 * T), C * 200.0
+        converted = (2.0 * dK**2 + 2.0 * K * d2K) / K0**2
+        fd = (charge(T + h) - 2.0 * charge(T) + charge(T - h)) / h**2
+        assert_close(converted, fd, msg="second derivative including correction curvature")
+
+    # Factor out common weights. The matrix uses the negative RHS derivative.
+    def derivative(rhs, x=4.0, h=1.0e-5):
+        return (rhs(x + h) - rhs(x - h)) / (2.0 * h)
+
+    for R in (3.0, 6.2):
+        ohm = derivative(lambda j: R * (j / R)**2)
+        tg = derivative(lambda grad: -R**3 * grad)
+        assert_close(-2.0 * R * 4.0 * R**2 / -ohm, R**4, msg="501 amat_63")
+        assert_close(R**5 / -tg, R**2, msg="501 and direct 502 amat_25")
+        assert_close(R**3 / -tg, 1.0, msg="FFT 502 amat_25 control")
+
+    # Mixed FFT terms with sample gradient products 2*3 and 4*5 and weight 1/2.
+    for d_par_imp, k, n in ((0.0, 0.0, 0.0), (1.0e-5, 3.0e-5, 1.0e-4)):
+        delta = (d_par_imp - 1.0e-5) - (0.0 - 1.0e-5)
+        assert_close(0.5 * delta * 2 * 3, k, msg="amat_58_k")
+        assert_close(0.5 * delta * 4 * 5, n, msg="amat_58_n")
+    return "Conditional zero moment, charge chain rule, R^4 Ohmic and R^2 TG ratios, FFT diffusion cancellation"
 
 
 def verify_rmhd_015():

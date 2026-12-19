@@ -328,8 +328,8 @@
     "RMHD-014": {
       "doc": "rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md",
       "status": "open",
-      "severity": "severe",
-      "tier": 1,
+      "severity": "high",
+      "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
