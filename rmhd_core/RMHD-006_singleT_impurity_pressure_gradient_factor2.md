@@ -8,8 +8,8 @@
 | **Category** | Reduced-MHD Core PDE RHS (`var_u`, `var_vpar`, `var_psi`) via `construct_pressure()` |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5360-L5363), [L5403](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5403), [L5434-L5443](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5434-L5443), [L5662-L5692](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5662-L5692) |
 | **Affected Models** | `model600` 1T impurity mode ONLY (`model501` is unaffected; `model750` is **not affected** — `alpha_e_bis` is never read in `models/model750/` and `model750` has a separate `dTe0_corr_dT` bug tracked in [FMHD-003](../full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md)) |
-| **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` |
-| **Git Provenance** | [`a80db6d7d2`](https://github.com/iterorganization/JOREK/commit/a80db6d7d2dc731ba0c7e45d854d4c0618d3b402) (2022-03-17, *"Simplified and corrected the calculation of the impurity charge state terms"*) |
+| **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.`. Exercised by the `SPI_600` regression test (`with_vpar=.true. with_impurities=.true. with_TiTe=.false. with_neutrals=.false.`), whose reference data therefore include the error. |
+| **Git Provenance** | [`a80db6d7d2`](https://github.com/iterorganization/JOREK/commit/a80db6d7d2dc731ba0c7e45d854d4c0618d3b402) (2022-03-17, *"Simplified and corrected the calculation of the impurity charge state terms"*) on `feature/model600-with-impurities`. Before it, `dZ_imp_dT` was a derivative with respect to $T_e$ in both modes (`dTe0_corr_dT`), so multiplying by `Te0` was right; this commit made the 1T derivative one with respect to $T_0$ (factor $1/2$ in `dTe_corr_eV_dT`) without updating `alpha_e_bis`. On `develop` since 2023-01-26 ([`cf39b4a7c`](https://github.com/iterorganization/JOREK/commit/cf39b4a7c2a899ec5f3bf912ed6b479eacb332e4) fast-forward). |
 
 ---
 
@@ -63,6 +63,7 @@ In a radiating Ne/Ar front ($T_e \sim 5\text{–}30\,\text{eV}$), the logarithmi
 For an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$), the exact temperature-gradient coefficient of $\nabla P_0$ is proportional to $(1 + s_Z) Z_{\text{imp}} + 1$, whereas the buggy code produces $(1 + \frac{1}{2} s_Z) Z_{\text{imp}} + 1$:
 - For $s_Z = 2$ (typical ionization front): $\frac{\nabla P_{\text{buggy}}}{\nabla P_{\text{true}}} \approx \frac{1 + 1}{1 + 2} = \frac{2}{3}$ (**$-33\%$ error** in $\nabla P$!).
 - For $s_Z = 3$: **$-37.5\%$ error**!
+- These figures hold where impurity electrons dominate. In general the missing part of the $T_{0,\xi}$ coefficient is $\tfrac{1}{4}\rho_{\text{imp}}\frac{m_i}{m_{\text{imp}}}Z_{\text{imp}}s_Z$, so the relative error is about $\tfrac{1}{4}s_Z$ times the ratio of impurity to main-ion electrons: about $2.5\%$ at $s_Z = 2$ when impurities supply $5\%$ of the electrons.
 - Moreover, $\nabla \times (\text{buggy }\mathbf{P}_{\text{grad}}) \neq \mathbf{0}$ whenever $\nabla\rho_{\text{imp}} \times \nabla T_0 \neq \mathbf{0}$: the momentum equation sees a **non-conservative pressure force**!
 
 ### Affected RHS Terms
@@ -86,7 +87,7 @@ For an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$), the exact
 
 ## 4. Impact Analysis
 
-- **Affected studies:** All 1T `model600` impurity simulations (Ne/Ar MGI, SPI thermal-quench and plasmoid-drift studies) since **March 2022** (`a80db6d7d2`).
+- **Affected studies:** All 1T `model600` impurity simulations (Ne/Ar MGI, SPI thermal-quench and plasmoid-drift studies) on `develop` since **January 2023** (2023-01-26), and on the `feature/model600-with-impurities` branch since **March 2022** (`a80db6d7d2`).
 - **Physical consequences:**
   - Underestimates the parallel acoustic expansion pressure gradient $-\mathbf{B}\cdot\nabla P$ of ablated Ne/Ar SPI plasmoids by up to 30%–40% right in the ionization layer, slowing parallel homogenization and modifying plasmoid $\nabla B$ drift / ballooning forces (`var_u`).
   - Breaks exact energy exchange between $p \nabla\cdot\mathbf{v}$ work in `var_T` (which uses exact `alpha_imp_bis`) and $-\mathbf{v}\cdot\nabla p$ work in `var_u`/`var_vpar` (which uses buggy `P0_x/y/p`).

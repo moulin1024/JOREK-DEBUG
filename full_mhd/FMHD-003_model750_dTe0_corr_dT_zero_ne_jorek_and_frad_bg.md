@@ -30,7 +30,7 @@ endif
 Quasineutral electron density is ALWAYS $\rho + \alpha_e \rho_{\text{imp}}$ regardless of 1T/2T! For pure $\text{Ar}^{8+}$ ($\rho_{\text{imp}} = \rho$, $m_i/m_{\text{Ar}} = 0.05$): $1 + \alpha_e = 0.40$ vs $1 + \alpha_{\text{imp}} = 0.225$ (**$-43.8\%$ error**), inflating $Z_{\text{eff}}$ by **$1.78\times$** (from $8.0$ to $14.22$) and JOREK's Spitzer resistivity factor by **$1.68\times$**! For $\text{Ar}^{16+}$, $Z_{\text{eff}}$ shoots to $30.12$ and slams into the `Z_eff > 18` clamp!
 
 ### Bug C: Unconditional `frad_bg = 0.d0` Wipes Out Neutral Background Radiation & Double-Counts With Impurities ([L1516, L1542-L1543, L1952, L1966](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1516-L1543))
-`L1516` calls `neutrals_modeling()` which computes `frad_bg` from `nimp_bg(1)`, then `L1542-L1543` unconditionally overwrites `frad_bg = 0.d0; dfrad_bg_dT = 0.d0`! With `with_impurities = .false.` (default `model750`), background radiation is **100% wiped out**; when BOTH `with_neutrals = .true.` and `with_impurities = .true.` (whether `use_imp_adas = .false.` OR `use_imp_adas = .true.` with `n_adas >= 2` and a non-main background impurity), `impurities_modeling()` recomputes `frad_bg` and BOTH `L1952` and `L1966` (or `L2008` + `L2023` in 1T) subtract it — totaling `(rho0_corr + rho0 + alpha_e*rhoimp0)*frad_bg` ($2\times$ at `rhoimp0 = 0`).
+`L1516` calls `neutrals_modeling()` which computes `frad_bg` from `nimp_bg(1)`, then `L1542-L1543` unconditionally overwrites `frad_bg = 0.d0; dfrad_bg_dT = 0.d0`! With `with_impurities = .false.` (default `model750`) and a background impurity density `nimp_bg(1) > 0` (default `0`), background radiation is **100% wiped out**; when BOTH `with_neutrals = .true.` and `with_impurities = .true.` (whether `use_imp_adas = .false.` OR `use_imp_adas = .true.` with `n_adas >= 2` and a non-main background impurity), `impurities_modeling()` recomputes `frad_bg` and BOTH `L1952` and `L1966` (or `L2008` + `L2023` in 1T) subtract it — totaling `(rho0_corr + rho0 + alpha_e*rhoimp0)*frad_bg` ($2\times$ at `rhoimp0 = 0`).
 
 ---
 
@@ -43,6 +43,8 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_003`).
 ## 3. Impact Analysis
 
 - Breaks energy conservation and ionization-enthalpy accounting in **100% of `model750` impurity disruption simulations** (both 1T and 2T), severely distorts 1T $Z_{\text{eff}}$ and current-quench resistivity, and disables background divertor impurity radiation (`nimp_bg`).
+- `model600` does all three correctly: `dTe0_corr_dT = dcorr_neg_temp_dT(...)` in 2T and `dT0_corr_dT / 2` in 1T, and `ne_JOREK` always uses `alpha_e`.
+- `model750` builds with `with_impurities = .false.` by default, and neither `model750` regression test (`inxflow_750_TiTe_rhon`, `inxflow_750_TiTe_rhon_n_order_5_BCopen`) enables impurities, so Bugs A and B are not exercised by the test suite. Bug C needs `nimp_bg(1) > 0`.
 
 ---
 
