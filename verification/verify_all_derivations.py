@@ -1221,24 +1221,37 @@ def verify_core_002():
 
 
 def verify_core_003():
-    """CORE-003: Deuterium atomic discontinuous +13.71 eV heating below 0.2 eV & sqrt(2) Srec."""
-    ksi_ion_eV = 13.71
-    L_prb_at_0p2 = 12.13  # eV per recombination at Te=0.2 eV, ne=1e20
-    # Just above 0.2 eV: L_corr = L_prb - 13.71 = -1.58 eV
-    # Just below 0.2 eV: L_prb zeroed -> L_corr = 0 - 13.71 = -13.71 eV (8.7x jump!)
-    corr_above = L_prb_at_0p2 - ksi_ion_eV
-    corr_below = 0.0 - ksi_ion_eV
-    jump_ratio = corr_below / corr_above
-    assert_close(jump_ratio, 8.677, rel_tol=1e-2, msg="8.7x heating jump across 0.2 eV")
-    # old_deuterium_atomic sqrt(2) extra factor in Srec_T:
-    # (13.6 * 2 * C)^0.5 * (T0/2)^(-0.5) with T0 = 2*Te => sqrt(2) * sqrt(13.6/Te_eV)
-    Te_eV = 5.0
-    T0 = 2.0 * Te_eV
-    srec_bug = math.sqrt(13.6 * 2.0) * (T0 / 2.0) ** (-0.5)
-    srec_true = math.sqrt(13.6 / Te_eV)
-    assert_close(srec_bug / srec_true, math.sqrt(2.0), rel_tol=1e-12, msg="Srec_T sqrt(2) factor")
+    """CORE-003 compares the cold fit on either side of the cutoff and checks the legacy derivative."""
+    e = 1.602176565e-19
+    chi = 1.84e-24 / (4e-7 * math.pi * (5.0 / 3.0 - 1.0) * e)
+    rec = (-11.74749202, -2.046497531, 0.883520589, -0.312405179, 0.037488784, -0.000523617)
+    zrb = (-29.44512748, -1.981527194, 1.047258967, -0.191315426, 0.009293147, 0.000692804)
 
-    return f"<0.2eV heating jump {jump_ratio:.1f}x ({corr_above:.2f} -> {corr_below:.2f} eV); old Srec +{ (math.sqrt(2)-1)*100:.1f}%"
+    def coefficients(te, density_ok=True, freeze=False):
+        x = math.log10(min(1e4, max(0.2, te)))
+        def fit(c):
+            return 10.0 ** (sum(a * x**i for i, a in enumerate(c)) - 6.0)
+        rate = fit(rec) if density_ok else 0.0
+        power = fit(zrb) if te >= 0.2 or freeze else 0.0
+        return rate, power - e * chi * rate
+
+    rate, warm = coefficients(0.2)
+    cold_rate, cold = coefficients(0.1999)
+    assert_close(cold_rate, rate, abs_tol=0.0)
+    jump = (warm - cold) / (rate * e)
+    assert_close(jump, 12.1326, rel_tol=1e-5)
+    assert_close(-cold / (rate * e), 13.70847, rel_tol=1e-5)
+    assert_close(cold / warm, 8.699, rel_tol=1e-5)
+    assert_close(coefficients(0.1999, freeze=True)[1], warm, abs_tol=0.0)
+    guarded_rate, guarded = coefficients(0.2, density_ok=False)
+    assert_close(guarded_rate, 0.0, abs_tol=0.0)
+    assert_close((guarded - warm) / (rate * e), chi)
+    # Divide out the common bremsstrahlung prefactor and use eV for the independent variable.
+    t, h = 5.0, 1e-4
+    fd = (math.sqrt(t + h) - math.sqrt(t - h)) / (2 * h)
+    legacy = 2.0 / (8.0 * math.sqrt(t))
+    assert_close(legacy / fd, 0.5)
+    return f"Fit heating {-warm/(rate*e):.3f} to {-cold/(rate*e):.3f} eV per recombination, jump {jump:.3f} eV. Legacy bremsstrahlung slope {legacy/fd:.2f} of finite difference"
 
 
 def verify_core_004():
@@ -1256,16 +1269,21 @@ def verify_core_004():
 
 
 def verify_core_005():
-    """CORE-005: loop_voltage BC missing 1/(2*PI) factor (6.283x too large)."""
-    V_loop_req = 1.0
-    t_norm = 1.0e-6
-    dt = 10.0
-    dpsi_bug = V_loop_req * t_norm * dt
-    dpsi_fix = (V_loop_req / (2.0 * PI)) * t_norm * dt
-    V_actual = (2.0 * PI * dpsi_bug) / (t_norm * dt)
-    assert_close(V_actual / V_loop_req, 2.0 * PI, rel_tol=1e-12, msg="Applied V_loop = 2*pi * input")
-    assert_close((2.0 * PI * dpsi_fix) / (t_norm * dt), V_loop_req, rel_tol=1e-12, msg="Fixed V_loop exact")
-    return f"V_loop_actual / V_loop_input = {V_actual:.4f} (+{(V_actual-1)*100:.1f}%)"
+    """Recover a full-turn voltage from the prescribed value increment."""
+    dt_si = 10 * math.sqrt(4e-7 * PI * 2.01410177811 * 1.660539040e-27 * 1e20)
+    def target(volts, harmonic=1, fixed=True):
+        return volts * dt_si if fixed and harmonic == 1 else 0.0
+
+    assert target(1, fixed=False) == target(1, 2) == target(0) == 0
+    assert abs(target(1) - 6.482912854348901e-6) < 1e-18
+    for v in (-1.0, 1.0):
+        for radius in (1.0, 3.0):
+            def integral(delta):
+                field = delta / (radius * dt_si)
+                return sum(field * radius * (2 * PI / 64) for _ in range(64))
+            assert abs(integral(target(v)) / v - 2 * PI) < 1e-12
+            assert abs(integral(target(v) / (2 * PI)) / v - 1) < 1e-12
+    return f"1 V fixed-boundary penalty implies magnitude {2 * PI:.5f} V per turn. Free and higher-mode controls zero."
 
 
 def verify_core_006():
@@ -1681,26 +1699,38 @@ def verify_src_004():
 
 
 def verify_core_007():
-    """CORE-007: mod_poiss perturbation overwrite + amix under-relaxation + hardcoded i_harm=1."""
-    # Simulate tauIC != 0 diamagnetic flow init with amix = a and n_tor harmonics:
-    # Step 0: itype=2 sets w = (1-a) * Delta(u_dia), so exact target u_tilde = (1-a) * u_dia
-    # Then each of k = n_tor - 1 calls to itype=1 on i_harm=1 computes delta_u = u_tilde - u_prev,
-    # and mod_poiss L812 overwrites u_new = a*u_prev + (1-a)*(u_tilde - u_prev) = (2a-1)*u_prev + (1-a)*u_tilde!
-    def sim_u_ratio(a, n_tor):
-        u_dia = 1.0
-        u = u_dia  # initial boundary/interior diamagnetic u
-        u_tilde = (1.0 - a) * u_dia  # from itype=2 under-relaxed w
-        for _ in range(n_tor - 1):
-            du = u_tilde - u
-            u = a * u + (1.0 - a) * du
-        return u
+    """CORE-007 tests an unconstrained degree of freedom with positive mass and stiffness."""
+    mass, stiffness = 2.0, 6.0
 
-    assert_close(sim_u_ratio(0.0, 2), 0.0, abs_tol=1e-15, msg="amix=0, n_tor=2 wipes u_n0 to 0 (-100%)")
-    assert_close(sim_u_ratio(0.25, 3), 0.53125, rel_tol=1e-12, msg="amix=0.25, n_tor=3 -> 0.53125 (-46.9%)")
-    assert_close(sim_u_ratio(0.25, 13), 0.3752, rel_tol=2e-3, msg="amix=0.25, n_tor=13 -> 0.3752 (-62.5%)")
-    assert_close(sim_u_ratio(0.50, 5), 0.25, rel_tol=1e-12, msg="amix=0.50 -> 0.25 (-75.0%)")
+    def solve(u, w, a):
+        du = (mass * w + stiffness * u) / (-stiffness)
+        return a * u + (1 - a) * du
 
-    return "amix=0,ntor=2 -> -100%; amix=0.25,ntor=3 -> -46.9%; amix=0.50 -> -75.0%"
+    # n_tor=3. The inverse solve starts with w=0 and the forward solves use slot 1 twice.
+    def axis(a):
+        u = 1.0
+        w = (1 - a) * (stiffness * u) / (-mass)
+        return solve(solve(u, w, a), w, a)
+
+    assert_close(solve(1.0, -3.0, 0.0), 0.0)  # zero correction replaces a consistent value
+    assert_close(axis(0.0), 1.0)  # second iteration restores the free value
+    assert_close(axis(0.25), 0.53125)
+    assert_close(axis(0.50), 0.25)
+    w = [0.0, 2.5e-13, 2.5e-13]
+    u = [0.0] * 3
+    for _ in range(2):
+        u[0] = solve(u[0], w[0], 0.0)
+    assert_close(u[1], 0.0, abs_tol=0.0)
+    target = solve(u[1], w[1], 0.0)
+    assert_close(target, -2.5e-13 / 3.0, abs_tol=0.0)
+    assert_close((mass * w[1] + stiffness * u[1]) / (mass * w[1]), 1.0)
+    assert_close((mass * w[1] + stiffness * target) / (mass * w[1]), 0.0)
+    # Type 0 adds a damped increment. The error depends on the old value.
+    def project(old, desired, a):
+        return old + (1 - a) * (desired - old)
+    assert_close(project(0.0, 1.0, 0.25), 0.75)
+    assert_close(project(1.0, 1.0, 0.25), 1.0)
+    return f"n_tor=3 free axis value {axis(0):g} or {axis(0.25):g} for amix 0 or 0.25. Slot 2 stays zero versus {target:.3g}"
 
 
 def verify_core_008():
@@ -2273,33 +2303,68 @@ def verify_solv_005():
 
 
 def verify_core_009():
-    """CORE-009: LCFS_shape_parameters guaranteed -Inf when ES%LCFS_is_lost=.true. & MPI rank split."""
-    Rmax, Rmin = -1.0e99, 1.0e99
-    LCFS_Rgeo = (Rmax + Rmin) / 2.0
-    LCFS_a = (Rmax - Rmin) / 2.0
-    assert LCFS_Rgeo == 0.0 and LCFS_a == -1.0e99, "Skipped quadrature yields Rgeo=0, a=-1e99 -> -Inf!"
-    try:
-        _ = LCFS_a / LCFS_Rgeo
-        raised = False
-    except ZeroDivisionError:
-        raised = True
-    assert raised, "LCFS_a / LCFS_Rgeo divides by exact zero (-Inf / SIGFPE)!"
-    return "LCFS_is_lost=.true. -> Rgeo=0.0, a=-1e99 -> LCFS_epsilon = -Inf (SIGFPE); worker ranks keep .false."
+    """Model the restart history predicate and non-stellarator shape reduction."""
+    from math import hypot, isclose, tanh
+
+    def sample(history, start=1, span=1.0):
+        # One boundary-element centre, R_geo = 6. History is absent on workers.
+        lost = any(hypot(6.1 - r, z) < 6.0 / 30 for r, z in history[:start])
+        psin = 1.01 if lost or abs(span) < 1e-6 else 0.5 / span
+        rmax, rmin = -1e99, 1e99
+        for radius in (2.0, 4.0):
+            if psin > 1.0:
+                continue
+            rmax, rmin = max(radius, rmax), min(radius, rmin)
+        return lost, psin, (rmax - rmin) / 2, (rmax + rmin) / 2
+
+    near, far = (6.0, 0.0), (5.0, 0.0)
+    root, worker = sample([near]), sample([])
+    assert root == (True, 1.01, -1e99, 0.0)
+    assert worker == (False, 0.5, 1.0, 3.0)
+    assert sample([far, near]) == sample([near], start=0) == worker
+    assert sample([far, near], start=2) == root
+    assert sample([], span=5e-7) == (False, 1.01, -1e99, 0.0)
+
+    def diffusion(psin, centre):
+        return 0.01 * (30.0 - 29.0 * (0.5 - 0.5 * tanh((psin - centre) / 0.02)))
+
+    assert isclose(diffusion(root[1], 99.0), diffusion(worker[1], 99.0))
+    assert diffusion(root[1], 1.0) > 10 * diffusion(worker[1], 1.0)
+    return "Recorded proximity gives root/worker psi_N 1.01/0.5 and shape denominators 0/3. Flat transport masks the split."
 
 
 def verify_core_010():
-    """CORE-010: constructProf zeroes len before max(len,1) & kinetic_main pc%row_index n_tor overflow."""
-    # 1. constructProf(len=50) calls destructProf -> len=0 -> len=max(0,1)=1!
-    req_len = 50
-    after_destruct = 0
-    alloc_bug = max(after_destruct, 1)
-    assert alloc_bug == 1 < req_len, "constructProf always allocates length 1!"
-    # 2. kinetic_main mhd_sim%n_tor=1 vs n_tor=11 -> 11x overflow on pc%row_index!
-    n_tor, n_glob, mode_set_n = 11, 11000, 2
-    alloc_size = mode_set_n * (n_glob // n_tor)
-    written_bug = mode_set_n * (n_glob // 1)
-    assert written_bug == n_tor * alloc_size, "pc%row_index overwritten n_tor=11x past end!"
-    return f"constructProf(50) allocates {alloc_bug}; kinetic_main pc%row_index writes {written_bug} into {alloc_size} ({n_tor}x OOB)"
+    """Check truncating writer schedules, divergent PC decisions and the 2T X-point factor."""
+    from io import BytesIO
+    from math import tanh
+    from struct import pack, unpack
+
+    def readback(order, guard):
+        # Serialised truncating opens model two possible schedules, without simulating HDF5 locks.
+        counts = (4, 0)
+        file = BytesIO()
+        for rank in order:
+            if guard and rank != 0:
+                continue
+            file.seek(0)
+            file.truncate()
+            file.write(pack("i", counts[rank]))
+        return unpack("i", file.getvalue())[0]
+
+    orders = [(0, 1), (1, 0)]
+    assert [readback(order, False) for order in orders] == [0, 4]
+    assert [readback(order, True) for order in orders] == [4, 4]
+
+    def reuse(saw_file, step=2, since_update=1):
+        # First Newton iteration with iter_precon=5 and max_steps_noUpdate=10.
+        prev, current = (6, 6) if saw_file else (2, 2)
+        return step > 1 and prev + current <= 2 * 5 and since_update < 10
+
+    assert not reuse(True) and reuse(False)
+    assert not reuse(False, step=1) and not reuse(False, since_update=10)
+    factor = 0.5 - 0.5 * tanh(0.1 / 0.05)
+    assert 0.0179 < factor < 0.0180
+    return f"Two writer orders leave 0 or 4 nodes, root-only leaves 4. REDO_LU can split PC reuse. Lower X-point factor {factor:.5f}."
 
 
 # =============================================================================
