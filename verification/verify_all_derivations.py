@@ -1312,32 +1312,59 @@ def verify_core_006():
 
 
 def verify_fmhd_001():
-    """FMHD-001: model750 hyper-resistivity +eta_num anti-diffusion sign."""
-    eta_num = 1.0e-6
-    k_perp = 100.0
-    gamma_bug = +eta_num * (k_perp ** 4)
-    gamma_fix = -eta_num * (k_perp ** 4)
-    assert gamma_bug == +100.0 > 0.0 and gamma_fix == -100.0 < 0.0
-    return f"k=100, eta_num=1e-6: buggy growth gamma=+{gamma_bug:.1f} (anti-diffusion!) vs fixed {gamma_fix:.1f}"
+    """FMHD-001 weighted element check for R^2 + Z^2 and the AR/AZ switch."""
+    import math
+    q = 0.5 * math.sqrt(3 / 5)
+    rule = [(-q, 5 / 18), (0.0, 8 / 18), (q, 5 / 18)]
+
+    def integrate(amplitude, eta_num, enabled):
+        mass = stiffness = 0.0
+        for x, wx in rule:
+            for y, wy in rule:
+                r, z = 1.5 + x, 0.5 + y
+                v = r * r + z * z
+                lap = (2 * r) / r + 2 + 2
+                mass += wx * wy * r * v * v
+                stiffness += wx * wy * r * lap * lap
+        return mass, [gate * eta_num * stiffness * amplitude for gate in (enabled, enabled, True)]
+
+    mass, rhs = integrate(1, 0.01, True)
+    assert math.isclose(mass, 13.3)
+    assert all(math.isclose(x, 0.54) for x in rhs)
+    assert integrate(1, 0, True)[1] == [0, 0, 0]
+    assert integrate(1, 0.01, False)[1] == [0, 0, rhs[2]]
+    h = 1e-5
+    jac = (integrate(1+h, 0.01, True)[1][2] - integrate(1-h, 0.01, True)[1][2]) / (2*h)
+    assert math.isclose(jac, rhs[2], rel_tol=1e-9)
+    # Backward Euler on the projected scalar term with unit step and no other forces.
+    assert 0 < mass/(mass+jac) < 1 < mass/(mass-jac)
+    return f"Projected mass {mass:.1f}, hyper-resistive residual and derivative +{jac:.2f} per enabled component"
 
 
 def verify_fmhd_002():
-    """FMHD-002: model712/model750 doubled 27.2 eV D ionization threshold & sqrt(2) Srec."""
-    def voronov_ratio(Te_eV):
-        U = 13.6 / Te_eV
-        return (2.0 ** 0.39) * (0.232 + U) / (0.232 + 2.0 * U) * math.exp(-U)
+    """Compare rate arguments and derivatives when the temperature floor is inactive."""
+    def rates(te, threshold):
+        if te <= 0.1:
+            return 0., 0.
+        u = threshold / te
+        return u**0.39 / (0.232 + u) * math.exp(-u), math.sqrt(u)
 
-    r1 = voronov_ratio(1.0)
-    r2 = voronov_ratio(2.0)
-    r5 = voronov_ratio(5.0)
-    r10 = voronov_ratio(10.0)
-    r50 = voronov_ratio(50.0)
-    assert_close(1.0 / r1, 1.221e6, rel_tol=1e-2, msg="1 eV -> 1.22e6x too small")
-    assert_close(1.0 / r2, 1348.0, rel_tol=1e-2, msg="2 eV -> 1348x too small")
-    assert_close(1.0 / r5, 22.27, rel_tol=1e-2, msg="5 eV -> 22.3x too small")
-    assert_close(1.0 / r10, 5.51, rel_tol=1e-2, msg="10 eV -> 5.51x too small")
-    assert_close((r50 - 1.0) * 100.0, -35.2, rel_tol=1e-2, msg="50 eV -> -35.2%")
-    return f"1eV: {1/r1:.2e}x low; 5eV: {1/r5:.1f}x low; 10eV: {1/r10:.2f}x low; Srec +41.4%"
+    assert rates(0.09, 27.2) == (0., 0.)
+    for te, expected in [(1., 8.196421e-7), (5., 0.04492632), (50., 0.6483991)]:
+        ion, rec = rates(te, 27.2)
+        ref_ion, ref_rec = rates(te, 13.6)
+        assert math.isclose(ion / ref_ion, expected, rel_tol=1e-6)
+        assert math.isclose(rec / ref_rec, math.sqrt(2))
+    t, h = 5., 1e-4
+    ion, rec = rates(t, 27.2)
+    u = 27.2 / t
+    di = ion * (-0.39 + u / (0.232 + u) + u) / t
+    for scale in (1., 0.5):
+        a = rates(t + h * scale, 27.2)
+        b = rates(t - h * scale, 27.2)
+        assert math.isclose((a[0]-b[0])/(2*h), di * scale, rel_tol=1e-8)
+        assert math.isclose((a[1]-b[1])/(2*h), -rec * scale/(2*t), rel_tol=1e-8)
+    return "5 eV ionization ratio 0.04493, recombination ratio 1.414. A 1T perturbation needs half the 2T slope."
 
 
 def verify_fmhd_003():
@@ -1357,17 +1384,34 @@ def verify_fmhd_003():
 
 
 def verify_fmhd_004():
-    """FMHD-004: model712/model750 tau_IC = tauIC instead of 2*tauIC (50% reduction)."""
-    tauIC_input = 1.0e-3  # = m_i / (2 e F0 sqrt(mu0 rho0))
-    p_total = 2.0
-    p_i = 0.5 * p_total
-    # Exact: 2*tauIC * grad(p_i) == tauIC * grad(p_total)
-    v_dia_model710 = tauIC_input * p_total
-    v_dia_model750_bug = tauIC_input * p_i
-    v_dia_model750_fix = (2.0 * tauIC_input) * p_i
-    assert_close(v_dia_model750_fix, v_dia_model710, rel_tol=1e-14, msg="Fixed matches model710/600")
-    assert_close(v_dia_model750_bug / v_dia_model710, 0.5, rel_tol=1e-14, msg="Buggy is 0.5x")
-    return "Vdia / Hall / Vneo = 0.50x exact"
+    """FMHD-004 fixed-state species coefficients and single-temperature directional derivatives."""
+    import math
+    r, br, bz, bp, rho, f0 = 2., 3., 0., 4., 2., 5.
+    bb2 = br**2 + bz**2 + bp**2
+    bth = math.hypot(br, bz)
+
+    def evaluate(tau, ti_r, ti_z, te_r, te_z):
+        k = tau * f0 / bb2
+        drift = -k * bp * ti_z
+        drive = k * r * bp * (br * te_r + bz * te_z)
+        target = k * bp * (br * ti_z - bz * ti_r) / bth
+        friction = rho * bb2 * br / bth**3 * (0.1 + drift - target)
+        return drift, drive, rho * drift, target, friction
+
+    def one_temperature(delta):
+        return evaluate(0.01, 1 + delta / 2, 2 + delta / 2, 1 + delta / 2, 2 + delta / 2)
+
+    base = one_temperature(0)
+    ref = evaluate(0.02, 1, 2, 1, 2)
+    assert evaluate(0, 1, 2, 1, 2)[:4] == (0, 0, 0, 0)
+    assert ref == evaluate(0.01, 2, 4, 2, 4)
+    assert all(math.isclose(2*x, y) for x, y in zip(base[:4], ref[:4]))
+    assert not math.isclose(2*base[4], ref[4])
+    h = 1e-5
+    fd = [(a-b)/(2*h) for a,b in zip(one_temperature(h), one_temperature(-h))]
+    coded = evaluate(0.01, 1, 1, 1, 1)[:3]
+    assert all(math.isclose(x, 2*y, rel_tol=1e-9) for x,y in zip(coded, fd))
+    return f"Species multiplier ratio 0.5, friction {base[4]:.6f} vs {ref[4]:.6f}, one-temperature columns 2x finite differences"
 
 
 def verify_fmhd_005():
@@ -1408,16 +1452,58 @@ def verify_fmhd_005():
 
 
 def verify_fmhd_006():
-    """FMHD-006: model750 Mach1_openBC repulsive penalty unstable under CN + element_size_perp."""
-    M, dt, zbig = 1.0, 1.0, 1.0e11
-    # Repulsive +zbig under Crank-Nicolson (theta = 0.5): |G| = |(M + 0.5*dt*zbig)/(M - 0.5*dt*zbig)| > 1
-    G_bug = (M + 0.5 * dt * zbig) / (M - 0.5 * dt * zbig)
-    G_fix = (M - 0.5 * dt * zbig) / (M + 0.5 * dt * zbig)
-    assert abs(G_bug) > 1.0 and abs(G_fix) < 1.0, "CN repulsive penalty has |G|>1"
-    # element_size_perp: d_s * (3 * d_s * d_t) = 3 * d_s^2 * d_t vs exact 3 * d_s * d_t
-    ds, dt_e = 0.05, 0.05
-    assert_close((ds * 3.0 * ds * dt_e) / (3.0 * ds * dt_e), ds, rel_tol=1e-14, msg="Extra d_s factor on mixed DOF")
-    return f"CN |G_bug|={abs(G_bug):.12f} > 1 (unstable); mixed DOF scaled by extra d_s={ds}"
+    """FMHD-006 checks isolated neutral exchange, VMS indexing and assembly controls."""
+    import math
+
+    def rates(te_ev, injection):
+        # Unit density, zero neutral population, no radiation or transport.
+        mu0, mass = 4e-7 * math.pi, 2.01410177811 * 1.66053906660e-27
+        rec = 0.0
+        if te_ev > 0.1:
+            rec = math.sqrt(mu0 * mass) * 1e30 * 0.7e-19 * math.sqrt(27.2 / te_ev)
+        velocity = (0.1, 0.2, 0.3)
+        speed2 = sum(v * v for v in velocity)
+        drho = -rec
+        du = tuple(rec * v for v in velocity)
+        dkin = 0.5 * drho * speed2 + sum(u * d for u, d in zip(velocity, du))
+        return drho, dkin, (5 / 3 - 1) * 0.5 * speed2 * injection
+
+    assert rates(0.05, 0) == (0, 0, 0)
+    drho, dkin, heat = rates(1.0, 0)
+    assert math.isclose(drho, -2.36675e-5, rel_tol=1e-5)
+    assert math.isclose(dkin, -0.07 * drho) and dkin > 0 and heat == 0
+    assert math.isclose(rates(1.0, 1)[2], 0.14 / 3)
+
+    # Model750 uses one-based VMS arrays, with var_Te disabled in 1T.
+    for two_temp in (True, False):
+        var_te = 9 if two_temp else 0
+        nvar = 8 + int(two_temp) + 2
+        assert (1 <= var_te <= nvar) == two_temp
+    # For pure recombination, continuity residuals should cancel.
+    res_rho, res_rhon = -drho, 0.0
+    res_rho = drho  # neutral residual overwrites plasma at line 5585
+    assert res_rho + res_rhon < 0
+
+    # A partial harmonic block skips the FFT but reaches the global finalizer.
+    def direct_scale(n_tor, first, last, threshold=2):
+        use_fft = first == 1 and last == n_tor and n_tor > threshold
+        if use_fft:
+            return None
+        return 1.0 if n_tor <= threshold else 0.5
+
+    assert direct_scale(1, 1, 1) == 1.0
+    assert direct_scale(3, 1, 3) is None
+    assert direct_scale(3, 2, 3) == 0.5
+
+    # Isolated radial increment with a fixed target, normalized mass and CN.
+    def gain(stiffness):
+        return 1 + stiffness / (1 - 0.5 * stiffness)
+
+    assert gain(0) == 1 and gain(1) == 3 and math.isclose(gain(-1), 1 / 3)
+    ds, dt = 0.05, 0.1
+    assert math.isclose((3 * ds * dt * ds) / (3 * ds * dt), ds)
+    assert math.isclose(0.2 / (1 / 0.2), 0.04)
+    return f"1 eV recombination gives d(rho)/dt={drho:.4g} and dK/dt={dkin:.4g}. Isolated CN gain {gain(1):g}."
 
 
 def verify_stel_001():
@@ -5621,24 +5707,34 @@ def verify_rmhd_038():
 
 
 def verify_core_019():
-    """CORE-019: check_num_prof(num_d_perp, 'd_perp_imp', ...) validation bypass & premature my_id==0 worker race."""
-    def check_num_prof(flag, y0, strictly_positive=True):
-        if not flag:
-            return "BYPASSED"
-        if len(y0) == 0 or any((v <= 0.0 if strictly_positive else False) or math.isnan(v) for v in y0):
-            return "REJECTED"
-        return "VALID"
+    """CORE-019 guard, two-knot interpolation and short-boundary controls."""
+    def impurity_check(background, profile, *, corrected=False):
+        if profile is None:
+            return "no call"
+        if not (background or corrected):
+            return "unchecked"
+        if len(profile) < 2:
+            return "too short"
+        if any(b[0] <= a[0] for a, b in zip(profile, profile[1:])):
+            return "unordered"
+        return "negative" if min(y for _, y in profile) < 0 else "accepted"
 
-    # Case A: d_perp_file='none' (num_d_perp=False), d_perp_imp_file has negative/NaN diffusivity (num_d_perp_imp=True)
-    num_d_perp, num_d_perp_imp = False, True
-    bad_d_perp_imp = [-1.0e-3, float("nan")]
-    buggy_res = check_num_prof(num_d_perp, bad_d_perp_imp)
-    fixed_res = check_num_prof(num_d_perp_imp, bad_d_perp_imp)
-    # Case B: d_perp_file set (num_d_perp=True), d_perp_imp_file='none' (unallocated empty array) -> false OOB/rejection
-    buggy_unalloc = check_num_prof(True, [])
-    fixed_unalloc = check_num_prof(False, [])
-    assert buggy_res == "BYPASSED" and fixed_res == "REJECTED" and buggy_unalloc == "REJECTED" and fixed_unalloc == "BYPASSED"
-    return f"d_perp_imp validation with num_d_perp=F: {buggy_res} (allows D<0/NaN) vs {fixed_res}; unalloc case: {buggy_unalloc} vs {fixed_unalloc}"
+    negative = [(0.0, -0.001), (1.0, -0.003)]
+    for profile, reason in [(negative, "negative"), ([], "too short"),
+                            ([(0.0, 1.0)], "too short"), (negative[::-1], "unordered")]:
+        assert impurity_check(False, profile) == "unchecked"
+        assert impurity_check(True, profile) == reason
+        assert impurity_check(False, profile, corrected=True) == reason
+    assert impurity_check(True, None) == "no call"
+    assert impurity_check(False, None) == "no call"
+    assert impurity_check(True, [(0.0, 0.0), (1.0, 1.0)]) == "accepted"
+    (x0, y0), (x1, y1) = negative
+    w = (0.5 - x0) / (x1 - x0)
+    midpoint = (1.0 - w) * y0 + w * y1
+    assert abs(midpoint + 0.002) < 1e-14
+    starts = [n - 3 for n in range(1, 5)]
+    assert starts == [-2, -1, 0, 1]
+    return f"Impurity-only midpoint {midpoint:g}, rejected with background file. Boundary tail starts {starts}"
 
 
 def verify_stel_012():
