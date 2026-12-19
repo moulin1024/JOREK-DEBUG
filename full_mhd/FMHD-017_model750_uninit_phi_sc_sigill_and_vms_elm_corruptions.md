@@ -1,82 +1,39 @@
-# FMHD-017: `model750` Impurity & Shock-Capturing Uninitialized Variables (`phi`, `source_pellet`, `D_prof_imp`, `Dn0*` $\to$ Live `DEBUG=1` `SIGILL`), `src_rhon = 0` Wipe, & `add_vms_to_elm` Matrix Corruptions
+# FMHD-017: Model750 can use an undefined injection angle and inconsistent stabilization terms
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-017` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (`LIVE` Uninitialized `phi` in `impurities_modeling`, Live `DEBUG=1` `SIGILL` on Element 1 of `use_sc=.true.` via Uninitialized `D_prof_imp`/`Dn0*`/`source_pellet`, `src_rhon=0` Wipe, & `add_vms_to_elm` Sign-Cancellation / Wrong-Column / Wrong-Row Overwrite)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Full-MHD Impurity Sources, Shock Capturing & VMS Stabilization (`models/model750/`) |
-| **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4929-L4934), [L4988-L4995](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4988-L4995), [L5385-L5401](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5385-L5401), [L5448-L5463](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5448-L5463), [L5831](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5831), [L5917-L5922](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5917-L5922) |
+| **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90:1516-1572](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1516-L1572), [models/model750/mod_elt_matrix_fft.f90:4930-4939](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4930-L4939), [models/model750/mod_elt_matrix_fft.f90:4988-4999](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4988-L4999), [models/model750/mod_elt_matrix_fft.f90:5385-5462](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5385-L5462), [models/model750/mod_elt_matrix_fft.f90:5831-5833](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5831-L5833), [models/model750/mod_elt_matrix_fft.f90:5876](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5876), [models/model750/mod_elt_matrix_fft.f90:5917-5921](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5917-L5921) |
 | **Affected Models** | `model750` |
-| **Trigger Conditions** | **Bug 1:** `with_impurities=.true., with_neutrals=.false.` (explicitly recommended by `initialise_parameters.f90:348-350`). **Bug 2:** `use_sc=.true.` (any combination missing either neutrals or impurities, or both active with `add_sources_in_sc=.true.`). **Bug 3:** `use_vms=.true.` (once [FMHD-006](FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md) `L4475` is fixed). |
-| **Git Provenance** | `model750` impurity, shock-capturing, & VMS extensions ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Trigger Conditions** | Impurities without neutrals expose the source angle, while shock capturing exposes optional inputs and the VMS Jacobian. |
+| **Git Provenance** | [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09), [`1a7d80c654`](https://github.com/iterorganization/JOREK/commit/1a7d80c654551afc20d5f1c37baa4a11b09a2b78) (2023-03-13), [`0ee2036db2`](https://github.com/iterorganization/JOREK/commit/0ee2036db212e58d9de7a6adea55b308e5527bee) (2023-05-07), [`e0fab25368`](https://github.com/iterorganization/JOREK/commit/e0fab253689f5f23b52d39d6be32abb2471a0bb6) (2023-05-24) |
 
 ---
 
-## 1. Detailed Bug Analysis & Live `DEBUG=1` Proofs
+### 1.1 Injection angle
 
-### 1.1 Uninitialized `phi` Passed to `total_imp_source` When `with_impurities = .true., with_neutrals = .false.` (`L4930`, `L4990`)
-In `models/model750/mod_elt_matrix_fft.f90`, the toroidal angle `phi` is assigned **only** inside `subroutine neutrals_modeling()` (`L4930`):
-```fortran
-! L4930 (inside neutrals_modeling, called only when with_neutrals = .true.)
-phi       = 2.d0*PI*float(mp-1)/float(n_plane) / float(n_period)
-```
-When `with_impurities = .true.` and `with_neutrals = .false.` (the exact configuration recommended by `model750/initialise_parameters.f90:348-350`), `neutrals_modeling()` is skipped, and `impurities_modeling()` (`L4990`) unconditionally passes **uninitialized `phi`** to `total_imp_source` at every single Gauss point:
-```fortran
-! L4990 (inside impurities_modeling)
-call total_imp_source(x_g(ms,mt),y_g(ms,mt),phi,A30,source_bg_arr,source_imp_arr,m_i_over_m_imp,index_main_imp)
-```
-Under `DEBUG=1` (`-finit-real=snan -ffpe-trap=invalid`), `phi = sNaN` crashes immediately on Element 1; under release builds, `phi` contains stack garbage, randomly relocating or destroying 3D MGI/SPI impurity injection profiles.
+The [compile-time defaults](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_model_settings.f90#L6-L11) enable neutrals and disable impurities. Reversing them skips [neutral modeling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1512-L1516), the only [assignment of phi](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4930-L4939), before [impurity injection](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4988-L5000). The [startup restriction](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initialise_parameters.f90#L345-L352) specifically excludes both extensions together with background SPI injection.
 
-### 1.2 `calculate_sc_quantities`: Live `DEBUG=1` `SIGILL` Crash on Uninitialized `D_prof_imp`, `Dn0R/Z/p`, & `source_pellet`, Plus `src_rhon = 0` Overwrite (`L5385-L5401`, `L5448-L5462`)
-Inside `subroutine calculate_sc_quantities()`:
-```fortran
-5385:   if(add_sources_in_sc)then
-5386:     src_rho    = (particle_source(ms,mt) + source_pellet)  ! <-- UNINIT source_pellet if .not. with_neutrals!
-...
-5397:     if(with_impurities)then
-5398:       src_rho    = src_rho + source_bg + source_imp
-5399:       src_rhon   = 0.d0                                    ! <-- WIPES neutral src_rhon computed at L5392-5394!
-5400:       src_rhoimp = source_imp
-5401:     endif
-...
-5450:   D_prof_imp  = D_prof_imp  + D_perp_imp_sc_num * tau_sc   ! <-- UNINIT D_prof_imp if .not. with_impurities!
-...
-5460:   Dn0R = Dn0R + Dn_pol_sc_num * tau_sc                     ! <-- UNINIT Dn0R/Z/p if .not. with_neutrals!
-5461:   Dn0Z = Dn0Z + Dn_pol_sc_num * tau_sc
-5462:   Dn0p = Dn0p + Dn_p_sc_num   * tau_sc
-```
-- **Live `DEBUG=1` + MUMPS Differential Reproduction (`jorek_model750` `with_TiTe=.true., with_neutrals=.true., with_impurities=.false.` on `inxflow_750_TiTe_rhon` with `use_sc = .true.`):**
-  1. Unmodified `963d5790a` (with both `add_sources_in_sc = .true.` and `.false.`): immediate **`SIGILL` (`exit = 132`)** on Element 1 of `construct global matrix`.
-  2. Guarding `L5450` with `if (with_impurities)` **together** with [FMHD-006](FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md)'s `L4475` (`if (use_vms) call add_vms_to_elm()`): immediately restores **`exit = 0`** with clean MUMPS solve and diagnostics (`min/max T_i, T_e, rho, rho_n` all finite).
-- In addition, `L5386` reads uninitialized `source_pellet` (only set at `L4932` inside `neutrals_modeling`) whenever `add_sources_in_sc = .true.` and `with_neutrals = .false.`; `L5460-L5462` read uninitialized `Dn0R/Z/p` when `with_neutrals = .false.`; and `L5399` unconditionally wipes `src_rhon = 0.d0` whenever both `with_neutrals` and `with_impurities` are enabled.
+[Gas injection](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L400-L411) and [positive-radius SPI shards](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L337-L363) pass the angle into a [toroidal Gaussian](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_source_shape.f90#L27-L36). Finite garbage can misplace an active source. [Shape evaluation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L133-L135) precedes the final amplitude calculation, so a zero injected amount need not prevent invalid arithmetic. Compute phi per plane before either extension.
 
-### 1.3 `add_vms_to_elm`: Cancelled Cylindrical Metric Term, Wrong Jacobian Derivative, & Wrong Row Overwrite (`L5831`, `L5920-L5921`)
-Distinct from the 6 VMS items already tracked in [FMHD-006](FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md) (`L4475`, `L5484-5486`, `L5497-5502`, `L5585`, `L5753`, `L5763`), `add_vms_to_elm` contains three additional matrix assembly errors:
-```fortran
-! L5831: -UR/R**2 + UR/R**2 cancels identically to 0 (should keep -UR/R**2 from cylindrical vector Laplacian of u_R!)
-5831:   vsR_UR__p = UR / R + UR_RR + UR_ZZ - UR / R**2 + UR / R**2
+### 1.2 Shock capturing
 
-! L5917-5921 (inside var_AZ row, var_AR column):
-5917:   res_jac__n(var_AZ, var_AR) = ...
-5920:                                + eta_T * JZ0_AZ__n     ! <-- WRONG: uses JZ0_AZ__n instead of JZ0_AR__n!
-5921:   res_jac__nn(var_AR, var_AR) = + eta_T * JZ0_AR__nn   ! <-- WRONG ROW: overwrites (var_AR, var_AR) instead of (var_AZ, var_AR)!
-```
-- `L5831`: The cylindrical vector Laplacian $(\nabla^2 \mathbf{u})_R = \partial_{RR} u_R + \frac{1}{R}\partial_R u_R + \partial_{ZZ} u_R - \frac{u_R}{R^2} + \frac{1}{R^2}\partial_{\phi\phi} u_R$ has **two** errors here: `UR/R` (missing `_R` derivative, sibling of `FMHD-006` `L5484`) AND `-UR/R**2 + UR/R**2 = 0` cancelling the required $-u_R/R^2$ curvature term!
-- `L5920`: Inside `res_jac__n(var_AZ, var_AR)`, `eta_T * JZ0_AZ__n` substitutes the `var_AZ` derivative of $J_Z$ for the `var_AR` derivative `JZ0_AR__n`.
-- `L5921`: Overwrites `res_jac__nn(var_AR, var_AR)` (already set at `L5893`) instead of populating `res_jac__nn(var_AZ, var_AR)`, simultaneously corrupting the `(var_AR, var_AR)` resistive Jacobian and leaving `(var_AZ, var_AR)` missing its toroidal second-derivative coupling.
+**The reported crash cannot be attributed to an undefined `D_prof_imp` on this path.** [The inactive branch explicitly sets it to zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1317-L1328). Both model750 regression builds include neutrals without impurities, e.g. [inxflow](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_750_TiTe_rhon/settings.sh#L1-L4). Neither enables the [optional stabilization switches or weights](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L318-L346). Changing two lines together cannot isolate a failure. The separate FMHD-006 operator initialization defect remains relevant.
 
----
+Without neutrals, `use_sc` [updates undefined neutral diffusivities](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5460-L5462), normally unused downstream. [Including sources](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5385-L5401) also reads undefined `source_pellet`. A gfortran probe with signaling NaNs flagged invalid arithmetic for these expressions and the undefined angle. The initialized impurity diffusivity stayed finite. With angle $\pi/2$ and width 0.5 the centered poloidal shape gave 0.00005172. No full-model signal was verified.
 
-## 2. Minimal Reproduction
+With both extensions the impurity branch clears `src_rhon` and [replaces the total pressure source](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5402-L5444) without the neutral term. Removing only the reset is insufficient. Accumulate all contributions once, guard inactive updates and initialize the pellet rate to zero.
 
-1. **Analytical / Unit Check:** Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_017`).
-2. **Live `DEBUG=1` JOREK Reproduction:** Run `jorek_model750` (`DEBUG=1`, `with_TiTe=.true., with_neutrals=.true., with_impurities=.false.`) on `inxflow_750_TiTe_rhon` with `use_sc = .true.` $\to$ deterministic `SIGILL` (`exit = 132`) on Element 1.
+### 1.3 Variational multiscale Jacobian
 
----
+[use_sc calls the matrix routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4475-L4486). Meaningful corrections also require `use_vms` to initialize operators and nonzero weights.
 
-## 3. Fix Proposals
+- [Radial curvature cancels](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5831-L5833). For $u_R=R$ the implemented expression gives 1 instead of zero. Restore $u_{R,R}/R-u_R/R^2$ in residual and Jacobian.
+- [The wrong first derivative](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5917-L5921) is numerically harmless here. [Both alternatives are zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2650-L2682). The second assignment overwrites [AR,AR](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5873-L5877) with zero. This removes a nonzero toroidal contribution only above `eta_ohmic=1e-12` with active resistivity and coupling. Write AZ,AR instead and decouple resistive derivatives from heating.
 
-1. Compute `phi = 2.d0*PI*float(mp-1)/float(n_plane) / float(n_period)` and initialize `source_pellet = 0.d0` in the main Gauss-point loop **before** `if (with_neutrals)` / `if (with_impurities)`.
-2. In `calculate_sc_quantities`: guard `L5450` with `if (with_impurities)`, guard `L5460-L5462` with `if (with_neutrals)`, and remove `src_rhon = 0.d0` on `L5399`.
-3. In `add_vms_to_elm`: fix `L5831` to `UR_R / R + UR_RR + UR_ZZ - UR / R**2`, change `JZ0_AZ__n` $\to$ `JZ0_AR__n` on `L5920`, and change `res_jac__nn(var_AR, var_AR)` $\to$ `res_jac__nn(var_AZ, var_AR)` on `L5921`.
+## Git history
+
+[`35cfab7641`](https://github.com/iterorganization/JOREK/commit/35cfab7641ad21e0536228873c979e996cf8b348) separated source routines on 2022-12-28. [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) carried them into model750 on 2023-02-09. After [`0dbc586238`](https://github.com/iterorganization/JOREK/commit/0dbc58623807a84cf15fac5e646fefc8bfdf8552) removed shock capturing February 10, [`1a7d80c654`](https://github.com/iterorganization/JOREK/commit/1a7d80c654551afc20d5f1c37baa4a11b09a2b78) restored it with these errors March 13. [`0ee2036db2`](https://github.com/iterorganization/JOREK/commit/0ee2036db212e58d9de7a6adea55b308e5527bee) introduced the Jacobian defects May 7. [`e0fab25368`](https://github.com/iterorganization/JOREK/commit/e0fab253689f5f23b52d39d6be32abb2471a0bb6) copied them May 24 into the variant retained June 20 by [`10246f1218`](https://github.com/iterorganization/JOREK/commit/10246f12182d1c2c68add6d216322ab01cc9b00a).

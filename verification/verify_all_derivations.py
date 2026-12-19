@@ -2321,20 +2321,32 @@ def verify_fmhd_007():
 
 
 def verify_fmhd_008():
-    """FMHD-008: Full-MHD centrifugal 2*Up0^2 sign flip, JZ0_AR 1/R^2 (36x), & Mach-1 even-fn inflow."""
-    # 1. Centrifugal Jacobian at Up0 = -0.5: exact 2*Up0 = -1.0 vs buggy 2*Up0^2 = +0.5 (opposite sign!)
-    Up0 = -0.5
-    j_exact = 2.0 * Up0
-    j_bug = 2.0 * (Up0 ** 2)
-    assert j_exact < 0.0 and j_bug > 0.0, "Centrifugal Jacobian flips sign for Up0 < 0!"
-    # 2. JZ0_AR__p AR_RZ/R^2 at ITER R=6.0 m -> 36x too small
-    assert_close(6.0 ** 2, 36.0, rel_tol=1e-12, msg="ITER R^2 = 36x error in JZ0_AR__p")
-    # 3. Mach-1 vpar_smoothing late cs_direction=1: tanh(bn/c1)*sign(bn) > 0 for bn < 0 (unphysical inflow!)
-    bn, c1 = -0.02, 0.01
-    prod_bug = math.tanh(bn / c1) * (-1.0)  # +0.964 (EVEN -> inflow!)
-    prod_fix = math.tanh(bn / c1) * (+1.0)  # -0.964 (ODD  -> outflow!)
-    assert prod_bug > 0.0 and prod_fix < 0.0, "Late cs_direction=1 reverses Mach-1 into inflow on bn<0!"
-    return f"Up0=-0.5: jac={j_bug:+.2f} vs {j_exact:+.2f}; JZ0_AR 36x (ITER); bn<0 Mach-1={prod_bug:+.3f} (inflow!)"
+    """Compare local full-MHD terms with centered differences and edge controls."""
+    def derivative(f, x):
+        h = 1e-6
+        return (f(x+h) - f(x-h)) / (2*h)
+    for up in (-0.5, 0.0, 0.5, 1.0):
+        exact = derivative(lambda u: u*u, up)
+        coded = 2*up**2
+        assert math.isclose(exact, 2*up, abs_tol=1e-9)
+        assert math.isclose(coded, exact, abs_tol=1e-9) == (up in (0.0, 1.0))
+        if up < 0:
+            assert exact < 0 < coded
+    for radius in (1.0, 6.0):
+        # Perturb Bphi_R by -a, with BR_phi and Bphi fixed.
+        exact = derivative(lambda a: (0 - radius*(-a) - 0) / radius, 0.0)
+        coded = 1 / radius**2
+        assert math.isclose(exact, 1.0)
+        assert math.isclose(exact / coded, radius**2)
+    # A pure normal derivative reconstructed from slot 3 has no slot 1 sensitivity.
+    normal = lambda a, b: 3*b
+    assert derivative(lambda a: normal(a, 0), 0) == 0
+    assert derivative(lambda b: normal(0, b), 0) == 3
+    # Conditional algebra only. The four stock namelists omit vpar_smoothing.
+    def forced_smoothing(bn):
+        return math.copysign(1.0, bn) * math.tanh(bn/0.01)
+    assert forced_smoothing(-0.02) == forced_smoothing(0.02) > 0
+    return "Centrifugal +0.5 vs -1, mixed JZ term 1/36 vs 1 at R=6, normal derivative belongs to slot 3. Smoothing is dormant."
 
 
 def verify_fem_003():
@@ -3605,20 +3617,22 @@ def verify_rmhd_029():
 
 
 def verify_fmhd_009():
-    """FMHD-009: model750 open-BC impurity reflection multiplies rho0 instead of rhoimp0 (spontaneous impurity creation)."""
-    imp_refl = 0.5
-    cs_bn = 1.0
-    # Pure Deuterium plasma (rho_D = 1.0, rho_imp = 0.0 => rho0 = 1.0):
-    rho0, rhoimp0 = 1.0, 0.0
-    gamma_imp_exact = (imp_refl * rhoimp0 - rhoimp0) * cs_bn  # 0.0
-    gamma_imp_code = (imp_refl * rho0 - rhoimp0) * cs_bn      # +0.5 > 0 (spontaneous creation!)
-    assert gamma_imp_exact == 0.0 and gamma_imp_code == 0.5
-    # False steady-state impurity floor rho_imp_inf / rho_D = R_imp / (1 - R_imp) = 1.0 for R_imp = 0.5!
-    false_floor = imp_refl / (1.0 - imp_refl)
-    # At trace impurity rho_imp = 1e-3 * rho0: reflection source is 1000x too large
-    trace_ratio = (imp_refl * rho0) / (imp_refl * 1.0e-3)
-    assert abs(false_floor - 1.0) < 1e-15 and abs(trace_ratio - 1000.0) < 1e-12
-    return f"pure-D net imp influx={gamma_imp_code:+.2f} (exact 0); false floor={false_floor:.1f}*rho_D; trace source x{trace_ratio:.0f}"
+    """Check the stock coefficient separately from an injected coefficient in a local flux."""
+    def flux(rho, impurity, reflection=0., corrected=False):
+        incident = impurity if corrected else rho
+        return reflection * incident
+
+    assert flux(2., 0.) == 0.
+    assert flux(2., 0., 0.3) == 0.6
+    assert flux(2., 0., 0.3, True) == 0.
+    for corrected, expected in [(False, (0.3, 0.)), (True, (0., 0.3))]:
+        def evaluate(rho, impurity):
+            return flux(rho, impurity, 0.3, corrected)
+        x, y, h = 2., 0.2, 1e-5
+        slopes = ((evaluate(x+h, y)-evaluate(x-h, y))/(2*h),
+                  (evaluate(x, y+h)-evaluate(x, y-h))/(2*h))
+        assert all(abs(a-b) < 1e-10 for a, b in zip(slopes, expected))
+    return "Zero preset gives no source. Injected reflection 0.3 at rho=2 gives 0.6 with zero impurity density."
 
 
 def verify_fmhd_010():
@@ -3643,26 +3657,34 @@ def verify_fmhd_010():
 
 
 def verify_fmhd_011():
-    """FMHD-011: model750 double D ionization + +13.6 eV recomb heating, rho0^2 vs nD*ne rates, & 4x dLradDcont_dT error."""
-    # 1. Double-counted D ionization when with_neutrals .and. with_impurities:
-    e_ion_d = 13.6
-    loss_fixed_fmhd002_both = e_ion_d + e_ion_d         # ksi_ion_norm (fixed) + E_ion_bg = 27.2 eV
-    loss_current_code_both = 2.0 * e_ion_d + e_ion_d    # ksi_ion_norm (buggy 27.2) + E_ion_bg (13.6) = 40.8 eV!
-    recomb_spurious_heat = +e_ion_d                     # +13.6 eV added to electrons on recombination!
-    assert abs(loss_fixed_fmhd002_both - 27.2) < 1e-12 and abs(loss_current_code_both - 40.8) < 1e-12
+    """FMHD-011 frozen cell, optional energy table, species densities and tangent controls."""
+    import math
+    charge, gamma = 1.602176565e-19, 5 / 3
+    chi = 1.84e-24 / (4e-7*math.pi*charge*(gamma-1))
 
-    # 2. Recombination rate scaling in Ar2+ cloud (rho_D=1, rho_imp=20 => rho0=21, n_D=1, n_e=3):
-    rho0, n_D, n_e = 21.0, 1.0, 3.0
-    recomb_rate_inflation = (rho0 ** 2) / (n_D * n_e)   # 441 / 3 = 147x!
-    assert abs(recomb_rate_inflation - 147.0) < 1e-12
+    def thermal(ion, rec, loaded):
+        dt_rho = ion-rec
+        return -chi*ion - (13.6 if loaded else 0)*dt_rho
 
-    # 3. dLradDcont_dT divides by 8*EL_CHG instead of 2*EL_CHG -> 4x too small
-    dlrad_ratio = (1.0 / 2.0) / (1.0 / 8.0)
-    assert abs(dlrad_ratio - 4.0) < 1e-15
-    return (
-        f"D ion loss={loss_current_code_both:.1f}eV (27.2eV post-FMHD-002) & +{recomb_spurious_heat:.1f}eV recomb heat; "
-        f"Ar2+ Srec x{recomb_rate_inflation:.0f}; dLradDcont_dT {dlrad_ratio:.0f}x too small"
-    )
+    assert math.isclose(thermal(1, 0, False), -13.70846549, abs_tol=1e-8)
+    assert math.isclose(thermal(1, 0, True), -27.30846549, abs_tol=1e-8)
+    assert thermal(0, 1, True) == 13.6 and thermal(0, 1, False) == 0
+    assert thermal(1, 1, True) == -chi
+    nd, nimp, mass, z = 1., 1., 20., 2.
+    rho, ne = nd + mass*nimp, nd + z*nimp
+    assert rho/ne == 7 and rho**2/(nd*ne) == 147
+
+    # Differentiate at Te=5 eV with respect to the solved temperature in eV.
+    for scale, chain, target in [(1, 0, (0, 1)), (0.5, 1, (0.5, 2))]:
+        def rates(t):
+            e = t*scale
+            x = 27.2/e
+            return math.sqrt(e), x**0.39*math.exp(-x)/(0.232+x)
+        h, t = 1e-4, 5/scale
+        fd = [(a-b)/(2*h) for a,b in zip(rates(t+h), rates(t-h))]
+        coded = [chain/(8*math.sqrt(5)), rates(t)[1]*(-0.39/5 + 27.2/(5*(0.232*5+27.2)) + 27.2/25)]
+        assert all(math.isclose(c/d, expected, rel_tol=1e-8) for c,d,expected in zip(coded,fd,target))
+    return f"Isolated D costs {chi:.4f}/{chi+13.6:.4f} eV without/with table, continuum slope ratios 0 and 0.5"
 
 
 def verify_stel_004():
@@ -4768,23 +4790,30 @@ def verify_rmhd_034():
 
 
 def verify_fmhd_014():
-    """FMHD-014: All 4 Full-MHD uninit psi_norm bootstrap wipeout / psi_knots(0) OOB & model750 n_order>=5 OOB."""
-    # 1. Zero-init psi_norm=0.0 clamps to 1e-10 where ft_knots(1)=0.0 -> Jb=0 (100% wipeout)
-    psi_n_zero = max(0.0, 1.0e-10)
-    assert psi_n_zero == 1.0e-10
-    # 2. sNaN psi_norm fails (psi_n - knot >= 0.0) for all i=n-1..1 -> exits with i=0 -> psi_knots(0) OOB!
-    psi_n_nan = float("nan")
-    knots = [0.0, 0.25, 0.5, 0.75, 1.0]
-    idx = 0
-    for i in range(len(knots) - 1, 0, -1):
-        if psi_n_nan - knots[i - 1] >= 0.0:
-            idx = i
-            break
-    assert idx == 0  # OOB index 0 into 1-based Fortran array psi_knots(1:n)
-    # 3. model750 n_order>=5 passes ivar_out=0 (var_rhon=0 or var_Ti=0) -> writes values(1,k,0) OOB & matches var_zj==0
-    var_rhon, var_zj = 0, 0
-    assert var_rhon < 1 and var_rhon == var_zj
-    return f"zero-init clamps psi_n={psi_n_zero:.0e} (Jb=0); sNaN exits at i={idx} (OOB); n_order>=5 ivar_out={var_rhon} OOB"
+    """Check model750 projection indices and the dormant bootstrap spline search."""
+    for two_t, neutrals, invalid in ((True, True, 0), (False, True, 2),
+                                     (True, False, 1), (False, False, 3)):
+        t = 0 if two_t else 8
+        ti, te = (8, 9) if two_t else (0, 0)
+        rn = (9 + int(two_t)) if neutrals else 0
+        actual = [7, ti, te, rn]
+        corrected = [7] + ([ti, te] if two_t else [t]) + ([rn] if neutrals else [])
+        assert actual.count(0) == invalid
+        assert corrected == list(range(7, 9 + int(two_t) + int(neutrals)))
+        if not two_t:
+            assert t not in actual
+    knots = [i / 29 for i in range(30)]
+    def interval(x):
+        if x < 1e-10:
+            x = 1e-10
+        for i in range(len(knots) - 2, 0, -1):
+            if x - knots[i - 1] >= 0:
+                return i, x
+        return 0, x
+    assert interval(0.0) == (1, 1e-10)
+    assert interval(0.5)[0] == 15
+    assert interval(float("nan"))[0] == 0
+    return "Three nondefault extension combinations pass index 0. Dormant spline search gives i=1 at zero and i=0 for quiet NaN."
 
 
 def verify_fmhd_015():
@@ -4875,19 +4904,46 @@ def verify_fmhd_016():
 
 
 def verify_fmhd_017():
-    """FMHD-017: model750 uninit phi/D_prof_imp/source_pellet, src_rhon=0 wipe, & add_vms_to_elm cancellations/overwrites."""
-    # L5831: vsR_UR__p = UR/R + UR_RR + UR_ZZ - UR/R**2 + UR/R**2 drops -UR/R**2
-    R, UR, UR_R, UR_RR, UR_ZZ = 3.0, 1.5, 0.4, -0.2, 0.1
-    exact_lap_R = UR_R / R + UR_RR + UR_ZZ - UR / (R ** 2)
-    bug_lap_R = UR / R + UR_RR + UR_ZZ - UR / (R ** 2) + UR / (R ** 2)
-    assert abs((bug_lap_R - exact_lap_R) - ((UR - UR_R) / R + UR / (R ** 2))) < 1e-12
-    # L5921 overwrites (var_AR, var_AR) instead of (var_AZ, var_AR); L5399 wipes src_rhon=0 when both active
-    src_rhon_neut = 1.2e-3
-    src_rhon_bug = 0.0
-    res_jac_nn = {(1, 1): 10.0, (2, 1): 0.0}
-    res_jac_nn[(1, 1)] = 3.5  # bug: overwrites (var_AR, var_AR) instead of (var_AZ, var_AR)
-    assert src_rhon_bug == 0.0 and res_jac_nn[(1, 1)] == 3.5 and res_jac_nn[(2, 1)] == 0.0
-    return f"vsR_UR__p={bug_lap_R:.4f} vs exact={exact_lap_R:.4f}; src_rhon wiped {src_rhon_neut}->{src_rhon_bug}; res_jac__nn(AR,AR) clobbered"
+    """FMHD-017 checks a source angle control, combined pressure sources and VMS rows."""
+    import math
+
+    def shape(mp):
+        angle = 2 * math.pi * (mp - 1) / 4
+        return math.exp(-(angle / 0.5)**2)
+
+    assert shape(1) == 1 and math.isclose(shape(2), 5.17231862e-5)
+    # This represents the explicitly initialized no-impurity branch.
+    d_prof_imp = 0.0
+    assert math.isfinite(d_prof_imp + 0.0 * 0.1)
+
+    def pressure_source(reset):
+        ti, te, rho_source, neutral, impurity = 2.0, 3.0, 0.5, 0.25, 0.1
+        if reset:
+            neutral = 0.0
+        intermediate = (ti + te) * rho_source + ti * neutral
+        final = (ti + te) * rho_source + impurity
+        return intermediate, final
+
+    wiped, saved = pressure_source(True), pressure_source(False)
+    assert saved[0] - wiped[0] == 0.5
+    assert saved[1] == wiped[1] and math.isclose(saved[0] + 0.1 - saved[1], 0.5)
+
+    # For a radial trial u_R=R, the cylindrical Laplacian vanishes.
+    radius, ur, dur = 2.0, 2.0, 1.0
+    assert ur / radius - ur / radius**2 + ur / radius**2 == 1.0
+    assert dur / radius - ur / radius**2 == 0.0
+
+    def diagonal(heating, ar_pp):
+        eta = 0.5
+        jr_ar_nn = -ar_pp / radius**2 if heating > 1e-12 else 0.0
+        jz_ar_nn = 0.0
+        before = eta * jr_ar_nn
+        after = eta * jz_ar_nn
+        return before, after
+
+    assert diagonal(0.0, 4.0) == diagonal(1.0, 0.0) == (0.0, 0.0)
+    assert diagonal(1.0, 4.0) == (-0.5, 0.0)
+    return f"Plane 2 weight {shape(2):.5g}, missing neutral pressure term 0.5, active AR diagonal -0.5 to 0."
 
 
 def verify_fmhd_018():
