@@ -1049,8 +1049,8 @@
     "PART-003": {
       "doc": "particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1175,8 +1175,8 @@
     "PART-017": {
       "doc": "particles_and_rng/PART-017_recomb_openmp_mp_race_and_neutral_collision_perp_basis_atan_and_oob.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1202,8 +1202,8 @@
     "PART-020": {
       "doc": "particles_and_rng/PART-020_fieldline_euler_uninit_b_stellarator_phi_phase_space_and_particle_diag_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
