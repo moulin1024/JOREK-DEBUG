@@ -1759,16 +1759,35 @@ def verify_rmhd_014():
 
 
 def verify_rmhd_015():
-    """RMHD-015: model502 missing Te in cs0 (sqrt(2)), missing T in amat_62, & Mach-1 (3/2)=1."""
-    # 1. model502 cs0 missing Te at Ti=Te: sqrt(gamma*Ti) vs sqrt(gamma*(Ti+Te)) -> 1/sqrt(2)
-    assert_close(math.sqrt(2.0), 1.41421356, rel_tol=1e-6, msg="Missing Te underestimates cs0 by sqrt(2)")
-    # 2. model501 1/(GAMMA*T0)**(3/2) integer division (3//2 == 1) vs 1.5 at gamma*T0 = 4e-4
-    gT = 4.0e-4
-    err_501 = (1.0 / (gT ** (3 // 2))) / (1.0 / (gT ** 1.5))  # = gT^0.5 = 1/50 (50x too small!)
-    err_333 = (1.0 / (gT ** 0.5)) / (1.0 / (gT ** 1.5))       # = gT = 1/2500 (2500x too small!)
-    assert_close(1.0 / err_501, 50.0, rel_tol=1e-12, msg="model501 Mach-1 Jacobian 50x too small at gT=4e-4")
-    assert_close(1.0 / err_333, 2500.0, rel_tol=1e-12, msg="model333 Mach-1 Jacobian 2500x too small at gT=4e-4")
-    return f"model502 cs0 1.41x low; Mach-1 Jacobian (gT=4e-4): 501 {1/err_501:.0f}x low, 333 {1/err_333:.0f}x low"
+    """Check selected open fluxes and target slope derivatives in isolation."""
+    gamma = 5.0 / 3.0
+    ti = 2.0e-4
+    ion_only = math.sqrt(gamma * ti)
+    for te in (0.0, ti, 3 * ti):
+        total_speed = math.sqrt(gamma * (ti + te))
+        expected = 1.0 if te == 0 else (math.sqrt(0.5) if te == ti else 0.5)
+        assert_close(ion_only / total_speed, expected, rel_tol=1e-12)
+
+    def slope(f, x):
+        h = x * 1.0e-5
+        return (f(x + h) - f(x - h)) / (2 * h)
+
+    # Common geometry and basis factors set to one. The matrix uses -dRHS.
+    for temp in (ti, 2 * ti, 1.0):
+        energy_derivative = -slope(lambda u: -temp * u, 0.25)
+        assert_close(1.0 / energy_derivative, 1.0 / temp, rel_tol=1e-9)
+    for dt in (0.25, 1.0):
+        density_derivative = -slope(lambda n: dt * n * ion_only, 1.0)
+        temp_derivative = -slope(lambda t: dt * math.sqrt(gamma * t), ti)
+        assert_close(-dt**2 * ion_only / density_derivative, dt, rel_tol=1e-9)
+        assert_close(-dt**2 * gamma / (2 * ion_only * temp_derivative), dt, rel_tol=1e-9)
+
+    temp = 4.0e-4 / gamma
+    derivative = -slope(lambda t: 0.5 * gamma / math.sqrt(gamma * t), temp)
+    for exponent, factor in ((3 // 2, 50.0), (0.5, 2500.0), (1.5, 1.0)):
+        entry = 0.25 * gamma**2 / (gamma * temp)**exponent
+        assert_close(derivative / entry, factor, rel_tol=1e-9)
+    return "Equal-species speed ratio 0.7071, energy Jacobian ratio 5000 at T=0.0002, Mach slope ratios 1/50 and 1/2500"
 
 
 def verify_rmhd_016():
@@ -1995,41 +2014,107 @@ def verify_src_005():
 
 
 def verify_rmhd_017():
-    """RMHD-017: model401 corr_neg_temp against total T_1=2*Te_1 (+36.8% T -> +119% chi_par, -37.5% eta)."""
-    T_1 = 1.0e-8
-    Te = 0.5 * T_1
-    Te_corr_bug = T_1 * (0.5 + 0.5 * math.exp(2.0 * (Te / T_1 - 1.0)))
-    ratio_T = Te_corr_bug / Te
-    assert_close(ratio_T, 1.0 + math.exp(-1.0), rel_tol=1e-12, msg="Exact 1 + e^-1 = 1.3679x T inflation")
-    eta_ratio = ratio_T ** (-1.5)
-    chi_ratio = ratio_T ** 2.5
-    cs_ratio = math.sqrt(ratio_T)
-    assert_close((eta_ratio - 1.0) * 100.0, -37.50, rel_tol=2e-2, msg="-37.5% eta/visco/nu_ei")
-    assert_close((chi_ratio - 1.0) * 100.0, 118.9, rel_tol=2e-2, msg="+118.9% chi_par")
-    assert_close((cs_ratio - 1.0) * 100.0, 16.96, rel_tol=2e-2, msg="+17.0% cs0")
-    return f"Te=Te_1: T_corr={ratio_T:.4f}x (+36.8%) -> eta={eta_ratio:.3f}x (-37.5%), chi_par={chi_ratio:.3f}x (+118.9%), cs0={cs_ratio:.3f}x"
+    """Compare model401's default smooth correction with the model600 volume convention."""
+    edge = 1.0e-8
+    temp = edge / 2
+
+    def corrected(t, threshold=edge):
+        if t >= threshold:
+            return t
+        return 0.5 * threshold * (1.0 + math.exp(2 * (t / threshold - 1.0)))
+
+    def ratio(t, threshold=edge):
+        return corrected(t, threshold) / (0.5 * corrected(2 * t, threshold))
+
+    r = ratio(temp)
+    assert_close(r, 1.0 + math.exp(-1.0), rel_tol=1e-12)
+    assert_close(ratio(2 * edge), 1.0)
+    assert_close(ratio(temp, temp), 1.0)
+    for power, expected in ((-1.5, 0.62506944), (2.5, 2.18836397),
+                            (-3, 0.39071180), (0.5, 1.16956378)):
+        assert_close(r**power, expected, rel_tol=1e-7)
+
+    # Uncapped eta and viscosity share a T^(-3/2) law.
+    for t, expected in ((temp, math.e), (2 * edge, 1.0)):
+        h = t * 1.0e-5
+        fd = (corrected(t + h)**(-1.5) - corrected(t - h)**(-1.5)) / (2 * h)
+        entry = -1.5 * corrected(t)**(-2.5)
+        assert_close(entry / fd, expected, rel_tol=1e-8)
+    return f"Cold-point ratios T={r:.4f}, uncapped eta and viscosity={r**-1.5:.4f}, conductivity={r**2.5:.4f}, derivative/FD={math.e:.4f}"
 
 
 def verify_rmhd_018():
-    """RMHD-018: model303/401 uncapped eta_T_ohm (31623x), NEO 1/eps (1000x), & hardcoded 1e-6 cs0 (10x)."""
-    T_min, T_1, epsil = 1.0e-5, 1.0e-8, 1.0e-3
-    ohmic_ratio = (T_min / T_1) ** 1.5
-    cs_ratio = math.sqrt(1.0e-6 / T_1)
-    assert_close(ohmic_ratio, 31622.7766, rel_tol=1e-4, msg="eta_T_ohm / eta_T = 31623x at T_1=1e-8")
-    assert_close(cs_ratio, 10.0, rel_tol=1e-12, msg="model303 open BC 1e-6 floor -> 10x cs0")
-    assert_close(1.0 / epsil, 1000.0, rel_tol=1e-12, msg="model303 NEO amat_27 1000x near axis")
-    return f"eta_T_ohm/eta_T={ohmic_ratio:.0f}x; model303 cs0 floor={cs_ratio:.0f}x; NEO amat_27={1/epsil:.0f}x"
+    """RMHD-018 checks isolated neoclassical derivatives, the cold cap and the sound floor."""
+    eps, h = 1.0e-3, 1.0e-6
+    ratios = []
+    for q in (1.0e-3, 1.0e-6):
+        # Normalize the common factors in the 303 parallel-velocity terms to one.
+        for power in (2, 1):
+            def rhs(v):
+                return -v * q / (q + eps) ** power
+
+            expected = (rhs(1.0 - h) - rhs(1.0 + h)) / (2 * h)
+            assembled = 1.0 / (q + eps) ** (power - 1)
+            assert_close(assembled / expected, 1.0 + eps / q, rel_tol=1e-8)
+        ratios.append(assembled / expected)
+
+    # At zero residual bracket, the prefactor derivative drops out of entry (2,1).
+    s = 0.1
+    def neo_rhs(x):
+        return (1 + x*x) * x * (s*x - x*x) / (x*x + eps)**2
+
+    fd = (neo_rhs(s - h) - neo_rhs(s + h)) / (2 * h)
+    q = s*s
+    model401 = -(1 + q) * s * (s + 2*s) / (q + eps)**2
+    model303 = model401 + (1 + q) * 4 * q*q / (q + eps)**3
+    assert_close(fd, 83.47107438, rel_tol=1e-8)
+    assert_close(model401 / fd, -3.0, rel_tol=1e-8)
+    assert_close(model303 / fd, 7.0 / 11.0, rel_tol=1e-8)
+
+    temp, tmin = 1.0e-8, 1.0e-5
+    def heating_ratio(coefficient):
+        return coefficient * temp**-1.5 / max(temp, tmin)**-1.5
+
+    assert heating_ratio(0.0) == 0.0
+    assert_close(heating_ratio(1.0), 31622.7766, rel_tol=1e-8)
+    sound = lambda t: math.sqrt((5.0 / 3.0) * max(t, 1.0e-6))
+    assert_close(sound(temp) / math.sqrt((5.0 / 3.0) * temp), 10.0)
+    assert sound(temp * 1.01) == sound(temp * 0.99)
+    return f"303 NEO (2,7)/(7,7) ratios {ratios[0]:.0f} and {ratios[1]:.0f} at q=1e-3 and 1e-6, equal-coefficient cold ratio {heating_ratio(1.0):.0f}, default heating zero"
 
 
 def verify_rmhd_019():
-    """RMHD-019: model305/306 Inf*0=NaN on in>=2 & Vt0 missing 2*pi*R^2/F0 scaling."""
-    R, F0 = 3.0, 7.5
-    scale = 2.0 * PI * R * R / F0
-    # Fortran/IEEE 754: sqrt(GAMMA / 0.0) * 0.0 == NaN
-    nan_val = float("inf") * 0.0
-    assert math.isnan(nan_val), "Inf * 0.0 produces NaN on in >= 2"
-    assert_close(scale, 7.539822, rel_tol=1e-4, msg="Vt0 missing 2*pi*R^2/F0 = 7.54x at JET")
-    return f"in>=2 sqrt(GAMMA/0)*0={nan_val}; Vt0 missing 2*pi*R^2/F0={scale:.2f}x (JET); TG_num6 R={R:.1f}x"
+    """RMHD-019 checks variable selection, the zero-mode-slope hazard and angular target gradients."""
+    gamma, temperature, field = 5.0 / 3.0, 5.049775280549923e-7, 3.35
+    for last_slot in (8, 9):
+        for boundary in (1, 2, 3):
+            values = [0.0] * (last_slot + 1)
+            if boundary in (1, 3):
+                values[last_slot] = math.sqrt(gamma * temperature) / field
+            assert values[7] == 0.0
+            assert (values[last_slot] > 0) == (boundary != 2)
+
+    # Model IEEE nontrapping division for the three allowed harmonic slots.
+    def slope(t, dt):
+        return math.sqrt(gamma / t if t else math.inf) * dt
+
+    slopes = [slope(t, 0.0) for t in (temperature, 0.0, 0.0)]
+    assert slopes[0] == 0.0 and all(math.isnan(x) for x in slopes[1:])
+
+    radius, f0, step = 3.0, 7.5, 1.0e-5
+    def target(r):
+        return 2.0 * math.pi * r*r / f0  # constant angular profile of one
+
+    derivative = (target(radius + step) - target(radius - step)) / (2 * step)
+    assert_close(derivative, 4.0 * math.pi * radius / f0, rel_tol=1e-9)
+    assert derivative > 0.0  # the unscaled constant has derivative zero
+
+    for r in (1.0, 3.0, 6.2):
+        # Isolate a temperature-linear Taylor–Galerkin term with unit common factors.
+        rhs = lambda t: -r**3 * t
+        exact = (rhs(1.0 - step) - rhs(1.0 + step)) / (2 * step)
+        assert_close(r**2 / exact, 1.0 / r, rel_tol=1e-9)
+    return f"Boundary 1/3 writes 8 or 9, slots 2/3 have NaN slopes, constant angular profile dR={derivative:.5f} vs zero, TG ratio 1/R"
 
 
 def verify_rmhd_020():
