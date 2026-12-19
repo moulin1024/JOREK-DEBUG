@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-19** — [Interim T1 review](reports/t1_review.md) through round 12. Reviewed 60 of 104 original T1 records, with 44 pending. Retain T1 for 50. RMHD-014 moved to T2. Eight additional T2 recommendations and one T4 recommendation await decisions.
+
 - **2026-12-19** — T1 review, round 12. Reviewed PART-012, PART-019, PART-021, PART-022 and PART-025. Recommend T2 for PART-021 under the major postprocessor criterion. The two alleged coefficient transcription errors do not hold. Retain T1 for the other four. Checked birth velocities, MPI partitioning, empty output, camera indexing, charged orbits and projection reach. Registry grades unchanged.
 - **2026-12-19** — T1 review, round 11. Reviewed PART-007 through PART-011. Retain T1 for all five. Verified grouped yield and projection errors, repeated feedback, guiding-centre angle conversion, the stellarator electric field and conditional restart loss. Distinguished external table conventions, conversion use, coupled schedules and optional field readers from established production effects.
 - **2026-12-19** — T1 review, round 10. Reviewed STEL-008, STEL-010, STEL-011, STEL-012 and PART-006. Recommend T2 for STEL-011 given conditional startup exits and the later construction of the vacuum field. Retain T1 for the other four. Odd poloidal counts fail, including the preset, and main handles the missing-file return. Distinguished collision sampler moments from transport predictions and refined STEL-007 branch reach. Registry grades unchanged.

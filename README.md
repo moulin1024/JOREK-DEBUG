@@ -1,9 +1,11 @@
 # JOREK-DEBUG: JOREK Audit Documentation
 
-This repository (`moulin1024/JOREK-DEBUG`) is the living master reference for all physics, mathematical, numerical, and software bugs identified and independently verified across the JOREK codebase. Every bug document includes exact pinned source citations, rigorous mathematical derivations/proofs, minimal analytical and JOREK reproductions, quantitative physical and publication impact analysis, and patch-ready fix proposals (including Jacobian updates where applicable).
+This repository tracks physics, mathematical, numerical and software findings in JOREK. Each record links to source evidence and describes the conditions under which the issue can occur.
+
+> **T1 review in progress · 19 December 2026.** The [interim report](reports/t1_review.md) covers **60 of the original 104 T1 records**. **44 remain pending.** RMHD-014 moved to T2. Nine further changes are recommendations only.
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **235** tracked bug records (**228** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · **100% Full-Repository Runtime, Diagnostics/Postproc, Particle Drivers/Benchmarks, Build, & Unit-Test Harness Coverage (`915+` audited code/script/build files)**
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **235** tracked bug records (**228** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
 - **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**233/233 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
@@ -38,6 +40,7 @@ JOREK-DEBUG/
 ├── verification/
 │   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (233 checks)
 ├── reports/                                   # Companion broad audit, publication & refactoring reports
+│   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
 │   └── math_refactoring_report.md
