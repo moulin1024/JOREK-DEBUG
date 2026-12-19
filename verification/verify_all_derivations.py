@@ -2017,22 +2017,30 @@ def verify_part_011():
 
 
 def verify_part_012():
-    """PART-012: current_pdf inversion for j_phi < 0 & volume recomb -33%/-67% thermal energy."""
-    # 1. current_pdf for negative j_phi/R in [-10, 0]
-    jzmin, jzmax = -10.0, 0.0
-    f_axis = (-10.0 - jzmin) / (jzmax - jzmin)
-    f_vac = (0.0 - jzmin) / (jzmax - jzmin)
-    assert_close(f_axis, 0.0, abs_tol=1e-15, msg="Axis gets f=0 (zero particles!)")
-    assert_close(f_vac, 1.0, abs_tol=1e-15, msg="Vacuum gets f=1 (max density!)")
-
-    # 2. Volume recombination thermal energy ratio: (gamma-1)*0.5*1.5 vs exact 1.5
-    e_1t_bug = (GAMMA - 1.0) * 0.5 * 1.5  # = 0.5*T = 1.0*kTi vs exact 1.5*kTi (0.75*T)
-    e_1t_exact = 0.5 * 1.5                # = 0.75*T = 1.5*kTi
-    e_2t_bug = (GAMMA - 1.0) * 0.5 * 1.5  # = 0.5*Te vs exact 1.5*Ti
-    e_2t_exact = 1.5
-    assert_close(e_1t_bug / e_1t_exact - 1.0, -1.0 / 3.0, rel_tol=1e-12, msg="1T recomb energy -33.3%")
-    assert_close(e_2t_bug / e_2t_exact - 1.0, -2.0 / 3.0, rel_tol=1e-12, msg="2T recomb energy -66.7%")
-    return "current_pdf(j<0): axis=0.0, vacuum=1.0; recomb energy: 1T -33.3%, 2T -66.7%"
+    """PART-012 checks acceptance, plane coverage, Gaussian domain, launch and diagnostics."""
+    lo, hi = -10.0, 0.0
+    acceptance = [min(1.0, max(0.0, (j-lo)/(hi-lo))) for j in (-10, -8, 0)]
+    assert acceptance == [0.0, 0.2, 1.0]
+    block = max(64, 17)
+    assert [block - block % p for p in (8, 3, 65)] == [64, 63, 0]
+    def radicand(energy_ev):
+        shift = energy_ev * EL_CHG / 299792458.0
+        rest = MASS_ELECTRON * 299792458.0
+        return (shift + rest)**2 - rest**2
+    assert radicand(-2e6) > 0 and radicand(-1e4) < 0 and radicand(1e4) > 0
+    for ti, te in ((1.0, 1.0), (1.0, 2.0)):
+        for t0, ratio in ((2 * ti, 2/3), (te, te/(3*ti))):
+            rate = 4.0
+            integrated = (GAMMA - 1) * 0.5 * t0 * rate
+            printed = 1.5 * integrated
+            assert_close(printed / (rate * 1.5 * ti), ratio)
+            bulk_momentum = 0.0
+            assert 0.5 * rate * (bulk_momentum / rate)**2 == 0 < printed
+    # Sparse eligible set, two local elements per plane, three slots.
+    eligible = [(2, 2)]
+    indices = [ife + (mp-1)*2 for ife, mp in eligible]
+    assert len(eligible) <= 3 < max(indices)
+    return "acceptance 0/0.2/1, 65 planes give no trials, negative Gaussian radicand, zero thermal spread, printed ratios 2/3 and 1/3 at equal T, slot 4 exceeds 3"
 
 
 def verify_part_013():
@@ -4060,31 +4068,24 @@ def verify_core_014():
 
 
 def verify_part_019():
-    """PART-019: mod_project_particles ceiling m_mpi MPI_ERR_RANK crash & swapped my_rhs(j,i) column-major aliasing."""
-    # 1. Ceiling m_mpi = (n_mpi - mod)/M + 1 -> max master rank (M-1)*m_mpi >= n_mpi (MPI_ERR_RANK!)
-    failing_cases = []
-    for n_mpi, n_tor in [(1, 3), (24, 31), (36, 31), (40, 31)]:
-        M = (n_tor + 1) // 2
-        m_mpi = n_mpi // M if (n_mpi % M == 0) else (n_mpi - (n_mpi % M)) // M + 1
-        max_rank = (M - 1) * m_mpi
-        assert max_rank >= n_mpi
-        failing_cases.append((n_mpi, n_tor, max_rank))
-        # Balanced floor-plus-remainder partition stays strictly within [0, n_mpi-1] whenever n_mpi >= M
-        if n_mpi >= M:
-            base, rem = divmod(n_mpi, M)
-            ranks_fix = [(i * base + min(i, rem)) for i in range(M)]
-            assert max(ranks_fix) < n_mpi and len(set(ranks_fix)) == M
+    """PART-019 checks distinct master selection, gather size and sampled basis extents."""
+    def partition(p, n_tor):
+        groups = (n_tor + 1) // 2
+        stride = (p + groups - 1) // groups
+        return (groups - 1) * stride, p // stride, groups
 
-    # 2. Swapped my_rhs(j, i) into Fortran column-major (n_vertex_max=4, n_degrees=9) for n_order=5:
-    #    linear offset = (row - 1) + 4 * (col - 1)
-    n_vert, n_deg = 4, 9
-    off_i1_j5 = (5 - 1) + n_vert * (1 - 1)
-    off_i2_j1 = (1 - 1) + n_vert * (2 - 1)
-    assert off_i1_j5 == off_i2_j1 == 4  # exact memory aliasing collision!
-    return (
-        f"ceiling m_mpi MPI_ERR_RANK: (24,n_tor=31)->rank {failing_cases[1][2]}>=24, (36,31)->{failing_cases[2][2]}>=36; "
-        f"n_order=5 my_rhs(5,1)==my_rhs(1,2) offset={off_i1_j5}"
-    )
+    for p, nt, last in ((1, 3, 1), (24, 31, 30), (36, 31, 45), (40, 31, 45)):
+        assert partition(p, nt)[0] == last >= p
+    assert partition(3, 3) == (2, 1, 2)
+    assert partition(2, 3) == (1, 2, 2)
+    for p in range(1, 64):
+        for nt in range(1, 32, 2):
+            last, count, groups = partition(p, nt)
+            assert (last < p and count == groups) == (p % groups == 0)
+    for order in (1, 3, 5, 7):
+        nd = ((order + 1) // 2)**2
+        assert (nd <= 4 and 4 <= nd) == (order == 3)
+    return "Invalid last master for 24/31, valid masters but one count for 3/3, cubic extents match"
 
 
 def verify_part_020():
@@ -4508,57 +4509,78 @@ def verify_diag_015():
 
 
 def verify_part_021():
-    """PART-021: Synchrotron wrong gamma^3 (32.9x) & gyroaverage pi^2/12*sin^2(theta_p) prefactors, & cone acceptance."""
-    # 1. mod_full_synchrotron_light_dist_vertices: exponent 2 vs 3/2 gives P_code/P_tot = 99*pi/(256*gamma)
-    gamma = 40.0
-    ratio_full = (99.0 * math.pi) / (256.0 * gamma)
-    under_full = 1.0 / ratio_full
-    assert abs(under_full - 32.92427) < 1e-3
+    """PART-021 checks the signed full-orbit kernel, cone cuts and gyro power."""
+    from math import asin, cos, cosh, exp, gamma, nextafter, pi, sin, sqrt
 
-    # 2. mod_gyroaverage_synchrotron_light_dist_vertices: constant ratio = pi^2/12; missing gamma_par^2 ~ 1/sin^2(tp)
-    const_ratio = (9.0 / (256.0 * math.pi**3)) / (27.0 / (64.0 * math.pi**5))
-    assert abs(const_ratio - (math.pi**2 / 12.0)) < 1e-12
-    theta_p = 0.1
-    ratio_gyro = const_ratio * (math.sin(theta_p) ** 2)
-    assert abs(1.0 / ratio_gyro - 122.0) < 0.2
+    def integrate(f, a, b, n=256):
+        h = (b-a)/n
+        return h*(f(a)+f(b)+sum((2+2*(i % 2))*f(a+i*h) for i in range(1,n)))/3
 
-    # 3. mod_synchrotron_light_vertices: missing abs(sin(theta)) accepts negative hemisphere theta=-pi/3
-    theta_neg = -math.pi / 3.0
-    bug_in_cone = (math.sin(theta_neg) * gamma <= 1.0) and (math.cos(theta_neg) >= 0.0)
-    exact_in_cone = (abs(math.sin(theta_neg)) * gamma <= 1.0) and (math.cos(theta_neg) >= 0.0)
-    assert bug_in_cone is True and exact_in_cone is False
-    return (
-        f"full sync {under_full:.2f}x too small at gamma={gamma:.0f}; "
-        f"gyro const={const_ratio:.4f} (pi^2/12), total {1.0/ratio_gyro:.1f}x at tp={theta_p}; "
-        f"neg-cone bug={bug_in_cone} vs {exact_in_cone}"
-    )
+    # Modified Bessel K integral at a finite scaled wavelength, psi=0.
+    k1, k2 = (integrate(lambda t: exp(-0.1*cosh(t))*cosh(v*t), 0, 10)
+              for v in (1/3, 2/3))
+    def kernel(z):
+        phase = 0.15*z*(1+z*z/3)
+        return -0.5*k1*(1+z*z)*cos(phase)+k2*z*sin(phase)
+
+    g = 40.0
+    a = asin(1/g)
+    signed = integrate(kernel, -g*a, g*a)
+    assert kernel(0) < 0 and -3.275 < signed < -3.27
+    assert 1-nextafter(1.0, 2.0)**2 < 0
+    assert sin(-pi/3)*g <= 1 < sqrt(1-cos(-pi/3)**2)*g
+
+    # With xi = fact_1*lambda_c/lambda, the wavelength integral needs
+    # the moments integral xi^2*K_v(xi)^2 dxi. Divide by magnetic Larmor power.
+    def moment(v):
+        return pi*gamma(1.5+v)*gamma(1.5-v)/8
+
+    beta = sqrt(1-1/g**2)
+    def ratio(pitch):
+        gp = (1-(beta*cos(pitch))**2)**-0.5
+        def angular(mu):
+            psi = mu-pitch
+            c = beta*cos(psi)
+            f1 = g**3*sqrt(2*(1-c)**3/c)
+            f2 = (1-beta*cos(pitch)*cos(mu))*((1-c)/c)**2
+            f3 = c*sin(psi)**2/(2*(1-c))
+            return sin(mu)*f2*(moment(2/3)+f3*moment(1/3))/f1**3
+        return (9/16)*g**5*integrate(angular, pitch-a, pitch+a)/(gp*sin(pitch)**2)
+
+    r1, r2 = ratio(0.1), ratio(0.2)
+    assert abs(r1-0.00755714905) < 1e-9 and abs(r2-0.02817537414) < 1e-9
+    return f"full central slice {signed:.5f}, gyro cone/Larmor at gamma 40 = {r1:.6f}, {r2:.6f}"
 
 
 def verify_part_022():
-    """PART-022: Fast camera near-field drop (q>1), 11x exposure, 17.05x/4x pixel_area, pixel OOB, & 39.2 KB heap OOB."""
-    # 1. mod_camera_static: f=0.9998025, z=0.5 -> q = f/z = 1.9996 > 1.0 falsely rejected by [0,1] segment test
-    f, z = 0.9998025, 0.5
-    q = f / z
-    assert q > 1.0 and abs(q - 1.999605) < 1e-6
-
-    # 2. mod_camera_perspective_static: 11x exposure; 120*176 -> 600*600 cuts pixel_area 17.045x; f->2f scales 4x
-    n_times = 11
-    res_ratio = (600 * 600) / (120 * 176)
-    f_ratio = 2.0 ** 2
-    assert n_times == 11 and abs(res_ratio - 17.045454545454547) < 1e-9 and f_ratio == 4.0
-
-    # 3. mod_camera: unclamped floor(st / (1/N)) + 1 == N + 1 OOB on 1.0 and nextafter(1.0, 0.0)
-    oob_600 = math.floor(1.0 / (1.0 / 600.0)) + 1
-    oob_3_next = math.floor(math.nextafter(1.0, 0.0) / (1.0 / 3.0)) + 1
-    assert oob_600 == 601 and oob_3_next == 4
-
-    # 4. mod_light_vertices: 10000 thermal + 100 RE writes (10000 - 200)*4 = 39200 B OOB
-    oob_bytes = (10000 - 200) * 4
-    assert oob_bytes == 39200
-    return (
-        f"near-field q={q:.3f}>1 dropped; {n_times}x exposure; {res_ratio:.2f}x res & {f_ratio:.0f}x f scaling; "
-        f"pixel OOB {oob_600}/600 & {oob_3_next}/3; heap OOB {oob_bytes/1000:.1f}KB"
-    )
+    """PART-022 controls for pinhole projection, raw sums, pixel mapping and array extents."""
+    f = 0.9998025
+    def segment_hit(z):
+        return 0 <= f / z <= 1
+    assert not segment_hit(0.5) and segment_hit(f) and not segment_hit(-1)
+    times = [k * 1.0e-4 for k in range(11)]
+    def raw(n_x, n_y, distance, samples):
+        area = (2 * distance * math.tan(0.523)) ** 2 / (n_x * n_y)
+        return sum((samples[-1] - samples[0]) * area for _ in samples)
+    # Same accepted, constant on-axis emitter beyond 2*f with unity filters.
+    total = raw(600, 600, f, times)
+    area = (2 * f * math.tan(0.523)) ** 2 / 600 ** 2
+    integrated = sum(b - a for a, b in zip(times, times[1:])) * area
+    assert math.isclose(total / integrated, 11)
+    assert math.isclose(total / len(times), integrated)
+    ratio = raw(120, 176, f, times) / total
+    assert math.isclose(ratio, 17.04545454545) and math.isclose(raw(600, 600, 2*f, times) / total, 4)
+    def pixel(s, n):
+        return math.floor(s / (1.0 / n)) + 1
+    assert pixel(1, 600) == 601 and pixel(math.nextafter(1, 0), 3) == 4 and pixel(0, 3) == 1
+    groups = [(10000, False), (100, True)]
+    stride = sum(size for size, accepted in groups if accepted)
+    end = max(i * stride + size for i, (size, _) in enumerate(groups))
+    assert end - len(groups) * stride == 9800
+    def missing_rng(points, bands, streams):
+        return points % 25 != 0 and bands > streams
+    assert missing_rng(5512437, 2, 1) and not missing_rng(5512425, 2, 1)
+    return f"q={f/0.5:.6f} clipped, constant raw sum 11x integral, area ratio {ratio:.3f}, index 601, 9800 excess IDs, single-stream tail"
 
 
 def verify_part_023():
@@ -4925,20 +4947,32 @@ def verify_stel_007():
 
 
 def verify_part_025():
-    """PART-025: epf hardcoded charge=1 (2x alpha) & n_phi_planes=1 collapse, edge_elements OOB, & OMP race."""
-    # 1. Fusion alpha He2+ (Z=2) initialized with charge=1 -> 2.0x error in cyclotron freq & drift
-    q_bug, q_exact = 1.0, 2.0
-    assert abs(q_exact / q_bug - 2.0) < 1e-12
-    # 2. n_phi_planes=1 -> base phi in [0, 0] + TWOPI/1 = 2*pi (zero toroidal spread!)
-    n_phi_planes = 1
-    phi_spread = 0.0
-    phi_val = 0.0 + 2.0 * math.pi / n_phi_planes
-    assert phi_spread == 0.0 and abs(phi_val - 2.0 * math.pi) < 1e-12
-    # 3. tools/mod_edge_elements.f90:346 patch 2 (nnos=100, nnos_i=50): j=101..150 > size(patch(2)%xyz,2)=50 (OOB!)
-    nnos, nnos_i = 100, 50
-    j_first = nnos + 1
-    assert j_first > nnos_i
-    return f"He2+ charge={q_bug:.0f} vs {q_exact:.0f} (2x err); n_phi_planes=1 -> phi={phi_val:.3f} (0 spread); patch2 xyz(:,{j_first}>{nnos_i}) OOB"
+    """PART-025 orbit offsets, patch extents and a shared-addition interleaving."""
+    import math
+    # Unit mass, field magnitude and speed. Bhat = (0, 0.6, 0.8).
+    # Opposite radial velocities give opposite third components of v cross Bhat.
+    def angles(charge, base, planes):
+        return [base - vr * 0.6 / charge + math.tau / planes for vr in (-1, 1)]
+    unit, double = angles(1, 0, 1), angles(2, 0, 1)
+    assert math.isclose(unit[0] - unit[1], 2 * (double[0] - double[1]))
+    assert unit[0] > math.tau > unit[1]
+    assert angles(1, 0.25, 1)[0] == unit[0] + 0.25
+    def packing(offset, count):
+        rows = len(range(offset + 1, count + 1))
+        reads = range(offset + 1, offset + count + 1)
+        return rows, sum(j > count for j in reads)
+    assert packing(0, 7) == (7, 0)
+    assert packing(7, 13) == (6, 7)
+    n, rows, cols = 24, 18, 4
+    assert n * (rows - 1) // rows == 22 and (n // cols) * (cols - 1) == 18
+    assert math.floor(-0.25 * 6) == -2 and math.floor((1 - 0.25) * 6) == 4
+    # Both threads read zero before either writes.
+    weight = 0
+    a, b = weight + 2, weight + 3
+    weight = a
+    weight = b
+    assert weight == 3 and weight != 2 + 3
+    return "Tilted field splits final angles, 7 + 13 nodes give 7 invalid reads, shared adds can lose a contribution"
 
 
 def verify_solv_013():
