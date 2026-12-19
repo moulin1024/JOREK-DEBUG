@@ -8,8 +8,8 @@
 | **Category** | Reduced-MHD Core PDE RHS (`var_T`) |
 | **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2013) |
 | **Affected Models** | `model600` ONLY (1T impurity branch) |
-| **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` (and `with_vpar = .true.`) |
-| **Git Provenance** | [`98367df1cd`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) (2022-02-18, *"Finished the implementation of the rhs terms (hopefully)"*) |
+| **Trigger Conditions** | `with_TiTe = .false.` and `with_impurities = .true.` (and `with_vpar = .true.`). Exercised by the `SPI_600` regression test (`with_vpar=.true. with_impurities=.true. with_TiTe=.false. with_neutrals=.false.`), whose reference data therefore include the error. |
+| **Git Provenance** | [`98367df1cd`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) (2022-02-18, *"Finished the implementation of the rhs terms (hopefully)"*) on `feature/model600-with-impurities`; on `develop` since 2023-01-25, when `develop` was fast-forwarded onto that branch ([`cf39b4a7c`](https://github.com/iterorganization/JOREK/commit/cf39b4a7c2a899ec5f3bf912ed6b479eacb332e4)). |
 
 ---
 
@@ -68,8 +68,8 @@ And for an **axisymmetric ($n=0$) plasma** ($\partial_\phi T = 0$, poloidal temp
 
 ## 4. Impact Analysis
 
-- **Affected studies:** Every single-temperature (`with_TiTe = .false.`) `model600` impurity simulation (Ne/Ar MGI, SPI disruption mitigation, impurity seeding) since **February 2022** (`98367df1cd`).
-- **Magnitude:** Since `r0` is total mass density ($\rho_{\text{imp}} \le \rho$) and $\alpha_{\text{imp,bis}} = \frac{1}{2}\frac{m_i}{m_{\text{imp}}}(Z_{\text{imp}} + 1 + Z_{\text{imp}} s_Z) - 1 \in (-0.95, 0)$ for partially ionized Ne/Ar, `r0 + rimp0 * alpha_imp_bis` remains strictly positive ($\ge 0.05\,\rho > 0$, so no sign flip occurs). However, in an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$) where `r0 + rimp0 * alpha_imp_bis` is much smaller than `r0`, replacing `rimp0` by `rn0 = 0` inflates the poloidal $\nabla T$ convection coefficient up to $\sim 5\text{–}20\times$ (an $\mathcal{O}(1)$ or larger relative error) and breaks exact $\mathbf{B}\cdot\nabla T = 0$ field-alignment of 3D MHD modes.
+- **Affected studies:** Every single-temperature (`with_TiTe = .false.`) `model600` impurity simulation (Ne/Ar MGI, SPI disruption mitigation, impurity seeding) on `develop` since **January 2023** (`cf39b4a7c`, 2023-01-25), and on the `feature/model600-with-impurities` branch used for the impurity/SPI development since **February 2022** (`98367df1cd`).
+- **Magnitude:** Since `r0` is total mass density ($\rho_{\text{imp}} \le \rho$) and $\alpha_{\text{imp,bis}} = \frac{1}{2}\frac{m_i}{m_{\text{imp}}}(Z_{\text{imp}} + 1 + Z_{\text{imp}} s_Z) - 1 \in (-0.95, 0)$ for partially ionized Ne/Ar, `r0 + rimp0 * alpha_imp_bis` remains strictly positive ($\ge 0.05\,\rho > 0$, so no sign flip occurs). However, in an impurity-dominated plasmoid ($\rho_{\text{imp}} \approx \rho$) where `r0 + rimp0 * alpha_imp_bis` is much smaller than `r0`, replacing `rimp0` by `rn0 = 0` inflates the poloidal $\nabla T$ convection coefficient up to $\sim 5\text{–}20\times$ (an $\mathcal{O}(1)$ or larger relative error) and breaks exact $\mathbf{B}\cdot\nabla T = 0$ field-alignment of 3D MHD modes. For an impurity mass fraction $f = \rho_{\text{imp}}/\rho$ (and `rn0 = 0`) the relative error of the poloidal term is $|\alpha_{\text{imp,bis}}|f/(1 - |\alpha_{\text{imp,bis}}|f)$: about $10\%$ at $f = 0.1$ and about $4\times$ at $f = 0.9$ (for $\alpha_{\text{imp,bis}} \approx -0.9$); the $5\text{–}20\times$ above is the impurity-dominated limit.
 
 ---
 
