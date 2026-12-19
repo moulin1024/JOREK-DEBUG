@@ -301,8 +301,8 @@
     "RMHD-011": {
       "doc": "rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -346,8 +346,8 @@
     "RMHD-016": {
       "doc": "rmhd_core/RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
