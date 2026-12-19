@@ -1175,43 +1175,49 @@ def verify_core_001():
 
 
 def verify_core_002():
-    """CORE-002: Sauter bootstrap div(j_par)!=0 poloidal & surface-avg bias + eps scaling."""
-    # Circular flux surface R = R0*(1 + eps*cos(theta)), B = B0*R0/R, weight dtheta/Bpol ~ R*dtheta
-    def bootstrap_ratios(eps):
-        N = 4000
-        dth = 2.0 * PI / N
-        num_B, num_B2, num_ratio, den = 0.0, 0.0, 0.0, 0.0
-        for k in range(N):
-            th = (k + 0.5) * dth
-            r_fac = 1.0 + eps * math.cos(th)  # R / R0
-            B = 1.0 / r_fac
-            w = r_fac * dth  # flux-surface average weight ~ R dtheta
-            num_B += B * w
-            num_B2 += B * B * w
-            den += w
-        B_avg = num_B / den
-        B2_avg = num_B2 / den
-        # Code ratio |J_code| / |J_exact| = <B^2> / (<B> * B(theta))
-        lfs = B2_avg / (B_avg * (1.0 / (1.0 + eps)))
-        hfs = B2_avg / (B_avg * (1.0 / (1.0 - eps)))
-        for k in range(N):
-            th = (k + 0.5) * dth
-            r_fac = 1.0 + eps * math.cos(th)
-            B = 1.0 / r_fac
-            num_ratio += (B2_avg / (B_avg * B)) * r_fac * dth
-        avg = num_ratio / den
-        return lfs, hfs, avg
+    """Compare local current projections, signed subtraction and knot selection."""
+    eps = 0.33
+    radii = [1 + eps * math.cos(2 * PI * k / 1024) for k in range(1024)]
+    def avg(values):
+        return sum(r * v for r, v in zip(radii, values)) / sum(radii)
+    mean_b = avg(1 / r for r in radii)
+    mean_b2 = avg(1 / r**2 for r in radii)
+    ratios = [r * mean_b2 / mean_b for r in radii]
+    assert abs(max(ratios) - 1.408927) < 1e-6
+    assert abs(min(ratios) - 0.709760) < 1e-6
+    # Compare <j.B> for unit prescribed current moment.
+    assert abs(avg(1 / (r * mean_b) for r in radii) - 1) < 1e-12
+    assert abs(avg(1 / (r**2 * mean_b2) for r in radii) - 1) < 1e-12
+    for span in (-1, 1):
+        def projected(bracket):
+            return span * abs(bracket)
+        assert projected(1) - projected(-1) == 0
+        assert span * (1 - (-1)) == 2 * span
 
-    lfs_it, hfs_it, avg_it = bootstrap_ratios(0.33)
-    assert_close(lfs_it, (1.0 + 0.33) / math.sqrt(1.0 - 0.33 ** 2), rel_tol=1e-6, msg="ITER LFS formula")
-    assert_close(avg_it, (1.0 + 0.5 * 0.33 ** 2) / math.sqrt(1.0 - 0.33 ** 2), rel_tol=1e-6, msg="ITER avg formula")
-    lfs_st, _, avg_st = bootstrap_ratios(0.65)
-    assert lfs_st > 2.15 and avg_st > 1.58, "ST LFS > +115%, avg > +58%"
-    # Local eps error in nu_* ~ eps^(-3/2): at r/a = sqrt(psi_N)
-    assert_close((1.0 / math.sqrt(0.5)) ** 1.5, 1.6818, rel_tol=1e-3, msg="psi_N=0.5 nu_* underestimate 1.68x")
-    assert_close((1.0 / math.sqrt(0.1)) ** 1.5, 5.6234, rel_tol=1e-3, msg="psi_N=0.1 nu_* underestimate 5.62x")
+    # Natural cubic, unit knot spacing, zero-based indices for 30 stored knots.
+    def spline(y, x, last):
+        n = len(y)
+        diag, rhs, z = [0.] * n, [0.] * n, [0.] * n
+        for i in range(1, n - 1):
+            m = 1 / diag[i - 1] if i > 1 else 0
+            diag[i] = 4 - m
+            rhs[i] = 6 * (y[i+1] - 2 * y[i] + y[i-1]) - m * rhs[i-1]
+        for i in range(n - 2, 0, -1):
+            z[i] = (rhs[i] - z[i+1]) / diag[i]
+        i = min(int(x), last)
+        b = x - i
+        a = 1 - b
+        return a*y[i] + b*y[i+1] + ((a**3-a)*z[i] + (b**3-b)*z[i+1]) / 6
 
-    return f"eps=0.33: LFS +{(lfs_it-1)*100:.1f}%, avg +{(avg_it-1)*100:.1f}%; eps=0.65: LFS +{(lfs_st-1)*100:.1f}%, avg +{(avg_st-1)*100:.1f}%"
+    q = [0., 0.] + [4.] * 26 + [0., 0.]
+    sample = spline(q, 0.95 * 27, 27)
+    assert abs(sample - 3.88723478) < 1e-8
+    assert abs(spline(q[:-2] + [4., 4.], 0.95 * 27, 27) - 4) < 1e-10
+    q = [0., 0.] + [1 + 3 * (0.9995 * i / 30)**2 for i in range(2, 30)]
+    assert abs(spline(q, 29, 27) - 3.80231524) < 1e-8
+    assert spline(q, 29, 28) == q[-1]
+    return (f"Circular projection ratios {min(ratios):.3f} to {max(ratios):.3f} at equal moment. "
+            f"Sign lost on reversal. Synthetic q(0.95)={sample:.5f} vs 4.")
 
 
 def verify_core_003():
@@ -4819,22 +4825,47 @@ def verify_vac_006():
 
 
 def verify_rmhd_035():
-    """RMHD-035: model501/502 imp_adas(1)%n_Z clamp (324x Ar thermalization), non-FFT Dn0p*R, & model333 mach1_ds_Ti/d2visco."""
-    # model502 with D at species 1 (n_Z=1) and Ar at index_main_imp=2 (n_Z=18): Z_eff_imp clamped to 1^2=1 vs 18^2=324
-    z_max_bg, z_max_ar = 1, 18
-    zeff_imp_exact = float(z_max_ar ** 2)
-    zeff_imp_bug = min(zeff_imp_exact, float(z_max_bg ** 2))
-    assert abs(zeff_imp_exact / zeff_imp_bug - 324.0) < 1e-12
-    # model501/502 non-FFT Dn0p / BigR vs / BigR**2 -> factor BigR=3.0 error
-    BigR = 3.0
-    dn0p_ratio = (1.0 / BigR) / (1.0 / BigR**2)
-    assert abs(dn0p_ratio - 3.0) < 1e-12
-    # model333 mach1_ds_Ti: exact d/dTi(-0.5*G*Ti_s/sqrt(G*Ti)) = +0.25*G^2*Ti_s/(G*Ti)^1.5 vs bug /sqrt(G*Ti)
-    G, Ti, Ti_s = 5.0 / 3.0, 1.0e-3, 1.0
-    exact_d = 0.25 * G**2 * Ti_s / (G * Ti)**1.5
-    bug_d = 0.25 * G**2 * Ti_s / math.sqrt(G * Ti)
-    assert abs(exact_d / bug_d - 1.0 / (G * Ti)) < 1e-9
-    return f"Ar Z_eff_imp={zeff_imp_bug:.0f} vs {zeff_imp_exact:.0f} (324x); Dn0p={dn0p_ratio:.1f}x; 333 mach1_ds_Ti off by {exact_d/bug_d:.0f}x"
+    """RMHD-035 checks species ordering and isolated Jacobian terms."""
+    import math
+
+    def clamp(charges, main, q):
+        # One impurity ion per 18 singly charged background ions.
+        moment = sum(p * z**2 for z, p in enumerate(q))
+        electrons = 18 + sum(p * z for z, p in enumerate(q))
+        raw = (18 + moment) / electrons
+        limit = charges[0]
+        assert len(q) == charges[main] + 1
+        return min(max(raw, 1), limit), min(moment, limit**2)
+
+    argon = [0.0] * 18 + [1.0]
+    control = clamp([18, 1], 0, argon)
+    changed = clamp([1, 18], 1, argon)
+    assert control == (9.5, 324.0) and changed == (1, 1)
+    assert clamp([1, 18], 1, [0, 1] + [0] * 17) == (1, 1)
+    # The combined exchange also contains a background term.
+    assert (control[1] + 1) / (changed[1] + 1) < control[1] / changed[1]
+
+    h = 1.0e-20
+    radius = 3.0
+    diffusion = lambda grad: -radius * grad / radius**2
+    exact = -diffusion(1 + h * 1j).imag / h
+    assert math.isclose(exact, 1 / radius)
+    assert math.isclose((radius / radius) / exact, 3.0)
+    # Isolate v_p with r0=Vpar=F0=R=xjac=tstep=theta=1 and ps0_y=0.
+    flux = lambda gx, vp: 0.5 * (1 + gx**2) * vp
+    assert math.isclose(-flux(2 + h * 1j, 1).imag / h, -2.0)
+    assert flux(2 + h * 1j, 0).imag == 0
+
+    gamma, ti = 5 / 3, 0.001
+    mach = lambda t: -0.5 * gamma / (gamma * t)**0.5
+    computed = 0.25 * gamma**2 / math.sqrt(gamma * ti)
+    ratio = mach(ti + h * 1j).imag / h / computed
+    assert math.isclose(ratio, 600)
+    scale = math.sqrt(4e-7 * math.pi / (1e20 * 2.01410177811 * 1.660539040e-27))
+    first = lambda t: -1.5 * t**(-2.5) * scale
+    assert math.isclose(first(1 + h * 1j).imag / h, 3.75 * scale)
+    assert 1.93 < scale < 1.95
+    return f"Ar limits {control} to {changed}, diffusion x3, missing flux derivative -2, Mach ratio {ratio:.0f}, viscosity scale {scale:.3f}"
 
 
 def verify_part_026():
@@ -5058,19 +5089,33 @@ def verify_solv_014():
 
 
 def verify_rmhd_036():
-    """RMHD-036: model305/306 missing ECCD BCs on var_jec/jec1/jec2 & 2T un-halved T_min floor."""
-    # 1. model305 (n_var=8, var_jec=8) & model306 (n_var=9, var_jec1=8, var_jec2=9) check only var_u..var_rhon (=0)
-    guarded_305 = {1, 2, 3, 4, 5, 6, 7, 0}  # var_Te=0, var_Ti=0, var_rhon=0
-    unpinned_306 = [k for k in range(1, 10) if k not in guarded_305]
-    assert unpinned_306 == [8, 9]
-    # 2. 2T species Ti0, Te0 each clamped to 1T total T_min instead of 0.5*T_min (with Te_0 = 0.5*T_0)
-    cs_ratio = math.sqrt(2.0)                  # sqrt(gamma*(T_min+T_min)) / sqrt(gamma*T_min) = +41.42%
-    eta_ratio = (1.0 / 0.5) ** (-1.5)          # 2**(-3/2) = 0.35355 (-64.64%)
-    etanum_ratio = (1.0 / 0.5) ** (-3.0)       # 2**(-3) = 0.125 (-87.5%)
-    zkpar_ratio = (1.0 / 0.5) ** (2.5)         # 2**(5/2) = 5.65685 (+465.7%)
-    assert abs(cs_ratio - math.sqrt(2.0)) < 1e-15 and abs(eta_ratio - 2.0 ** -1.5) < 1e-15
-    assert abs(etanum_ratio - 0.125) < 1e-15 and abs(zkpar_ratio - 4.0 * math.sqrt(2.0)) < 1e-15
-    return f"unpinned ECCD vars={unpinned_306}; 2T T_min floor: cs={cs_ratio:.3f}x, eta={eta_ratio:.3f}x, zkpar={zkpar_ratio:.2f}x"
+    """Check ECCD characteristic direction and each clamped Mach derivative."""
+    # The ECCD spatial term on the right is +JJ_par * b.grad(j).
+    def inflow(jj, b_dot_outward_normal):
+        return -jj * b_dot_outward_normal < 0
+
+    assert inflow(2.57, 0.25) and inflow(-2.57, -0.25)
+    assert not any(inflow(jj, normal) for jj, normal in
+                   [(0.0, 0.25), (2.57, 0.0), (2.57, -0.25)])
+
+    gamma, floor, h = 5.0 / 3.0, 5.0e-5, 1.0e-10
+
+    def speed(ti, te):
+        return math.sqrt(gamma * (max(ti, floor) + max(te, floor)))
+
+    cold, warm = 1.0e-5, 1.0e-4
+    for ti, te in ((cold, cold), (cold, warm), (warm, cold), (warm, warm)):
+        entry = gamma / (2 * speed(ti, te))
+        fd_i = (speed(ti + h, te) - speed(ti - h, te)) / (2 * h)
+        fd_e = (speed(ti, te + h) - speed(ti, te - h)) / (2 * h)
+        for t, fd in ((ti, fd_i), (te, fd_e)):
+            if t < floor:
+                assert fd == 0.0 and entry > 0.0
+            else:
+                assert_close(entry, fd, rel_tol=1e-8)
+    cold_entry = gamma / (2 * speed(cold, cold))
+    assert_close(cold_entry, 64.54972244, rel_tol=1e-9)
+    return f"ECCD inflow depends on signed normal speed, clamped Mach derivative {cold_entry:.4f} versus zero, warm control matched"
 
 
 def verify_core_017():
@@ -5414,40 +5459,70 @@ def verify_num_013():
 
 
 def verify_rmhd_037():
-    """RMHD-037: model501 ilarge_vn BCSR (7,8) vs COO (8,8) clobber, corner 9/19 double ExB, & UPPER_XPOINT t-target sign flip."""
-    n_var, n_tor, zbig = 8, 1, 1.0e12
-    kv, kn = 7, 8
-    # 1. BCSR block offset for ilarge_vn (0-based row kv-1=6, col kn-1=7 in row-major = transpose of Fortran col-major dgemv('T'))
-    bcsr_row = kv
-    bcsr_col = kn
-    coo_irn_written, coo_jcn_written = kn, kn  # mutated to (8, 8)!
-    # MUMPS sums duplicate COO (8,8) -> 2*zbig with 0 at (7,8), while bcsr_matv multiplies +zbig at (7,8) and 1*zbig at (8,8)
-    r7, r8 = 0.05 * zbig, 1.0e-3 * zbig
-    dx8_mumps = r8 / (2.0 * zbig)
-    dx7_mumps = r7 / zbig
-    # True residual of MUMPS preconditioner step under bcsr_matv: (A_bcsr * dx_mumps - r)_7 = zbig*dx7_mumps + zbig*dx8_mumps - r7 = +0.5*r8 != 0!
-    bcsr_res_row7 = zbig * dx7_mumps + zbig * dx8_mumps - r7
-    live_res_ratio = 5.612e11 / 1.356e11  # live jorek_model501 Step-1 initial residual jump = 4.139x
-    # 2. UPPER_XPOINT t-target omits direction = -direction -> supersonic inflow (-cs/Btot vs +cs/Btot)
-    dir_s_upper, dir_t_upper_buggy = +1.0, -1.0
-    assert (bcsr_row, bcsr_col) == (7, 8) and (coo_irn_written, coo_jcn_written) == (8, 8)
-    assert abs(bcsr_res_row7 - 0.5 * r8) < 1e-3 and live_res_ratio > 4.1 and dir_t_upper_buggy == -dir_s_upper
-    return f"ilarge_vn BCSR ({bcsr_row},{bcsr_col})!=COO ({coo_irn_written},{coo_jcn_written}) (live res {live_res_ratio:.2f}x); UPPER_XPOINT t-target dir={dir_t_upper_buggy:+.0f} inflow"
+    """RMHD-037 compares positional and coordinate products for unit impurity input."""
+    def products(modes, mode, extra_write):
+        width = 8 * modes
+        kv, kn = 6 * modes + mode, 7 * modes + mode
+        triplets = [(i, j, 0) for i in range(width) for j in range(width)]
+        if extra_write:
+            triplets[kv * width + kn] = (kn, kn, 1)
+        triplets[kn * width + kn] = (kn, kn, 1)
+        x = [int(i == kn) for i in range(width)]
+        block = [0] * width
+        coo = [0] * width
+        for offset, (i, j, value) in enumerate(triplets):
+            block[offset // width] += value * x[offset % width]
+            coo[i] += value * x[j]
+        return (block[kv], block[kn]), (coo[kv], coo[kn])
+
+    for modes in (1, 3):
+        for mode in range(modes):
+            assert products(modes, mode, True) == ((1, 1), (0, 2))
+            assert products(modes, mode, False) == ((0, 1), (0, 1))
+
+    def skipped(pairs, scalar=(2, 3)):
+        return [i for i in range(2, 8)
+                if pairs[0][0] <= i <= pairs[-1][1] and i not in scalar]
+    assert skipped([(2, 3)]) == []
+    assert skipped([(2, 3), (4, 5)]) == [4, 5]
+    assert skipped([(4, 5)], (4, 5)) == []
+    return "Unit penalty products (1, 1) vs (0, 2), agreement after deletion, second RMP pair skipped"
 
 
 def verify_rmhd_038():
-    """RMHD-038: model002/003 uninitialized 2D deltas, missing *BigR hyper-viscosity, & model003 overwritten amat(u,T)."""
-    # 1. do in = 2, n_tor executes 0 iterations when n_tor = 1 -> 0% of node%deltas initialized
-    iters_2d = len(range(2, 1 + 1))
-    # 2. Missing cylindrical * BigR on biharmonic visco_num at R_geo = 3.0 m -> 3.0x underestimate
-    bigr = 3.0
-    hyper_ratio = 1.0 / bigr
-    # 3. model003 amat(u,T) overwrite drops -dvisco_num_dT term
-    dvisco_num_term, buoyancy_term = -2.5, 4.0
-    amat_buggy = buoyancy_term  # overwrites dvisco_num_term instead of accumulating
-    amat_exact = dvisco_num_term + buoyancy_term
-    assert iters_2d == 0 and abs(hyper_ratio - 1.0 / 3.0) < 1e-12 and amat_buggy != amat_exact
-    return f"2D Poisson loop iters={iters_2d} (uninit deltas); visco_num BigR ratio={hyper_ratio:.3f} (3x); model003 amat(u,T)={amat_buggy} vs {amat_exact}"
+    """RMHD-038 checks slab index selection and model003 viscosity tangents against centered differences."""
+    # The one-based input field is absent in both electrostatic models.
+    for n_var in (3, 4):
+        assert 0 not in range(1, n_var + 1)
+    requested = list(range(2, 4))
+    assert [1 for _ in requested] != requested
+
+    edge, reference = 1.0e-8, 1.0e-6
+    def corrected(t):
+        if t >= edge:
+            return t
+        return 0.5 * edge * (1.0 + math.exp(2.0 * (t / edge - 1.0)))
+
+    def difference(func, t):
+        h = t * 1.0e-5
+        return (func(t + h) - func(t - h)) / (2 * h)
+
+    def viscosity(t):
+        return 1.0e-5 * (corrected(t) / reference) ** -1.5
+
+    for t, ratio in ((0.5 * edge, math.e), (2.0 * edge, 1.0)):
+        raw_slope = -1.5 * viscosity(t) / corrected(t)
+        assert_close(raw_slope / difference(viscosity, t), ratio, rel_tol=1e-8)
+    clamped = lambda t: viscosity(max(t, 1.0e-5))
+    assert difference(clamped, 2.0 * edge) == 0.0
+
+    # Unit xx and radial components, zero yy and R = 3 in each Laplacian.
+    def hyper_term(t):
+        return 1.0e-10 * (corrected(t) / reference) ** -3 * (1.0 + 1.0/3.0)**2
+
+    expected = difference(hyper_term, 2.0 * edge)
+    assert_close(expected, -10000.0 / 3.0, rel_tol=1e-8)
+    return f"Projection index 0, repeated harmonic 1, cold viscosity slope ratio {math.e:.5f}, absent hyperviscosity tangent {expected:.2f}"
 
 
 def verify_core_019():
