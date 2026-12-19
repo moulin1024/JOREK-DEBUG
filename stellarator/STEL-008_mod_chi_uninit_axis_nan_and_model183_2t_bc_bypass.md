@@ -1,55 +1,35 @@
-# STEL-008: Stellarator `mod_chi.f90` Uninitialized `V_ml` / `l_pol_domm=0` OOB / Axis `xjac=0` NaN, `model183` 2T `dirichlet%Ti/Te` & `natural%Ti/Te` Guard Bypass, & `model180` Premature `T_0` Print
+# STEL-008: Stellarator potential derivatives, two-temperature wall settings and axis temperature logging
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `STEL-008` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (`LIVE` Stellarator `mod_chi.f90` Uninitialized `V_ml` `sNaN` Crash, `l_pol_domm=0` Negative-Shift OOB, & Axis `xjac=0` `0/0=NaN`; `model183` 2T Silently Ignores `dirichlet%Ti/Te=.false.` & Bypasses `check_sbc_settings` `FATAL` Guard)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Stellarator Vacuum Field (`mod_chi.f90`), `model183` 2T Boundary Conditions & `model180` Init (`models/`) |
-| **Affected File(s)** | [models/mod_chi.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L270-L330), [L400-L450](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L400-L450); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L112-L118); [models/model183/mod_boundary_ndotB.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_ndotB.f90#L311-L316); [models/model180/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/initial_conditions.f90#L86-L100) |
-| **Affected Models** | `model183`, `model180`, and all stellarator postprocessors calling `mod_chi` (`mod_energy3D`, `jorek2_poincare`, `jorek2_connection_flux_aligned`) |
-| **Trigger Conditions** | **Bug 1a:** Any `mod_chi` call with `max_ord < n_order - 1` (e.g. `max_ord = 1` in `mod_energy3D`, `jorek2_poincare`, `jorek2_connection_flux_aligned`). **Bug 1b:** Any `mod_chi` call with `l_pol_domm == 0`. **Bug 1c:** Any `get_chi_corr` call at the magnetic axis `s == 0` (`xjac == 0`). **Bug 2:** `model183` compiled with `with_TiTe = .true.` (`2T`) using `bcs(bt)%dirichlet%Ti/%Te = .false.` or `bcs(bt)%natural%Ti/%Te = .true.`. **Bug 3:** Every `model180` initialization. |
-| **Git Provenance** | Dommaschk/FE vacuum-potential & 2T stellarator BC modules ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Affected File(s)** | [models/mod_chi.f90:269-341](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L269-L341), [models/mod_chi.f90:403-447](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L403-L447), [models/model183/mod_boundary_conditions.f90:110-133](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L110-L133), [models/model183/mod_boundary_ndotB.f90:310-316](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_ndotB.f90#L310-L316), [models/model180/initial_conditions.f90:82-96](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/initial_conditions.f90#L82-L96) |
+| **Affected Models** | `model180`, `model183` and stellarator diagnostics using `mod_chi` |
+| **Trigger Conditions** | Active Dommaschk evaluation with a zero poloidal cutoff or truncated order, collapsed-axis correction, model183 species boundary overrides or model180 one-temperature axis initialization. |
+| **Git Provenance** | [`8de91dd1b3`](https://github.com/iterorganization/JOREK/commit/8de91dd1b3481ab0f5dd491dc8c9107398026e45) (2021-01-27), [`f8249b3891`](https://github.com/iterorganization/JOREK/commit/f8249b38915019d415149efcd6ef938647f84d01) (2021-07-01), [`4a8ca7a978`](https://github.com/iterorganization/JOREK/commit/4a8ca7a978f230d0e7ecf7dc0a4617530a798fbb) (2023-03-30), [`7ff32e62fd`](https://github.com/iterorganization/JOREK/commit/7ff32e62fd93a7c234ba8472a67c2e01e828d489) (2026-12-01) |
 
 ---
 
-## 1. Detailed Bug Cluster & Proofs
+## 1. Vacuum potential
 
-### 1.1 `models/mod_chi.f90`: Uninitialized `V_ml` (`sNaN` Crash), `(-1)/2 == 0` OOB at `l_pol_domm = 0`, & Axis `xjac = 0` `0/0 = NaN`
-*(Distinct from [STEL-003](STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md), which covers `L443` missing `2.d0*`, `L487`, and `L531`.)*
-1. **Uninitialized `V_ml(n_ord+1:n_order-1)` (`L274`, `L285-287`, `L312-326`):** `get_chi_domm` populates `V_ml` only up to `max_ord`, leaving higher derivative slots uninitialized (`sNaN` under `DEBUG=1` `-finit-real=snan`) while downstream expressions and return unpacking touch the full `0:n_order-1` slice whenever `max_ord < n_order - 1` (such as `max_ord = 1` in `mod_energy3D`, `jorek2_poincare`, and `jorek2_connection_flux_aligned`).
-2. **Fortran integer division `(-1)/2 == 0` OOB when `l_pol_domm == 0` (`L285-287`):** The Dommaschk recurrence indexes `N(..., (l-1)/2 + 1, i)` — for `l = 0`, Fortran truncates `(-1)/2` toward zero to `0`, reading index `1` instead of skipping the empty lower term (`l >= 1`), causing an out-of-bounds / wrong-coefficient read whenever `l_pol_domm == 0`!
-3. **Unchecked `xjac == 0` divisions in `get_chi_corr` (`L405-447`):** At the polar magnetic axis (`s = 0`), `xjac = R_s Z_t - R_t Z_s = 0`. `get_chi_corr` guards `xjac == 0` ONLY for the first derivatives `chi_x` and `chi_y` (`L405-413`), and then **unconditionally divides by `xjac` and `xjac**2` on lines 415–447** (`chi_xx`, `chi_yy`, `chi_xy`, `chi_corr_px`, `chi_corr_py`, `chi_pp`, `chi_xp`, `chi_yp`), producing `0/0 = NaN` (`SIGFPE` under `DEBUG=1`) at every magnetic-axis evaluation!
+**1a–b.** [Dommaschk evaluation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L269-L326) requires a stellarator build with USE_DOMM and [an active coefficient file](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/initialise_parameters.f90#L238-L266). The file defaults to `none`. [W7-A interchange](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/w7a_interchange_vpar_183/settings.sh#L14-L19) disables Dommaschk at zero poloidal cutoff. [Ballooning](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/w7a_ballooning_183/settings.sh#L15-L20) sets the cutoff to nine.
 
-### 1.2 `model183` 2T (`with_TiTe = .true.`): Silently Ignores `dirichlet%Ti/Te = .false.` & Bypasses `check_sbc_settings` `FATAL` Guard
-1. **`models/model183/mod_boundary_conditions.f90:115-117`:**
-   ```fortran
-   115: if (k .eq. var_rho  .and. .not. bcs(bt)%dirichlet%rho) cycle
-   116: if (k .eq. var_T    .and. .not. bcs(bt)%dirichlet%T  ) cycle
-   117: if (k .eq. var_Vpar .and. .not. (bcs(bt)%mach1 .or. bcs(bt)%dirichlet%vpar)) cycle
-   ```
-   When compiled with `with_TiTe = .true.`, `var_T == 0` while the active temperature indices are `var_Ti` and `var_Te`. Because `L116` checks **only** `var_T` and never checks `var_Ti`/`var_Te` against `bcs(bt)%dirichlet%Ti` / `bcs(bt)%dirichlet%Te`, **setting `bcs(bt)%dirichlet%Ti = .false.` or `%Te = .false.` is 100% silently ignored**, forcibly imposing Dirichlet BCs on both $T_i$ and $T_e$!
-2. **`models/model183/mod_boundary_ndotB.f90:313`:**
-   ```fortran
-   313: if (with_TiTe .and. ((bcs(t)%mach1 .and. with_vpar) .or. bcs(t)%natural%rho .or. bcs(t)%natural%T)) then
-   314:   write(*,'(A,I3,A)') "FATAL: model 183 sheath BC on boundary type", t, " is not implemented for with_TiTe (2T)."
-   ```
-   Because `L313` checks only `bcs(t)%natural%T` and omits `bcs(t)%natural%Ti` and `bcs(t)%natural%Te`, a 2T user enabling `bcs(t)%natural%Ti = .true.` / `bcs(t)%natural%Te = .true.` **bypasses the `FATAL` guard completely** and runs with silently missing 2T sheath heat-flux integrals! *(Distinct from [STEL-005](STEL-005_model183_ndotb_mpi_skewed_average_sbc_divzero_and_model180_rtree_eq_bugs.md), which covers `vpar_smoothing_coef(1)` at `L317-328`.)*
+1. [Energy postprocessing](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_energy3D.f90#L99), Poincaré and connection diagnostics request order one. Only `V_ml(0:n_ord)` is assigned, yet the entire array enters the sum. In extracted GNU Fortran routines with order size three, cutoff one and signaling-NaN initialization, the first toroidal derivative was −1.300446 for both orders. The second was −0.971259 at full order and NaN at order one. Invalid trapping terminated the truncated probe. Restrict accumulation to assigned slots.
+2. At `l=0`, integer division truncates `(-1)/2` to zero, so the lower loop executes once. The offending index is `abs(l-1)` in [dimension three of N](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L31-L32). Bounds checking reported index one above zero even at full derivative order. Disabling USE_DOMM removed the fault. Guard this recurrence with `l>=1`.
 
-### 1.3 `models/model180/initial_conditions.f90:91-92`: Prints Uncalibrated Preset `T_0` Before Equilibrium Computation
-`model180/initial_conditions.f90:91-92` logs `T_0` to stdout **before** computing the actual equilibrium central temperature from the GVEC pressure/density profiles, misleading users and scripts parsing `T_0` from `model180` logs.
+**1c.** [Axis treatment](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L403-L447) regularizes first derivatives only. For R=R₀+s and Z=st at s=t=0 the differentiated Jacobian is one but `xjac_x` evaluates 0/0. [VTK sampling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2vtk.f90#L548-L578) reaches s=0 and calls the correction directly without USE_DOMM. The [optional Laplacian](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2vtk.f90#L1341-L1351) needs regular second-derivative limits. Skip unused derivatives where possible.
 
----
+## 2. Model183 wall conditions
 
-## 2. Minimal Reproduction
+With [two temperatures](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_model_settings.f90#L83-L86), `var_T=0` never matches a positive variable index. [Non-free rows on types 1–3](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L110-L133) retain penalties even when [input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/initialise_parameters.f90#L78-L79) disables Ti or Te Dirichlet conditions. [Validation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_ndotB.f90#L310-L316) misses species-only natural requests unless parallel Mach or natural density or total temperature also triggers rejection. [Flux assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_matrix_open.f90#L88-L89) lacks species terms. Honor each Dirichlet switch and reject unsupported fluxes. W7-A two-temperature cases retain default fixed species temperatures.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_stel_008`), which verifies the `(-1)/2 == 0` indexing fault, the `xjac == 0` division producing `NaN`, and the 2T `var_T == 0` / `natural%Ti/%Te` guard bypasses.
+## 3. Model180 initialization
 
----
+During fresh one-temperature initialization with a flagged axis node, [the write](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model180/initial_conditions.f90#L82-L96) precedes calibration. Move it after assignment. This affects logging only.
 
-## 3. Fix Proposals
+## Git history
 
-1. In `models/mod_chi.f90`: zero-initialize `V_ml = 0.d0` on entry, guard the `l = 0` lower recurrence branch explicitly, and extend the `if (abs(xjac) < 1.d-14)` axis guard in `get_chi_corr` to cover `L415-447` (computing axis-regularized limits or returning zero 2nd-order correction derivatives cleanly).
-2. In `models/model183/mod_boundary_conditions.f90:116`: add `if (with_TiTe)` checks for `k == var_Ti .and. .not. bcs(bt)%dirichlet%Ti` and `k == var_Te .and. .not. bcs(bt)%dirichlet%Te`.
-3. In `models/model183/mod_boundary_ndotB.f90:313`: include `.or. bcs(t)%natural%Ti .or. bcs(t)%natural%Te` in the `with_TiTe` `FATAL` guard.
-4. In `models/model180/initial_conditions.f90:91-92`: move the `T_0` printout after equilibrium `T_0` is calculated.
+[`8de91dd1b3`](https://github.com/iterorganization/JOREK/commit/8de91dd1b3481ab0f5dd491dc8c9107398026e45) added the lower recurrence on 2021-01-27. [`f8249b3891`](https://github.com/iterorganization/JOREK/commit/f8249b38915019d415149efcd6ef938647f84d01) added truncation on 2021-07-01. [`4a8ca7a978`](https://github.com/iterorganization/JOREK/commit/4a8ca7a978f230d0e7ecf7dc0a4617530a798fbb) introduced the correction divisions on 2023-03-30 and [`7fcdd0f2d8`](https://github.com/iterorganization/JOREK/commit/7fcdd0f2d8a87a56d9b0ba77d9bdb3342f5ff233) the early write on 2024-08-28. The three vacuum defects appear in develop [`d561b02c2c`](https://github.com/iterorganization/JOREK/commit/d561b02c2c115a92f47b39148d57f70b786595ab) on 2024-08-30. [`e96ed7821c`](https://github.com/iterorganization/JOREK/commit/e96ed7821c61e19fdfe44f2ce730a279b520b0bd) regularized first derivatives on 2025-08-12. [`20ec0edec4`](https://github.com/iterorganization/JOREK/commit/20ec0edec463ee1810945f3a15c8181417b9becf) narrowed logging to axis nodes on 2025-10-24. [`7ff32e62fd`](https://github.com/iterorganization/JOREK/commit/7ff32e62fd93a7c234ba8472a67c2e01e828d489) introduced incomplete boundary switches on 2026-11-26, committed 2026-12-01.

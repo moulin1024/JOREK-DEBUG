@@ -101,6 +101,12 @@ STATUS_LABELS = {
 
 REPORT_SPECS = [
     (
+        "t1_review",
+        "Interim T1 Review",
+        "Completed rounds, evidence for severity decisions and the remaining T1 records awaiting review.",
+        "reports/t1_review.md",
+    ),
+    (
         "deep_bug_audit_report",
         "Deep Bug Audit Report",
         "Broad repository-wide scan and initial triage across JOREK physics, particle, vacuum, and utility modules.",

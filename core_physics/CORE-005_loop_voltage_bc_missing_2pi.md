@@ -1,72 +1,28 @@
-# CORE-005: `loop_voltage` Boundary Condition Missing Factor $1/(2\pi)$ ($6.283\times$ Too Large) (`model600` & `model183`)
+# CORE-005: Fixed-boundary loop voltage uses a full-turn voltage as a flux rate per radian
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `CORE-005` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Silent $2\pi = +528\%$ Loop-Voltage / Ohmic-Drive Overestimate)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Boundary Conditions — Toroidal Loop Voltage (`models/model600/`, `models/model183/`) |
-| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L355-L366); [models/model183/mod_boundary_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L97-L108) |
+| **Affected File(s)** | [models/model600/mod_boundary_conditions.f90:291-300](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L291-L300), [models/model600/mod_boundary_conditions.f90:315-366](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L315-L366), [models/model183/mod_boundary_conditions.f90:95-133](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L95-L133) |
 | **Affected Models** | `model600`, `model183` |
-| **Trigger Conditions** | **Opt-in** `loop_voltage /= 0.d0` (default `0.d0`, `preset_parameters.f90:387`) with fixed-boundary $n=0$ $\psi$ (`.not. is_freebound(1, var_psi)`) |
-| **Git Provenance** | **[`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654)** (**2024-02-01** — removed `/(2.d0*PI)` from [`7feb436e`](https://github.com/iterorganization/JOREK/commit/7feb436e00cbbbfc6a15e9ba8e666ef1e0073bde) in `model600`; [`c445e08a52`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) in Aug 2025 only renamed `MASS_PROTON`); copied to `model183` in [`90415cdd`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) (2026-05-07) |
+| **Trigger Conditions** | Set a nonzero `loop_voltage` on a constrained axisymmetric magnetic-flux boundary in model600 or model183. |
+| **Git Provenance** | [`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654) (2024-02-01), [`a994724725`](https://github.com/iterorganization/JOREK/commit/a9947247258692e2a7defc079b7bca247c6deeba) (2024-02-21), [`90415cdd6c`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) (2026-05-07) |
 
 ---
 
-## 1. Detailed Bug Description
+**The boundary source misses a factor of 1/(2π).** The [input contract](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/compiling/input.md#L75) specifies volts and a fixed boundary. [Flux and time normalization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/normalization.md#L20-L38) use flux per radian and Δt_SI = Δt √(μ₀ρ₀). For an axisymmetric increment with ψ = R Aφ, integrating the induced field once around the torus gives a loop magnitude 2π times the magnitude of dψ/dt_SI. The RHS divided by the penalty instead gives `loop_voltage × Δt_SI`. This affects the imposed drive directly. The plasma current response need not scale by that factor.
 
-In both [models/model600/mod_boundary_conditions.f90:L355-L366](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_conditions.f90#L355-L366) and [models/model183/mod_boundary_conditions.f90:L97-L108](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L97-L108), the boundary poloidal-flux ramp driving a prescribed toroidal loop voltage $V_{\text{loop}}$ (in Volts) is implemented as:
+## Reach and controls
 
-```fortran
-! models/model600/mod_boundary_conditions.f90:359-363 (BUGGY: missing / (2.d0 * PI)!)
-call boundary_conditions_add_RHS(       &
-          index_node, k, in,     &
-          index_min, index_max,  &
-          RHS_loc, ZBIG*(loop_voltage*sqrt(MU_ZERO*central_density*central_mass*ATOMIC_MASS_UNIT*1.d20))* tstep, &
-          a_mat%i_tor_min, a_mat%i_tor_max)
-```
+Both [600](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L238) and [183](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/initialise_parameters.f90#L59) accept the input. [The default is zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L387-L389). Only harmonic one and the flux value are targeted. [STARWALL coverage](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L544-L564) is tested per harmonic. In 600 the RHS is outside the Dirichlet guard, so disabling the flux diagonal while retaining the source requires a separate check. For 183, the [element calculation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_elt_matrix_fft.f90#L321-L325) divides stored flux by F0. With the standard [vacuum potential](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L278-L299), the secular term changes by 2π F0 in magnitude per full turn [after scaling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_chi.f90#L334-L341). The factors cancel. External-field conventions and the polarity of the drive need independent checks.
 
----
+I compiled the two boundary branches and the [RHS writer](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_assembly.f90#L77-L99) with bounds checking, a synthetic node, three harmonics and a controlled free-boundary flag. At [preset density and mass](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L56-L57), Δt = 10 and inputs ±1 V, both returned ±6.482913 × 10⁻⁶ after dividing by the diagonal penalty. A full-turn target requires magnitude 1.031788 × 10⁻⁶. Other components stayed zero, as did zero voltage and the free-boundary control. No explicit voltage setting was found in the pinned regression or example inputs.
 
-## 2. Mathematical Derivation & Proof
+Restore the angular conversion in both branches and test the signed, integrated voltage with a fixed field orientation. Document the change for users compensating in their inputs.
 
-In JOREK's coordinate and normalization convention (`docs/physics/normalization.md:L22, L38`):
-- $\mathbf{B} = F_0\nabla\phi + \nabla\psi\times\nabla\phi$, so $\psi = R A_\phi = \Phi_{\text{pol}} / (2\pi)$ has SI units $[\text{T}\cdot\text{m}^2] = [\text{Wb}\,\text{rad}^{-1}]$.
-- Physical time is $t_{\text{SI}} = t_{\text{norm}}\, t_{\text{JOREK}}$ with $t_{\text{norm}} = \sqrt{\mu_0 \rho_0}$.
+## Git history
 
-By Faraday's law integrated around a full toroidal loop $\oint R\,d\phi = 2\pi R$:
-$$V_{\text{loop}} = \oint E_{\phi,\text{SI}}\,R\,d\phi = 2\pi R E_{\phi,\text{SI}} = -\frac{d\Phi_{\text{pol}}}{dt_{\text{SI}}} = -2\pi\frac{\partial\psi}{\partial t_{\text{SI}}}.$$
-
-Therefore, the exact poloidal-flux increment per JOREK time step $\Delta t_{\text{JOREK}}$ is:
-$$|\Delta\psi| = \frac{|V_{\text{loop}}|}{2\pi}\,\Delta t_{\text{SI}} = \frac{|V_{\text{loop}}|}{\mathbf{2\pi}}\sqrt{\mu_0 \rho_0}\,\Delta t_{\text{JOREK}}.$$
-
-Omitting $1/(2\pi)$ drives an actual toroidal loop voltage of **$V_{\text{loop}}^{\text{actual}} = 2\pi V_{\text{loop}}^{\text{input}} \approx 6.2832\, V_{\text{loop}}^{\text{input}}$** (**$+528.3\%$ error**)!
-
----
-
-## 3. Minimal Reproduction
-
-Run `python3 verification/verify_all_derivations.py` (test `verify_core_005`).
-
----
-
-## 4. Impact Analysis
-
-- Every `model600` simulation since **February 2024** (`29f7a92e18`) and `model183` simulation since May 2026 (`90415cdd`) specifying `loop_voltage /= 0` (current ramp-up, Ohmic current maintenance, runaway-electron electric field studies) applies **$6.283\times$ the requested loop voltage**, inflating inductive electric fields $E_\phi$, Ohmic heating, and $dI_p/dt$ by $2\pi$.
-
----
-
-## 5. Fix Proposal
-
-```diff
---- a/models/model600/mod_boundary_conditions.f90
-+++ b/models/model600/mod_boundary_conditions.f90
-@@ -359,7 +359,7 @@
-                 call boundary_conditions_add_RHS(       &
-                           index_node, k, in,     &
-                           index_min, index_max,  &
--                          RHS_loc, ZBIG*(loop_voltage*sqrt(MU_ZERO*central_density*central_mass*ATOMIC_MASS_UNIT*1.d20))* tstep, &
-+                          RHS_loc, ZBIG*(loop_voltage/(2.d0*PI)*sqrt(MU_ZERO*central_density*central_mass*ATOMIC_MASS_UNIT*1.d20))* tstep, &
-                           a_mat%i_tor_min, a_mat%i_tor_max)
-```
-Apply the identical `/ (2.d0 * PI)` fix to [models/model183/mod_boundary_conditions.f90:L105](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L105) **AND add `PI` to `use constants, only: PI, MU_ZERO, ATOMIC_MASS_UNIT` at [L40](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model183/mod_boundary_conditions.f90#L40)** (otherwise `model183` will fail to compile under `implicit none`!).
+[`7feb436e00`](https://github.com/iterorganization/JOREK/commit/7feb436e00cbbbfc6a15e9ba8e666ef1e0073bde) included the division on 2024-01-22. [`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654) removed it on 2024-02-01. [`a994724725`](https://github.com/iterorganization/JOREK/commit/a9947247258692e2a7defc079b7bca247c6deeba) removed the control input and documented fixed-boundary volts on 2024-02-21. The omission appears in the 2024-05-17 develop snapshot [`d392e3d511`](https://github.com/iterorganization/JOREK/commit/d392e3d511e8ef58d43d73ffc8e06266fac80ac7). [`c445e08a52`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) changed the mass constant on 2025-08-20. [`90415cdd6c`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) added the 183 branch on 2026-05-07.

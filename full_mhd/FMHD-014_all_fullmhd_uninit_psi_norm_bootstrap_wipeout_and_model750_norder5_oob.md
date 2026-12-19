@@ -1,53 +1,36 @@
-# FMHD-014: All 4 Full-MHD Models Pass Uninitialized `psi_norm` to `bootstrap_current` (Silent `Jb ≈ 0` Wipeout / `psi_knots(0)` OOB) & `model750` `n_order >= 5` `values(1,k,0)` Heap OOB Write
+# FMHD-014: High-order model750 initialization projects disabled fields and full-MHD bootstrap uses undefined flux
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-014` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1** *(re-graded from T0 on 2026-12-18)*. Bug 1 is a genuine use of an undefined value that silently corrupts the bootstrap source in release builds, but it needs the opt-in `bootstrap = .true.` (default `.false.`; no full-MHD regression input sets it) in the specialised full-MHD models. The record's specific outcomes depend on what the uninitialised memory holds: release builds do not zero-initialise, so the "100% wipeout" case is not the default outcome, and `DEBUG=1` traps on the first comparison with the sNaN before the `psi_knots(0)` read. With `NEO = .true.` the value is only one Gauss point stale. Bug 2 needs the compile-time combination `model750`, `n_order >= 5`, and 1T or no neutrals; the 1T case leaves `T = 0` (immediately visible) and `-fcheck=all` catches the index-0 writes, so on its own it would be `T2`. |
+| **Severity** | **Severe — T1** |
 | **Category** | Full-MHD Bootstrap Current & High-Order Initialization (`models/model7{10,11,12,50}/mod_elt_matrix_fft.f90`, `models/model750/initial_conditions.f90`) |
-| **Affected File(s)** | [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L259), [L760-L815](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L760-L815); [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L240), [L594-L641](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L594-L641); [models/model711/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_elt_matrix_fft.f90#L233), [L560-L607](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_elt_matrix_fft.f90#L560-L607); [models/model710/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L234), [L652-L697](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L652-L697); [models/model750/initial_conditions.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L170-L179) |
-| **Affected Models** | **ALL 4 Full-MHD models (`model710`, `model711`, `model712`, `model750`)** |
-| **Trigger Conditions** | **Bug 1:** Every Full-MHD run with `bootstrap = .true.` (all 4 models). **Bug 2:** Every `model750` `n_order >= 5` run with `with_neutrals = .false.` (required for `with_impurities = .true.`) or `with_TiTe = .false.` (1T) |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Affected File(s)** | [models/model750/initial_conditions.f90:170-179](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L170-L179), [models/model710/mod_elt_matrix_fft.f90:637-697](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L637-L697), [models/model711/mod_elt_matrix_fft.f90:544-607](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/mod_elt_matrix_fft.f90#L544-L607), [models/model712/mod_elt_matrix_fft.f90:578-641](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L578-L641), [models/model750/mod_elt_matrix_fft.f90:721-815](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L721-L815) |
+| **Affected Models** | `model750` (high-order initialization), `710`, `711`, `712`, `750` (dormant bootstrap) |
+| **Trigger Conditions** | Fresh model750 initialization at `n_order>=5` with 1T or neutrals disabled passes index zero, while the bootstrap defect requires enabling a source-only branch. |
+| **Git Provenance** | [`dda6aa20da`](https://github.com/iterorganization/JOREK/commit/dda6aa20dafff0fe6828fe2811169b1ff3ec9300) (2020-10-08), [`9e36098cea`](https://github.com/iterorganization/JOREK/commit/9e36098ceabb632ddf99440acf47ffa7f3d65280) (2020-10-09), [`0ead5e8683`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) (2020-10-10), [`1a3d38441c`](https://github.com/iterorganization/JOREK/commit/1a3d38441c09d6012e28a64e83ce31dcd3868cc7) (2023-04-12) |
 
 ---
 
-## 1. Detailed Bug Cluster & Proofs
+## 1. Bootstrap is dormant in stock full-MHD runs
 
-### 1.1 Uninitialized `psi_norm` Passed to `bootstrap_current` Across ALL 4 Full-MHD Models (`750:L762, L794`; `712:L596, L620`; `711:L562, L586`; `710:L654, L676`)
-```fortran
-! models/model750/mod_elt_matrix_fft.f90:259, 760-767, 792-799, 815 (identical in 710/711/712)
-real*8     :: ZKi_prof, ZKe_prof, ZK_prof, D_prof, psi_norm, D_prof_imp
-...
-call bootstrap_current(R, Z, R_axis, Z_axis, psi_axis, &
-                       R_xpoint, Z_xpoint, psi_bnd, psi_norm, &
-                       psi_axisym(ms,mt), psi_axisym_R(ms,mt), psi_axisym_Z(ms,mt), ...)
-...
-if ( NEO ) then
-  psi_norm = get_psi_n(psi_axisym(ms,mt), Z)   ! FIRST assignment occurs AFTER if (bootstrap)!
-```
-- `psi_norm` is an uninitialized automatic local passed as `intent(in)` to `bootstrap_current` at every Gauss point `(ms, mt)` of every element!
-- Under zero stack init (`-finit-real=zero` / OS zero pages): `mod_bootstrap_functions.f90:127` clamps `psi_n = 1.d-10`, where `ft_knots(1) = 0.0` (`L935`) $\implies L_{31}, L_{32}, L_{34} \approx 0 \implies$ **`Jb ≈ 0` everywhere (silent 100% wipeout of bootstrap current!)**.
-- Under `> bootstrap_psin_cutoff` (`0.9995`): `L213` sets `Jb = 0.0`.
-- Under `NaN` (`DEBUG=1` `-finit-real=snan`): `bootstrap_spline3_eval_all` (`L1106-L1110`) exits `do i = n-1, 1, -1` with **`i = 0`**, reading **`psi_knots(0)`, `q_knots(0)`, `ft_knots(0)`, `B_knots(0)` OOB** and injecting `NaN` into `current_source_Jp`!
-- With `NEO = .true.`, `psi_norm` carries the *stale* flux value from the previous `(ms, mt)` Gauss point (and remains uninitialized on `(1, 1)`).
+[The preset](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L201-L202) disables `bootstrap`. None of the four `initialise_parameters.f90` files includes it in `/in1/`. The MPI broadcast copies the flag. Neither regression suite enables it. The claim that a normal full-MHD input can trigger this is refuted. GNU Fortran also rejects the separate [logical comparison in 712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/initialise_parameters.f90#L246).
 
-### 1.2 `model750` `n_order >= 5` Unconditional `Poisson(..., var_Ti/var_Te/var_rhon)` Heap OOB Write (`models/model750/initial_conditions.f90:L170-L179`)
-When `with_neutrals = .false.` (explicitly recommended for `with_impurities = .true.` at `initialise_parameters.f90:348-349`) or `with_TiTe = .false.` (1T mode), `mod_model_settings.f90:69-78` sets `var_rhon = 0` or `var_Ti = var_Te = 0` (`var_T = 8`, `var_zj = 0`). Lines `170-179` unconditionally pass `ivar_out = 0` to `Poisson`:
-- `element_matrix_projection.f90:81-83` reads OOB `nodes(i)%values(1, j, 0)` and spuriously matches `ivar_out == var_zj == 0`.
-- `mod_poiss.f90:796` performs an **out-of-bounds heap write `node_list%node(i)%values(1, k, 0)` across every mesh node `i = 1..n_nodes`**!
-- In 1T mode, `var_T` is never projected and remains **`0.d0`** across the entire mesh!
+If enabled in source, [both calls](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L637-L697) consume the same local `psi_norm` before assignment. With `NEO`, later points inherit the preceding point's flux. Otherwise it stays undefined throughout this loop. The added source is `Jb_0 - Jb`, weighted by resistivity in [the induction equation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model710/mod_elt_matrix_fft.f90#L1446-L1451). A value above the default cutoff 0.9995 suppresses both currents. Zero [clamps to 1e-10](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_bootstrap_functions.f90#L125-L150), close to the zero trapped-fraction knot. Neither zero initialization nor complete cancellation is guaranteed.
 
----
+## 2. Invalid high-order projection
 
-## 2. Minimal Reproduction
+[Fresh initialization on rank zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L461-L469) [projects density, Ti, Te and neutrals unconditionally](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initial_conditions.f90#L170-L179). Disabled [field indices](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_model_settings.f90#L68-L80) are zero, also aliasing `var_zj`. [The first invalid read](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_projection.f90#L74-L84) precedes the profile checks. If execution continues through the solve, [writeback](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_poiss.f90#L780-L798) updates slot zero at each eligible node. Refinement can exclude constrained nodes. The 1T slot 8 misses initialization and can retain [its allocated zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/datatypes/data_structure.f90#L231-L234). The [SPI restriction](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/initialise_parameters.f90#L348-L352) concerns background injection specifically.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_014`).
+The defaults are cubic, two temperatures and neutrals. The order-five `inxflow_750_TiTe_rhon_n_order_5_BCopen` regression uses a restart with both extensions.
 
----
+## Checks and fixes
 
-## 3. Fix Proposals
+GNU Fortran extracts with `-fcheck=all` accepted targets (7,8,9,10) and stopped on index zero for (7,0,0,9), (7,8,9,0) and (7,0,0,0). The [spline routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_bootstrap_functions.f90#L1098-L1118) returned 1e-10 for a linear trapped fraction at the floor and hit knot zero for quiet NaN. Signaling NaN can trap earlier.
 
-1. Compute `psi_norm = get_psi_n(psi_axisym(ms,mt), Z)` **before** `if (bootstrap)` in all 4 Full-MHD models (`model750:759`, `model712:593`, `model711:559`, `model710:651`).
-2. In `models/model750/initial_conditions.f90:170-179`: guard `var_Ti`/`var_Te` with `if (with_TiTe)` (and add `else; call Poisson(..., var_T)` for 1T), guard `var_rhon` with `if (with_neutrals)`, and guard `var_rhoimp` with `if (with_impurities)`.
+Select Ti and Te or T, guard neutrals and reject invalid projection indices. There is no impurity profile case to call blindly. Compute normalized flux before both bootstrap calls.
+
+## Git history
+
+[`dda6aa20da`](https://github.com/iterorganization/JOREK/commit/dda6aa20dafff0fe6828fe2811169b1ff3ec9300) introduced the call order in 710 on 2020-10-08. [`9e36098cea`](https://github.com/iterorganization/JOREK/commit/9e36098ceabb632ddf99440acf47ffa7f3d65280) and [`0ead5e8683`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) copied it into 711 and 712 on October 9 and 10. [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) carried it into 750 on 2023-02-09. [`1a3d38441c`](https://github.com/iterorganization/JOREK/commit/1a3d38441c09d6012e28a64e83ce31dcd3868cc7) added unconditional high-order projections on 2023-04-12. The 2024-04-29 develop snapshot [`6c477af5c8`](https://github.com/iterorganization/JOREK/commit/6c477af5c8472c563ed552a16e6c0ec92d19917e) already had the projection and omitted the bootstrap input.

@@ -1,79 +1,36 @@
-# RMHD-031: `model501`/`502` `var_rhon = 8` Aliasing `var_rhoimp = 8` (20× IMAS/Diagnostic Impurity Corruption), `model500` Multi-Rank Uninitialized Worker Crash, & `model500`–`502` Namelist / OOB Bugs
+# RMHD-031: Impurity density labeled as neutral in models 501/502 and unchecked initialization inputs in 500–502
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-031` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (`LIVE DEFAULT` in `model501`/`model502` & Multi-Rank `model500`: `var_rhon = 8` Shadows `var_rhoimp = 8` Corrupting IMAS Export by $A_{\text{imp}}/A_D$ [$20\times$ Ar, $10\times$ Ne] & All `new_diag`/VTK/Live Diagnostics; Premature `endif` in `model500/initialise_parameters.f90` Reads Uninitialized Worker State [`SIGFPE` Under `DEBUG=1`]; `index_main_imp = 0` & `spi_abl_model` OOB Crashes; Missing 2T `heatsource_gauss_{i,e}` & Active Namelist Params)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Impurity/Neutral RMHD Model Settings & Parameter Initialization (`models/model501/mod_model_settings.f90`, `models/model502/mod_model_settings.f90`, `models/model500/501/502/initialise_parameters.f90`) |
-| **Affected File(s)** | [models/model501/mod_model_settings.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_model_settings.f90#L18-L19), [L56](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_model_settings.f90#L56), [L63](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_model_settings.f90#L63); [models/model502/mod_model_settings.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_model_settings.f90#L18-L19), [L56](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_model_settings.f90#L56), [L62](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_model_settings.f90#L62); [models/model500/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/initialise_parameters.f90#L252-L296); [models/model501/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/initialise_parameters.f90#L246-L296); [models/model502/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/initialise_parameters.f90#L97), [L258-L310](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/initialise_parameters.f90#L258-L310) |
+| **Affected File(s)** | [models/model501/mod_model_settings.f90:56-63](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_model_settings.f90#L56-L63), [models/model502/mod_model_settings.f90:56-62](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_model_settings.f90#L56-L62), [models/mod_parameters.f90:59-64](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_parameters.f90#L59-L64), [communication/IMAS/mod_jorek2IMAS.f90:255-286](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L255-L286), [diagnostics/new_diag/mod_expression.f90:1816-1835](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1816-L1835), [models/model500/initialise_parameters.f90:252-296](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/initialise_parameters.f90#L252-L296), [models/model501/initialise_parameters.f90:246-296](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/initialise_parameters.f90#L246-L296), [models/model502/initialise_parameters.f90:97-101](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/initialise_parameters.f90#L97-L101), [models/model502/initialise_parameters.f90:258-310](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/initialise_parameters.f90#L258-L310) |
 | **Affected Models** | `model500`, `model501`, `model502` |
-| **Trigger Conditions** | **Bug 1 (`LIVE DEFAULT`):** Every `model501` and `model502` simulation using IMAS export, `new_diag`, VTK, live data, Fourier, or Catalyst. **Bug 2 (`LIVE DEFAULT`):** Every multi-rank (`n_mpi > 1`) `model500` run under `DEBUG=1`. **Bug 3:** `index_main_imp = 0` (`501`/`502`), `n_inj > n_inj_max` (`500`–`502`), 2T `heatsource_gauss_{i,e}` / `no_mach1_bc` / `rhon_*` (`502`), `T_min_ZKpar` / `pellet_*` (`500`) |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Trigger Conditions** | Use slot-eight output in 501/502, start 500 on multiple ranks, or supply invalid impurity or injection indices or unsupported namelist keys. |
+| **Git Provenance** | [`8aff630a63`](https://github.com/iterorganization/JOREK/commit/8aff630a63c50c09a93e275d5bf625729ea4e541) (2022-03-16), [`393706cb41`](https://github.com/iterorganization/JOREK/commit/393706cb41dace1e9f2ed82a2bc4b1d534a47363) (2024-11-15), [`e807e4945a`](https://github.com/iterorganization/JOREK/commit/e807e4945a9a4bf638f02bf7af2809db84a5f444) (2022-02-07), [`db46cd1aef`](https://github.com/iterorganization/JOREK/commit/db46cd1aefe33cdccb835b6a4fd3cf92aafe6148) (2022-11-22) |
 
 ---
 
-## 1. Detailed Bug Cluster & Mathematical Proofs
+## 1. Slot eight
 
-### 1.1 `LIVE DEFAULT` `model501` & `model502`: `var_rhon = 8` Aliases `var_rhoimp = 8` (`mod_model_settings.f90:L18-L19, L56, L62-L63`)
-Both `model501` and `model502` set `with_neutrals = .false., with_impurities = .true.`, yet declare **both** `var_rhon = 8` (`L56`) and `var_rhoimp = 8` (`L63`/`L62`):
-1. `models/mod_parameters.f90:59-64` tests `else if (i_var == var_rhon)` **before** `else if (i_var == var_rhoimp)`, so `variable_names(8)` unconditionally returns **`'rho_n'`** instead of **`'rho_imp'`**!
-2. `communication/IMAS/mod_jorek2IMAS.f90:255-286` dispatches on `variable_names(i)`: it **completely drops the impurity ion species** and exports the impurity mass density field as **main-ion deuterium neutrals** scaled by `n_0` instead of `n_0 * A_D / A_imp` — wrong by a factor of $A_{\text{imp}} / A_D$ (**$20\times$ for Ar**, **$10\times$ for Ne**)!
-3. `diagnostics/new_diag/mod_expression.f90:956-973, 1465, 1587, 1817, 2160-2173` populates `rn0` from `vv(var_rhon)` (= impurity mass density), silently computing bogus deuterium neutral density, wall flux, and D line radiation from impurities; live data, VTK, Fourier, 3D integrals, and Catalyst all mislabel impurity density as `'rho_n'`.
+[501](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_model_settings.f90#L56-L63) and [502](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_model_settings.f90#L56-L62) evolve impurities without neutrals. Both density indices equal eight. Compiling the [name function](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_parameters.f90#L59-L64) with each model's settings returned `rho_n` for both, as for the neutral control 500. The neutral branch wins.
 
-### 1.2 `LIVE DEFAULT` `model500/initialise_parameters.f90`: Premature `endif` Reads Uninitialized Worker-Rank State (`L260-L274`)
-Line `260` closes `if (my_id .eq. 0)` prematurely and line `274` immediately reopens `if (my_id == 0)`. Lines `262-272` (`keep_n0_const = (keep_n0_const .or. linear_run)`, `read_num_profiles(my_id)`, `derive_num_profiles(my_id)`, and `spi_quantity_bg = spi_quantity; pellet_density_bg = pellet_density`) therefore execute on **all worker ranks (`my_id >= 1`) BEFORE `broadcast_phys`** (`initialise_and_broadcast_parameters.f90:45`). Under `DEBUG=1` (`-finit-real=snan -ffpe-trap=invalid`), lines `270-271` immediately crash with **`SIGFPE`** on every multi-rank `model500` run!
+In IMAS-enabled `jorek2_IDS`, [JOREK variable export](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L278-L282) is enabled by default. [GGD dispatch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/mod_jorek2IMAS.f90#L255-L286) writes main-ion neutrals instead of impurity ions, multiplying by central number density without `central_mass/a_elm`. At mass 2 the values are 20× the intended Ar number density or 10× for Ne. The [SPI_501](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/SPI_501/input#L27) and [inxflow_502_fft](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_502_fft/input#L144) regression inputs select Ne and Ar respectively. They do not establish an IMAS run.
 
-### 1.3 `model500`/`501`/`502` `initialise_parameters.f90`: `index_main_imp = 0` OOB, `spi_abl_model` Check-After-Use OOB, & Missing Active Namelist Parameters
-1. **`index_main_imp = 0` OOB (`model501:L287-L296`, `model502:L301-L310`)**: Checks `if (index_main_imp < 0 .or. index_main_imp > n_adas)` (and omits `n_adas < 1`), permitting `index_main_imp = 0` which immediately crashes on 1-based `imp_adas(0)` / `imp_type(0)` in `mod_impurity.f90:30` and `mod_elt_matrix*.f90`.
-2. **Check-after-use `spi_abl_model(2:n_inj)` OOB (`model500:L252-L256 vs L284`, `model501:L246-L250 vs L275`, `model502:L258-L262 vs L289`)**: Indexes `spi_abl_model(1:n_inj_max)` up to `n_inj` **before** checking `if (n_inj > n_inj_max .or. n_inj < 1) stop`.
-3. **Missing active namelist parameters & dead `t_now > minval(t_ns)` check**:
-   - `model502:L97`: exposes unused 1T `heatsource_gauss` while omitting `heatsource_gauss_i, heatsource_gauss_e` (read by `model502/mod_sources.f90:52,54`), plus omits `no_mach1_bc`, `extend_existing_grid`, `corner_block`, and `rhon_0/1/coef/file` (also missing in `model501`, where `initial_conditions.f90` calls `neutral_density()` for `var_rhoimp`).
-   - `model500`: omits `T_min_ZKpar`, `pellet_ellipse`, `pellet_theta`, `rhon_file`.
-   - All three models check `if (t_now > minval(t_ns)) stop` when `t_now == 0.d0` (before `import_restart` loads `t_start`), list duplicate `fix_axis_nodes` (F2008 C597 violation), and leak `UNIT=243` without `CLOSE(243)`.
+[Live headers](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/live_data.f90#L315), Fourier filenames, extrema, Catalyst and [non-SI VTK labels](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2vtk.f90#L327-L337) inherit the name. SI VTK overwrites it with `nimp_1d20`. [new_diag](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1816-L1835) can return the impurity field as `nn_main`, while `nimp` uses mass conversion. The cited [wall](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L1464-L1467) and [D radiation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/new_diag/mod_expression.f90#L2157-L2175) paths exclude impurity builds. Dispatch by species and guard neutral expressions. Before clearing `var_rhon`, migrate [501](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/initial_conditions.f90#L89-L92) and [502](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/initial_conditions.f90#L100-L103) initialization, [projection](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_projection.f90#L171-L173) and [502 boundary handling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_boundary_conditions.f90#L344).
 
----
+## 2. Model500 workers
 
-## 2. Minimal Reproduction
+[Workers](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/initialise_parameters.f90#L260-L274) evaluate uninitialized flags, profile filenames and background copies before [broadcast](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/initialise_and_broadcast_parameters.f90#L18-L45). Profile I/O and differentiation are rank-zero guarded. Broadcast overwrites the copies. An isolated GNU Fortran 15.2 module-variable probe of lines 270–271 with `-O0 -finit-real=snan -ffpe-trap=invalid,zero,overflow,denormal` copied zeros without raising invalid. A universal worker crash is unsupported. Keep initialization on rank zero.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_031`).
+## 3. Input checks
 
----
+Require `1 <= index_main_imp <= n_adas` in 501/502. The index and count [default to one](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L800-L804). Zero passes validation and can index [one-based storage](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L26-L36) at [assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_elt_matrix.f90#L209-L210). All three models must validate `n_inj` before filling ablation defaults. The isolated 500 loop with bounds checking failed at index 11 of 10.
 
-## 3. Patch Proposals
+502 accepts `heatsource_gauss` but [uses separate ion and electron amplitudes](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_sources.f90#L51-L55), both omitted. Review missing `no_mach1_bc`, `extend_existing_grid`, `corner_block` in 502, `rhon_0/1/coef` in 501/502, `T_min_ZKpar`, `pellet_ellipse`, `pellet_theta` in 500 and `rhon_file` throughout. Remove duplicate `fix_axis_nodes`, close unit 243 after boundary reads and check injection time for narrow `ns_deltaphi` [after restart](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L592-L593). At preset time zero the current comparison can catch negative starts.
 
-```diff
---- a/models/model501/mod_model_settings.f90
-+++ b/models/model501/mod_model_settings.f90
-@@ -56,1 +56,1 @@
--  integer, parameter :: var_rhon = 8                       ! place of variable neutral or impurity density (rn)
-+  integer, parameter :: var_rhon = 0                       ! no neutrals in model501 (impurities use var_rhoimp = 8)
---- a/models/model502/mod_model_settings.f90
-+++ b/models/model502/mod_model_settings.f90
-@@ -56,1 +56,1 @@
--  integer, parameter :: var_rhon = 8                       ! place of variable neutral or impurity density (rn)
-+  integer, parameter :: var_rhon = 0                       ! no neutrals in model502 (impurities use var_rhoimp = 8)
---- a/models/model500/initialise_parameters.f90
-+++ b/models/model500/initialise_parameters.f90
-@@ -251,10 +251,14 @@
-+  if (n_inj > n_inj_max .or. n_inj < 1) then
-+    write(*,*) "ERROR! Do not support n_inj larger than n_inj_max or smaller than 1, EXITING!"
-+    stop
-+  end if
-   do i = 2,n_inj
-     if (spi_abl_model(i) < 0) then
-       spi_abl_model(i) = spi_abl_model(1)
-     end if
-   end do
-   call allocate_live_data()
--endif
-   keep_n0_const  = ( keep_n0_const .or. linear_run )
-   call read_num_profiles(my_id)
-   call derive_num_profiles(my_id)
- #if (defined WITH_Neutrals) && (!defined WITH_Impurities)
-   spi_quantity_bg   = spi_quantity
-   pellet_density_bg = pellet_density
- #endif
--if ( my_id == 0 ) then
-```
-*(Update legacy `var_rhon` references in `model501/502/initial_conditions.f90`, `model502/mod_boundary_conditions.f90:344`, and `element_matrix_projection.f90:171` to `var_rhoimp`; enforce `n_adas >= 1` and `index_main_imp >= 1` in `model501/502`; move `n_inj` validation before `spi_abl_model`, add missing `/in1/` params, remove duplicate `fix_axis_nodes`, and add `CLOSE(243)` across `model500/501/502`.)*
+## Git history
+
+[`356088e502`](https://github.com/iterorganization/JOREK/commit/356088e5026463a166964ea46e4c82556643863e) (2021-06-18) and [`2d78fb1e60`](https://github.com/iterorganization/JOREK/commit/2d78fb1e607af93dd04f7c46dbb905ab4e3d1315) (2021-06-22) placed the pellet and SPI copies outside the root guard. [`e807e4945a`](https://github.com/iterorganization/JOREK/commit/e807e4945a9a4bf638f02bf7af2809db84a5f444) (2022-02-07) introduced the zero-permitting index check. [`8aff630a63`](https://github.com/iterorganization/JOREK/commit/8aff630a63c50c09a93e275d5bf625729ea4e541) (2022-03-16) changed both impurity indices from zero to eight, retaining the older neutral label. [`db46cd1aef`](https://github.com/iterorganization/JOREK/commit/db46cd1aefe33cdccb835b6a4fd3cf92aafe6148) (2022-11-22) inserted the premature loop. [`393706cb41`](https://github.com/iterorganization/JOREK/commit/393706cb41dace1e9f2ed82a2bc4b1d534a47363) (2024-11-15) added IMAS dispatch. Both the alias and export branches persist in develop ancestor [`90e657baa0`](https://github.com/iterorganization/JOREK/commit/90e657baa00ad16d28c749f0d36cebb28a42fa70) (2026-04-09).

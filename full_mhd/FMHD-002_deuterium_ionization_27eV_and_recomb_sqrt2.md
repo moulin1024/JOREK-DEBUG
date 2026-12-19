@@ -1,61 +1,32 @@
-# FMHD-002: Deuterium Ionization Threshold Doubled to $27.2\,\text{eV}$ ($10^6\times$ Underestimate at $1\,\text{eV}$) & Recombination Rate Inflated by $\sqrt{2}$ (`model712` & `model750`)
+# FMHD-002: Full-MHD neutral rates use total-temperature constants with electron temperature
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Orders-of-Magnitude Wrong D Ionization & $+41.4\%$ Recombination Error)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Full-MHD Neutral Atomic Physics (`models/model712/`, `models/model750/`) |
-| **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1244); [models/model750/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) |
-| **Affected Models** | `model712`, `model750` (both 1T and 2T!) |
-| **Trigger Conditions** | Unconditional whenever `with_neutrals = .true.` (default in both models) |
-| **Git Provenance** | [`0ead5e868`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) (2020-10-10 in `model712`), copied to `model750` in [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09) |
+| **Affected File(s)** | [models/model712/mod_elt_matrix_fft.f90:889-891](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L889-L891), [models/model712/mod_elt_matrix_fft.f90:1196-1213](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1213), [models/model712/mod_elt_matrix_fft.f90:1241-1248](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1241-L1248), [models/model750/mod_elt_matrix_fft.f90:1069-1071](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1069-L1071), [models/model750/mod_elt_matrix_fft.f90:4867-4883](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4883), [models/model750/mod_elt_matrix_fft.f90:4911-4918](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4911-L4918) |
+| **Affected Models** | `model712`, `model750` |
+| **Trigger Conditions** | Evaluate neutral deuterium reactions in model712 or a neutral-enabled model750 above the 0.1 eV rate cutoff. |
+| **Git Provenance** | [`0ead5e8683`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) (2020-10-10), [`35cfab7641`](https://github.com/iterorganization/JOREK/commit/35cfab7641ad21e0536228873c979e996cf8b348) (2022-12-28), [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02-09) |
 
 ---
 
-## 1. Detailed Bug Description
+**The rates change directly in the density equations.** The [older shared fit](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L146-L168) forms T = 2Te before using 27.2/T. In contrast, [712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1213) and [750](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4883) use 27.2/Te instead of 13.6/Te with temperatures in eV. The error concerns the argument of a rate fit. The separately specified ionization energy cost is unchanged.
 
-In both [models/model750/mod_elt_matrix_fft.f90:L4867-L4914](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4867-L4914) and [models/model712/mod_elt_matrix_fft.f90:L1196-L1244](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1196-L1244), single-$T$ `model500` formulas (where $T_0 = T_e + T_i = 2 T_e$) were copied directly and divided by **`Te0`** (already $T_e$, NOT $2 T_e$, even in 1T `model750` where `Te0 = T0 / 2.d0` at `L1138, 1154`!):
+## Reach
 
-```fortran
-! models/model750/mod_elt_matrix_fft.f90:4867-4914 (BUGGY on L4875, L4913-4914; identical in model712!)
-Te_eV = Te0/(EL_CHG*MU_ZERO*central_density*1.d20)
-...
-coef_ion_3 = EL_CHG*MU_ZERO*central_density*1.d20 * 27.2d0   ! BUG 1: 27.2 eV divided by Te0 => U = 27.2 / Te_eV !!
-Sion_T     = coef_ion_1*((coef_ion_3/Te0)**S_ion_puiss)*1/(coef_ion_2+coef_ion_3/Te0)*exp(-coef_ion_3/Te0)
-...
-Srec_T     = coef_rec_1 * 0.7d-19 * (13.6d0*(2.d0*EL_CHG*MU_ZERO*central_density*1.d20))**(0.5d0) * (Te0_corr)**(-0.5d0) ! BUG 2: extra sqrt(2)!
-dSrec_dT   = - 0.25d0 * ... ! BUG 3: -0.25 instead of -0.5!
-```
+The checked-in [712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_model_settings.f90#L16-L18) and [750](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_model_settings.f90#L8-L19) settings enable two temperatures and neutrals. Both use unified assembly. [750 dispatch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1501-L1516) skips neutral modeling when disabled. Its [single-temperature branch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1138-L1168) sets Te to half of T before entering the same fit. Both rates are zero below the cutoff. The [density terms](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1879-L1883) scale with plasma times neutral density for ionization and squared plasma density for recombination.
 
----
+[inxflow_750](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_750_TiTe_rhon/settings.sh#L2-L4) requests the active combination. [inxflow_712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_712/settings.sh#L2-L4) targets the same physics, but GNU Fortran rejects [the logical comparison](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/initialise_parameters.f90#L246) of [`eta_ARAZ_on`](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/phys_module.f90#L119) at this pin. An isolated syntax check confirmed the need for `.eqv.` or a direct logical test.
 
-## 2. Mathematical Derivation & Proof
+## Controls and derivatives
 
-The Voronov (1997) hydrogenic electron-impact ionization rate is $\langle\sigma v\rangle_{\text{ion}} = A\frac{U^K}{X+U}e^{-U}$ with $U = 13.6\,\text{eV}/T_e$, $X = 0.232$, $K = 0.39$. Evaluating with $U_{\text{bug}} = 27.2\,\text{eV}/T_e = 2 U_{\text{true}}$ yields:
-$$\frac{S_{\text{ion,bug}}}{S_{\text{ion,true}}} = 2^{0.39}\frac{0.232 + U}{0.232 + 2U} e^{-U}.$$
-- $T_e = 1\,\text{eV}$ ($U=13.6$): **$8.20\times 10^{-7}$** (**$1.22\times 10^6\times$ too small!**)
-- $T_e = 2\,\text{eV}$ ($U=6.8$): **$7.42\times 10^{-4}$** (**$1{,}348\times$ too small!**)
-- $T_e = 5\,\text{eV}$ ($U=2.72$): **$0.0449$** (**$22.3\times$ too small!**)
-- $T_e = 10\,\text{eV}$ ($U=1.36$): **$0.181$** (**$5.51\times$ too small!**)
-- $T_e = 50\,\text{eV}$ ($U=0.272$): **$0.648$** (**$-35.2\%$ too small!**)
+A bounds-checked compilation of both rate blocks at preset density and mass gave identical ionization ratios of 8.1964×10⁻⁷ at 1 eV, 0.044926 at 5 eV and 0.64840 at 50 eV relative to the same fit using 13.6/Te. At 0.09 eV both rates were zero. Above the floor, the [712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1241-L1248) and [750](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4911-L4918) recombination factors contain an extra √2. These are local coefficient comparisons. No detachment temperature or discharge outcome follows from them.
 
-Meanwhile, `(13.6 * 2 * e*mu0*n0 / Te0)**0.5 = sqrt(2) * sqrt(13.6 / Te_eV)` inflates `Srec_T` by **$\sqrt{2} = +41.4\%$** at all $T_e > 0.1\,\text{eV}$ (and `dSrec_dT` uses `-0.25d0` instead of `-0.5d0`, currently masked in 2T by `dTe0_corr_dT = 0` at `model712:891`/`model750:1071` and offset in 1T `model750` by `dTe0_corr_dT = 1.0`).
+In 2T, [712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L889-L891) and [750](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1069-L1071) set the correction derivative to zero even above the floor. The recombination derivative there should be −Srec/(2Te). In 1T, −0.25 is appropriate for the half-temperature chain rule above the floor. The [ionization column](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L3588-L3596) instead lacks that factor of one half. Define both rates per electron temperature and apply the correct chain factor once.
 
----
+## Git history
 
-## 3. Minimal Reproduction
-
-Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_002`).
-
----
-
-## 4. Impact Analysis
-
-- Shifts the ionization–recombination detachment temperature in Full-MHD `model712` and `model750` by a factor of $\sim 2$, delaying neutral burn-through and severely distorting divertor detachment, MGI, and SPI neutral dynamics.
-
----
-
-## 5. Fix Proposal
-
-Replace `27.2d0` with `13.6d0` in `coef_ion_3` (`model712:1205`, `model750:4875`), remove `2.d0*` in `Srec_T`/`dSrec_dT` (`model712:1243-1244`, `model750:4913-4914`), and change `-0.25d0` to `-0.5d0` (pairing with `FMHD-003` fixing `dTe0_corr_dT` in both `model750:1071` and `model712:891`).
+[`0ead5e8683`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) introduced the 712 constants and zero slope on 2020-10-10. [`fec5913523`](https://github.com/iterorganization/JOREK/commit/fec59135234f374e51b509ed8097d8c0ed7a85b8) added the independent logical comparison on 2022-02-11. [`35cfab7641`](https://github.com/iterorganization/JOREK/commit/35cfab7641ad21e0536228873c979e996cf8b348) introduced the configurable precursor on 2022-12-28. [`1b7814be13`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) carried it into 750 and restored 712 on 2023-02-09. Both fits persist in the 2026-12-17 develop snapshot [`e0b2b812d2`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e).
