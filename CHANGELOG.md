@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Added [51 comparisons of kinetic deuterium recombination](reports/publication_evidence.md) across 25 works for PART-044 and PART-045. The [article](reports/publication_impact_report.md) now identifies 60 testable comparisons across 46 works. [Figures S51–S54](reports/publication_figures.md) locate the ASDEX Upgrade and ITER results to check. The new [1T and 2T calculations](verification/kinetic_recombination/README.md) vary the fraction of electrons supplied by impurities.
+
 - **2026-12-20** — Reproduced PART-044 and PART-045 in [coupled 1T and 2T simulations](verification/kinetic_recombination/coupled.md). The runtime checks compare neutral weights, integrated ion loss, projected impurity charge and the solved pressure response.
 
 - **2026-12-20** — Added [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) with [compiled 1T and 2T comparisons](verification/kinetic_recombination/README.md). The registry now contains 240 reports, including 22 T0, with 238 standalone checks.

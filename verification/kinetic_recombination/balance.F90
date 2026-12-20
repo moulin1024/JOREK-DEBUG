@@ -49,6 +49,13 @@ program balance
   call test('mixed_cool',  1, 5.d19, 5.d19, 1.7d0,dt)
   call test('pure_dense',  1, 1.d20, 0.d0,  1.7d0,dt)
   call test('mixed_hot',   1, 5.d19, 5.d19, 10.d0,dt)
+  ! Local sensitivity at fixed total electron density, 3e20 m^-3, and 1.7 eV.
+  ! Labels give q/ne in percent. No discharge charge states are inferred.
+  call test('xpr_q00',     1, 3.00d20, 0.d0,  1.7d0,dt)
+  call test('xpr_q10',     1, 2.70d20, 3.d19, 1.7d0,dt)
+  call test('xpr_q15',     1, 2.55d20, 4.5d19,1.7d0,dt)
+  call test('xpr_q20',     1, 2.40d20, 6.d19, 1.7d0,dt)
+  call test('xpr_q30',     1, 2.10d20, 9.d19, 1.7d0,dt)
 contains
 #include "smooth.inc"
 

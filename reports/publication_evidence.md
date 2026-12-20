@@ -18,16 +18,16 @@ The publications directory contained 137 PDFs. Four were exact copies and ten we
 
 ## How to interpret an assessment
 
-The [screening matrix](./publication_screen.csv) has one row for each of the 240 code records and a numbered column for each work in the bibliography. The study assessments give 318 comparisons covering 313 distinct combinations of work and error. Five combinations require separate entries for different calculations or mechanisms. Of these 318 comparisons, 59 identify a testable prediction, 132 are conditional and 127 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 60 records, including all 20 classified as critical in the software review. In 15 works, 18 testable comparisons concern seven of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
+The [screening matrix](./publication_screen.csv) has one row for each of the 240 code records and a numbered column for each work in the bibliography. The study assessments give 369 comparisons covering 363 distinct combinations of work and error. Six combinations require separate entries for different calculations or mechanisms. Of these 369 comparisons, 60 identify a testable prediction, 136 are conditional and 173 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 62 records, including all 22 classified as critical. In 15 works, 19 testable comparisons concern eight of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
 
 - **Testable** means that the paper describes a relevant process and a specific prediction that could be compared after an isolated correction. The original software and inputs may still be necessary to establish that the error occurred.
 - **Conditional** means that a material assumption, numerical method, program version or input is unknown. The evidence identifies what would resolve the uncertainty.
 - **Excluded** means that an explicit condition rules out the stated mechanism for that calculation. It has no bearing on other potential errors in the work.
 - **No specific link** includes theoretical derivations, results from other codes and articles with insufficient evidence to identify a relevant JOREK calculation.
 
-The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,440 combinations, 313 have specific assessments, 504 have a search match alone (**Text only**) and 30,623 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
+The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,440 combinations, 363 have specific assessments, 474 have a search match alone (**Text only**) and 30,603 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
 
-The two new deuterium recombination reports, PART-044 and PART-045, have undergone text matching only. The 318 reviewed comparisons still refer to the earlier 238 reports. Term weights depend on the full set of reports, so adding reports can change earlier text matches.
+For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) we reviewed all 30 text matches across 19 works. We checked both mechanisms for each work and also examined six works with explicit descriptions of neutral modeling (32, 33, 49, 56, 101 and 103). These 50 pairs give 51 comparisons because the stationary and transient calculations of [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) require different checks. One comparison is testable, four depend on missing information and 46 exclude the stated mechanism. The same paper already had a testable charge-exchange comparison, so the count of distinct works with a testable prediction remains 46.
 
 ## Recombination and the momentum balance
 
@@ -82,6 +82,44 @@ The impurity fraction reported by [Y. C. Liang et al. (2026)](https://doi.org/10
 
 The charge-exchange probability in Table S3 is $1-\exp(-K n\Delta t)$, where $K$ is the rate coefficient, $n$ is the density of collision partners and $\Delta t$ is the time interval. At 10 eV and an electron density of $10^{20}$ m⁻³, the [hydrogen atomic data](https://open.adas.ac.uk/element/detail/adf11/ccd96/ccd96_h.dat) give $K=1.76250\times10^{-14}$ m³ s⁻¹. Holding this coefficient fixed and using the deuterium ion density of $5\times10^{19}$ m⁻³ in place of the electron density for $n$ reduces the event probability by 23 percentage points. The expressions agree in pure deuterium.
 
+## Deuterium recombination in the X-point radiator
+
+**Stationary plasma at 50 ms.** [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) model deuterium neutrals and nitrogen kinetically. In [Figures S51–S52](./publication_figures.md) the cold, recombining region above the X-point contains nitrogen ions. The authors report $n_e\approx 3\times10^{20}$ m⁻³, $T_e$ around 1–2 eV and $n_{\rm imp}/n_e$ around 10–15% in the core. The last ratio counts ions. Each ion with charge state $Z$ contributes $Z$ electrons. Let $q=\sum_Z Z n_{\rm N,Z}$ be the density of these electrons and $n_D=n_e-q$ the deuterium ion density. A neutral atom contributes zero to $q$.
+
+For [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md), compare the initial sources at the same physical state. The coefficient $A$ is the hydrogen recombination coefficient from OPEN-ADAS. The ratio separates the change in the number of partners from the change in the coefficient.
+
+$$
+\frac{R_{\rm code}}{R_{\rm mix}}
+=\frac{n_D^2 A(n_D,T_e)}{n_D n_e A(n_e,T_e)}
+=\left(1-\frac{q}{n_e}\right)\frac{A(n_D,T_e)}{A(n_e,T_e)} .
+$$
+
+**Table S3a.** Local sensitivity at $n_e=3\times10^{20}$ m⁻³ and $T_e=1.7$ eV, with one receiving group and density above the smoothing threshold. The [compiled 1T and 2T checks](../verification/kinetic_recombination/README.md) give the same numbers. The rows use prescribed charge fractions. The nitrogen examples assume mean charges of one or two. No row reconstructs a published cell or bounds the effect on a discharge.
+
+| Nitrogen ions / electrons | Mean charge | $q/n_e$ | Code rate (10²² m⁻³ s⁻¹) | Mixed rate (10²² m⁻³ s⁻¹) | Shortfall | Code loss (kW m⁻³) | Mixed loss (kW m⁻³) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | – | 0 | 7.319 | 7.319 | 0% | −10.304 | −10.304 |
+| 10% | 1 | 10% | 5.759 | 6.587 | 12.56% | −7.421 | −9.273 |
+| 15% | 1 | 15% | 5.057 | 6.221 | 18.70% | −6.187 | −8.758 |
+| 10% | 2 | 20% | 4.406 | 5.855 | 24.75% | −5.085 | −8.243 |
+| 15% | 2 | 30% | 3.252 | 5.123 | 36.52% | −3.255 | −7.213 |
+
+The loss columns give only the deuterium continuum contribution after the implemented ionization-energy subtraction. Negative values mean that this term adds energy to the pressure equation. The sign stays the same across this table. The [separate coupled example](../verification/kinetic_recombination/coupled.md) at $n_e=10^{20}$ m⁻³ and $q/n_e=0.5$ gave opposite signs at 1.7 eV and a 55.31% rate shortfall at 2 eV. Transferring either result to the published profiles would require the original local states and source routines.
+
+**What to recompute.** Recover the code revision, input, atomic data and restart including the ionized nitrogen populations. The authors give data access conditions on PDF page 14. At 50 ms reconstruct the charge field at the reaction quadrature points and check the time level used before and after the particle push. Compare the rate in Figure 8(b) and the volume integral of the deuterium continuum term using the same projected charge on both sides. Hold charge exchange ([PART-043](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md)), nitrogen radiation, gas sources and all other terms fixed for this comparison. Only then repeat the evolution to test changes in temperature, neutral supply and radiator height.
+
+**Colder branch.** After a fivefold increase in seeding, Figure 10 shows a cold region near the inner midplane at 61 ms and another above the X-point at 64 ms. [Figure S53](./publication_figures.md) follows the vertical cut above the X-point. The paper disables recombination below 0.2 eV (PDF p. 6). In the [reviewed routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L358-L385), 0.2 eV limits table interpolation but the reaction rate is zero below 1 eV. Recover the original implementation and keep its cutoff fixed when changing the electron density. Otherwise the change in active volume can obscure the effect of [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md). The stationary and transient calculations therefore have separate assessments.
+
+## When can kinetic births change the particle inventory?
+
+For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), compare the weight of all deuterium neutrals created by volume recombination with the ion loss integrated at the same time level. Exclude puffing and wall recycling. Record how much of the ion loss occurs below the density threshold and how many groups receive that source. Deuterium and nitrogen are distinct species. A low neutral density in Figure 9(c) gives no measure of how often the *ion* density lies below the threshold.
+
+In the [coupled 1T and 2T tests](../verification/kinetic_recombination/coupled.md) at 2 eV, a uniform ion density of $10^{16}$ m⁻³ and threshold of $10^{17}$ m⁻³ gave 33.948 neutral births per ion lost, at both 0.5 and 0.25 μs. Lowering the threshold alone returned the ratio to unity within $2\times10^{-8}$. Two receiving groups doubled the neutral gain at high density. Neither the ASDEX Upgrade paper nor the ITER benchmark establishes these conditions. Check the original group settings and compare the two integrated sources before interpreting a change in the neutral inventory or divertor heat loads.
+
+**Source history.** The ITER PFPO-1 benchmark in [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) (Figure 7) and Korving's thesis (PDF 137, Figure 3.7) is one impurity-free calculation reported twice. It excludes [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), first identify the original implementation. In a June 2024 snapshot, both the [model307 ion sink](https://github.com/iterorganization/JOREK/blob/e95d3b1c440180a8b594f9eaae251a0061209528/models/model307/mod_elt_matrix_fft.f90#L953-L956) and the [birth integral](https://github.com/iterorganization/JOREK/blob/e95d3b1c440180a8b594f9eaae251a0061209528/particles/diagnostics/mod_integrate_recomb.f90#L199-L213) used the smoothed density squared. The [model600 coupling change](https://github.com/iterorganization/JOREK/commit/4e732b6e3ddf5532d95d49145cfaa2c801ed62b0) dates from April 2025. Neither snapshot establishes the source used by the authors. If a number imbalance is found, repeat [Figure S54](./publication_figures.md) at the same puffing rates with and without drifts. Agreement of total power alone cannot verify conservation of deuterium nuclei.
+
+The [2024 review](https://doi.org/10.1088/1741-4326/ad5a21) and [2026 review](https://doi.org/10.1088/1741-4326/ae6790) summarize the ITER and ASDEX Upgrade calculations. We count the original studies. Chapter 6 of Korving's thesis (PDF pp. 192, 197, 215) also discusses impurity electrons in an [earlier ASDEX Upgrade study by van Tongeren](https://research.tue.nl/p/en/studenttheses/simulating-the-dynamics-of-deuterium-and-impurity-puffing-in-a-to). That separate study falls outside the local collection. Its discussion gives no charge-state distribution for the 2026 run.
+
 ## Energy and particle conservation in mixtures
 
 Conserving the total energy or the number of nuclei can conceal errors in rates of transfer between populations. The following [calculations in mixed plasmas](../verification/mixed_species/README.md) illustrate why agreement in those totals gives limited information about local cooling.
@@ -115,12 +153,12 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 | [CORE-006 · Spatial variation in electrical resistivity](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) | 0 | 0 | 4 |
 | [FMHD-019 · Particle sources with neutral gas and impurities](../full_mhd/FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md) | 0 | 0 | 2 |
 | [SRC-001 · Time dependence of gas injection in ASDEX Upgrade](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | 0 | 0 | 4 |
-| [PART-044 · Deuterium balance during volume recombination](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | 0 | 0 | 0 |
-| [PART-045 · Electrons from kinetic impurities in deuterium recombination](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | 0 | 0 | 0 |
+| [PART-044 · Deuterium balance during volume recombination](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | 0 | 3 | 22 |
+| [PART-045 · Electrons from kinetic impurities in deuterium recombination](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | 1 | 1 | 24 |
 
 ## Which results could change?
 
-**Table S5.** The 59 comparisons below cover 46 distinct works. The first column links to the numerical error. Each citation identifies a work with an observable that could be compared after an isolated correction. A study can appear in more than one row. The [study assessments](./publication_assessments.csv) describe the mechanism, cited pages and proposed comparison for each calculation. The examples in the main article illustrate the physical effects of these errors.
+**Table S5.** The 60 comparisons below cover 46 distinct works. The first column links to the numerical error. Each citation identifies a work with an observable that could be compared after an isolated correction. A study can appear in more than one row. The [study assessments](./publication_assessments.csv) describe the mechanism, cited pages and proposed comparison for each calculation. The examples in the main article illustrate the physical effects of these errors.
 
 | Error in the calculation | Studies with a testable prediction |
 |---|---|
@@ -137,6 +175,7 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 | [STEL-003](../stellarator/STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md) · The rotation drive can persist after the target is reached | [Ramasamy 2025](https://doi.org/10.1017/S0022377825100512) |
 | [FMHD-005](../full_mhd/FMHD-005_parallel_viscosity_broken_ibp_rigid_rotation_braking.md) · Viscosity can brake a rigidly rotating plasma | [Bhole 2022](https://doi.org/10.1016/j.jcp.2022.111611), [Zhang 2025](https://doi.org/10.1088/1741-4326/adcfb4), [Zhang 2026](https://doi.org/10.1088/1741-4326/ae7613) |
 | [PART-003](../particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) · The wall model treats deuterium as doubly charged | [Z. Liang 2026](https://doi.org/10.1016/j.nme.2026.102206) |
+| [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) · Recombination omits electrons supplied by nitrogen | [Y.C. Liang 2026](https://doi.org/10.1063/5.0326876) |
 | [PART-043](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) · Charge exchange counts too many collision partners | [Y.C. Liang 2026](https://doi.org/10.1063/5.0326876) |
 | [PART-027](../particles_and_rng/PART-027_wall_collision_double_alloc_octree_ub_diag_bin_and_initialiser_bugs.md) · The wall search can follow an undefined pointer | [Bergström 2024](https://doi.org/10.1088/1361-6587/ad5fb5) |
 | [VAC-003](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md) · Wall currents can use the wrong time step or coil current | [Artola 2021 (wall forces)](https://doi.org/10.1063/5.0037115), [Cipolletta 2024](https://doi.org/10.1088/1361-6587/ad728a), [Dvornova 2020](https://doi.org/10.1063/1.5126171), [Schwarz 2023](https://doi.org/10.1088/1361-6587/acc358), [Slotema 2024](https://arxiv.org/abs/2403.03226v1) |

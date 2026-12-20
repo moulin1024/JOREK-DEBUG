@@ -116,7 +116,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "How 16 errors in JOREK could change predictions of plasma cooling, instability and damage to the vessel wall.",
+        "How 17 numerical errors in JOREK could change predictions of plasma cooling, instability and damage to the vessel wall.",
         "reports/publication_impact_report.md",
     ),
     (

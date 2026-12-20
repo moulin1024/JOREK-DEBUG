@@ -159,6 +159,7 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 105,S.Q. Korving (2023),105,12,9,Ion flux profiles at both divertor targets in the drift scan,PART-028,Conditional,"7-8,11,13,19",,https://doi.org/10.1063/5.0135318
 105,S.Q. Korving (2023),105,13,10,Divertor heat flux profiles at different upstream densities,RMHD-003,Conditional,"6,10,13",S48,https://doi.org/10.1063/5.0135318
 105,S.Q. Korving (2023),105,13,10,Inner and outer target heat fluxes with and without drifts,RMHD-012,Conditional,"4,12-13",S48,https://doi.org/10.1063/5.0135318
+105,S.Q. Korving (2023),105,11,7,Inner and outer divertor heat loads in the kinetic neutral density scan with and without drifts,PART-044,Conditional,"4-5,7-8,11",S54,https://doi.org/10.1063/5.0135318
 106,E. Emanuelli (2026),106,6,7,Vertical axis displacement versus neon inventory for a 55 kA runaway seed,RMHD-006,Conditional,"3-4,9",,https://doi.org/10.1063/5.0320384
 107,S.Q. Korving (2024),107,6,2,Tungsten diffusion coefficient versus collisions per kinetic time step,PART-006,Conditional,4-5,,https://doi.org/10.1063/5.0198299
 107,S.Q. Korving (2024),107,12,12,Transport of tungsten from outside the separatrix with and without applied perturbations,PART-028,Conditional,"4-5,8-9,11-12",,https://doi.org/10.1063/5.0198299
@@ -166,6 +167,11 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 108,Y.C. Liang (2026),108,7,6,Height of the nitrogen radiation peak above the X-point at 50 ms,PART-043,Testable,"3-4,6-7,13",S25,https://doi.org/10.1063/5.0326876
 108,Y.C. Liang (2026),108,13,13,Poloidal extent of the nitrogen radiation band with impurity collisions,PART-006,Conditional,"3,13",S26,https://doi.org/10.1063/5.0326876
 108,Y.C. Liang (2026),108,13,13,Location and width of the radiating layer above the X-point,PART-028,Conditional,"3,6,13",S26,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,9,"9(c,f)",Neutral density and deuterium recombination profiles after the nitrogen seeding increase,PART-044,Conditional,"3-4,6-10",S53,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,7,"7(a,c,d)",Electron and nitrogen ion densities and their ratio in the stationary radiator at 50 ms,PART-045,Testable,"3-4,6-8,14",S51,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,8,"8(b,c)",Deuterium recombination and temperature in the 1–2 eV X-point radiator core at 50 ms,PART-045,Testable,"3-4,6-8,14",S52,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,9,"9(a,b,f)","Height of peak impurity radiation, temperature and local deuterium recombination at 50–64 ms",PART-045,Conditional,"3-4,6,8-10",S53,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,10,"10(k,l)",Distinct recombining volumes near the inner midplane at 61 ms and above the X-point at 64 ms,PART-045,Conditional,"3-4,6,8-10",,https://doi.org/10.1063/5.0326876
 109,E. Crovini (2024),109,7,3,Outer divertor heat flux as a function of position and time,DIAG-007,Conditional,"3,5-6",,https://doi.org/10.1063/5.0191997
 112,V. Bandaru (2024),112,7,2,Late electron temperature profile for mixed deuterium and neon injection,RMHD-007,Testable,"2-3,6-8",S7,https://doi.org/10.1063/5.0213962
 112,V. Bandaru (2024),112,9,4,Inward motion of the cooling front in the mixed injection benchmark,RMHD-039,Conditional,"3-4,6-7,9",S24,https://doi.org/10.1063/5.0213962
@@ -188,6 +194,7 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 136,L.D. Meier (2022),136,51,6.1,Particle inventory and thermal energy after the fueling increase at 20 ms,SRC-005,Conditional,"34,36",,
 137,S.Q. Korving (2024),137,129,4.2,Diffusion coefficient versus collisions per kinetic time step,PART-006,Conditional,"121-125,136-137",,
 137,S.Q. Korving (2024),137,144,4.10,Tungsten density profiles with and without electric fields and collisions,PART-028,Conditional,"121-122,136-137",,
+137,S.Q. Korving (2024),137,92,3.7,Inner and outer divertor heat loads in the kinetic neutral density scan with and without drifts,PART-044,Conditional,"68-69,74-75,82-83,90-92",,
 147,M.M. Skyllas (2022),147,16,6,Surface density of electron impacts on the vessel,PART-026,Conditional,"10,14,16",,
 148,J.W. Haverkort (2016),148,14,7,Internal kink growth rate versus resistivity in JOREK and PHOENIX,SOLV-015,Conditional,"7,14",,https://doi.org/10.1016/j.jcp.2016.04.007
 151,S.J.P. Pamela (2020),151,10,7,Peeling–ballooning growth rates with and without diamagnetic terms,FMHD-004,Conditional,"5,9",,https://doi.org/10.1063/5.0018208

@@ -135,6 +135,16 @@ def check(work):
     assert close(2 * cool[2], single["pure_dense"][0])
     assert close(2 * cool[4], single["pure_dense"][3])
     assert cool[3] > 0 > cool[4]
+    # Hold ne and Te fixed. The mixed reference scales with the number
+    # of D ions, so pure D provides an independent equal-ne control.
+    base, _, ref0, p0, pref0 = single["xpr_q00"]
+    assert close(base, ref0) and close(p0, pref0)
+    for pct in (10, 15, 20, 30):
+        loss, births, ref, power, pref = single[f"xpr_q{pct}"]
+        fraction = 1 - pct / 100
+        assert close(loss, births) and 0 < loss < ref
+        assert close(ref, base * fraction) and close(pref, p0 * fraction)
+        assert pref < power < 0
     print("PASS 1T and 2T reproduce the pinned source differences and all controls")
 
 

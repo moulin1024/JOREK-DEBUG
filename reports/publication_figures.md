@@ -2,7 +2,7 @@
 
 Boxes mark quantities to recompute in the original runs. A solid outline indicates that the paper specifies a testable calculation. A dashed outline means at least one proposed mechanism depends on an unverified setting, code version or diagnostic. Neither style establishes that a published result changed. Select a figure to open the original without annotations.
 
-The [figure index (CSV)](./publication_plots.csv) identifies 172 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
+The [figure index (CSV)](./publication_plots.csv) identifies 178 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
 
 ## Edge stability and heat transport
 
@@ -222,6 +222,24 @@ The [figure index (CSV)](./publication_plots.csv) identifies 172 figures in 98 w
 
 **Figure S50.** The reduced and full MHD growth rates agree within 5% across the wall resistivity scan. [CORE-008](../core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md) can leave the toroidal field inconsistent with an adjusted equilibrium current. [SOLV-009](../solvers_and_timestepping/SOLV-009_broadcast_phys_num_fprofile_fullmhd_split_altcs_rmp_and_live_data.md) can give MPI ranks different field scalings. Check for a current adjustment and a separate field profile file before testing the initial vertical acceleration and fitted growth. [R. Sparago et al. (2025), Fig. 8](https://doi.org/10.1088/1361-6587/adbfb9).
 
-Figures S18–S50 reproduce the cited plots under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except for Figure S33, which uses [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The captions and removable boxes are our annotations.
+## Volume recombination of deuterium
+
+![Y.C. Liang 2026, Fig. 7. Electron, neutral and nitrogen ion densities and the nitrogen ion fraction in the stationary X-point radiator at 50 ms.](./figures/ycliang_2026_fig7.png)
+
+**Figure S51.** In the core just above the X-point the authors report nitrogen ion densities of 10–15% of the electron density. For [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md), compare the electron map (a) with the nitrogen ion map (c). Reconstruct the charge-weighted density from all ionization stages before using the fraction in (d) to estimate the electron contribution. [Y.C. Liang et al. (2026), Fig. 7](https://doi.org/10.1063/5.0326876).
+
+![Y.C. Liang 2026, Fig. 8. Ionization, recombination, temperature and electrostatic potential in the same stationary plasma.](./figures/ycliang_2026_fig8.png)
+
+**Figure S52.** Use the 1–2 eV region in (c) to locate the source in (b) at 50 ms. For [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md), compare the local deuterium recombination rate with and without nitrogen electrons at the same deuterium density and temperature. Compare the integral as well as the peak. The impurity radiation in Figure S25 is a separate observable. [Y.C. Liang et al. (2026), Fig. 8](https://doi.org/10.1063/5.0326876).
+
+![Y.C. Liang 2026, Fig. 9. Vertical profiles of radiation, temperature, neutral and impurity density, ionization and recombination during increased nitrogen seeding.](./figures/ycliang_2026_fig9.png)
+
+**Figure S53.** At 64 ms the recombination peak in (f) lies below the impurity radiation maximum in (a). Recover the original low-temperature cutoff before testing [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) in this cold region (b). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), separate deuterium volume births from recycling and gas fueling before comparing the neutral profiles in (c). The plotted neutral density cannot determine the ion density threshold. [Y.C. Liang et al. (2026), Fig. 9](https://doi.org/10.1063/5.0326876).
+
+![S.Q. Korving 2023, Fig. 7. Kinetic neutral calculations of inner, outer and total target power versus upstream density with and without drifts.](./figures/korving_2023_fig7.png)
+
+**Figure S54.** The inner target load with drifts falls toward zero as upstream density rises. For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), first check the original ion sink, marker weights and group list. If the integrated sources differ, repeat the scan and compare the density at which the inner target load falls. The impurity-free benchmark cannot test the contribution of impurity electrons. [S.Q. Korving et al. (2023), Fig. 7](https://doi.org/10.1063/5.0135318).
+
+Figures S18–S54 reproduce the cited plots under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except for Figure S33, which uses [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The captions and removable boxes are our annotations.
 
 [Main article](./publication_impact_report.md) · [Study selection and evidence](./publication_evidence.md)

@@ -2,7 +2,7 @@
 
 Five papers include a spurious recombination term in the parallel velocity equation (RMHD-002). First check whether the JOREK versions used for those simulations evaluated the term as printed. If they did, removing it could change predictions of divertor particle flux, halo current, tungsten erosion and thermal quench timing.
 
-We compared the equations and simulation settings reported in 131 works with 238 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 16 defects, we identified 59 comparisons across 46 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
+We compared the equations and simulation settings reported in 131 works with 240 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 17 numerical errors, we identified 60 comparisons across 46 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
 
 ## Plasma flow and heat at the wall
 
@@ -66,6 +66,24 @@ Missing parentheses in the generated model183 equations replace the squared vacu
 
 In the full MHD parallel momentum equation, integration by parts omits derivatives of the magnetic field in the vector test function. The resulting viscous torque can brake even rigid toroidal rotation. In the viscosity scan of [Zhang et al. (2026)](https://doi.org/10.1088/1741-4326/ae7613), excess braking could change the dynamo and current redistribution, shifting the transition from steady flux pumping to sawtooth crashes.
 
+## Kinetic deuterium in a nitrogen-seeded divertor
+
+### [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) · Recombination omits electrons supplied by nitrogen
+
+The clearest test is the stationary X-point radiator in ASDEX Upgrade. At 50 ms, [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) show nitrogen ions and recombining deuterium in the same 1–2 eV region. Compare the density maps in Figure 7 with the recombination and temperature maps in Figure 8. The kinetic model reviewed here counts only electrons from deuterium in both the recombination coefficient and the electron density multiplying it. Ion loss can agree with neutral production while both rates are too low.
+
+The paper reports impurity ions at 10–15% of the electron density. The number of electrons those ions supply depends on their charge states. At 1.7 eV and a total electron density of 3 × 10²⁰ m⁻³, [local tests](../verification/kinetic_recombination/README.md) assuming singly charged nitrogen gave rates 12.6% and 18.7% below the mixed-plasma reference at the two concentrations. These are illustrative cases. The published maps do not establish the charge distribution needed to infer an error in the discharge.
+
+First recover the simulation version. Reconstruct the nitrogen charge in each cell and recompute Figure 8(b) at fixed fields. Keep charge exchange unchanged. Compare the deuterium continuum term separately from nitrogen radiation. For the later transition, the paper turns recombination off below 0.2 eV and the [reviewed routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L375-L385) below 1 eV. Reproduce the original cutoff before interpreting the cold regions at 61 and 64 ms.
+
+## When does recombination add deuterium nuclei?
+
+[PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) affects the number of atoms transferred from the plasma to kinetic neutrals. In a [controlled torus](../verification/kinetic_recombination/coupled.md) below the ion density threshold, the neutral gain was 33.948 times the ion loss. Lowering the threshold restored balance. A second receiving deuterium group doubled the births even at high density.
+
+Neither condition is established in the ASDEX Upgrade study. A nitrogen group does not receive deuterium. The ITER study by [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) also describes kinetic births, but predates the reviewed model600 coupling. In an [earlier implementation](https://github.com/iterorganization/JOREK/blob/e95d3b1c440180a8b594f9eaae251a0061209528/models/model307/mod_elt_matrix_fft.f90#L953-L956), both sides used the smoothed density. Verify the original source and compare deuterium birth weights with ion losses before repeating the inner and outer divertor power scan in Figure 7.
+
+For the nitrogen-seeded divertor, distinguish three effects. Test recombination at fixed charge state populations, count deuterium nuclei before transport and repeat charge exchange separately. The [study assessments](./publication_assessments.csv) identify the original figures and the information needed for each test.
+
 ## Particle collisions, erosion and vessel forces
 
 ### [PART-003](../particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) · The wall model treats deuterium as doubly charged
@@ -92,4 +110,4 @@ For RMHD-002, compare the original parallel momentum routines with Smith (Eq. 4)
 
 ## Supplementary material
 
-[Study index and numerical evidence](./publication_evidence.md) · [Study assessments with error mechanisms](./publication_assessments.csv) · [Bibliography](./publication_bibliography.csv) · [Source figures](./publication_figures.md)
+[Study index and numerical evidence](./publication_evidence.md) · [Study assessments with error mechanisms](./publication_assessments.csv) · [Bibliography](./publication_bibliography.csv) · [Source figures](./publication_figures.md) · [Coupled recombination tests](../verification/kinetic_recombination/coupled.md)

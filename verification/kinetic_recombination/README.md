@@ -23,4 +23,10 @@ The volume is 1 m³. The geometric weights integrate to one, with a constant tes
 | [PART-044](../../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | `one`, `only_second`, `two`, `floor`, `combined`, half steps and threshold controls | Births / ion loss are 1, 1, 2, 33.9480 and 67.8961. Halving the interval halves both counts. Disabled and below-cutoff cases have zero exchange. |
 | [PART-045](../../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | `mixed_10pct`, `mixed`, `mixed_cool`, `mixed_hot` and pure-D controls | The ion loss matches neutral gain but misses the extra electrons. At 1.7 eV the corrected loss is +27.030 W m⁻³ versus −100.286 W m⁻³. |
 
+### Sensitivity to the nitrogen charge
+
+The same command runs `xpr_q00`, `xpr_q10`, `xpr_q15`, `xpr_q20` and `xpr_q30` for [Table S3a in the publication assessment](../../reports/publication_evidence.md). The suffix is the assumed percentage of electrons supplied by nitrogen. Hold $n_e=3\times10^{20}$ m⁻³ and $T_e=1.7$ eV fixed and set $n_D=n_e-q$. All cases use one receiving group. Divide the printed ion loss and reference loss by 0.5 μs and 1 m³ to obtain the rates in m⁻³ s⁻¹. Divide the two continuum columns by 1000 for kW m⁻³. The percentage shortfall is 100 times one minus the ratio of ion loss to reference loss.
+
+At fixed electron density and temperature the reference terms must equal their pure-deuterium values multiplied by $n_D/n_e$. The driver checks this relation, the sign of the continuum terms and equality of the 1T and 2T results. These are isolated calculations with imposed charge, separate from the coupled runs and the original ASDEX Upgrade simulations.
+
 A pass means the measured discrepancies and controls reproduce at the pin. The short checks in [verify_all_derivations.py](../verify_all_derivations.py) use recorded coefficients offline. These two short tests measure isolated source terms at a common state. The coupled simulations above include the mesh, particle push, charge projection and implicit evolution on one rank.
