@@ -991,7 +991,7 @@
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn" data-impact-jump="annotated figure comparisons">${counts.figures} annotated figures ↓</button>
+          <button type="button" class="btn" data-impact-jump="figure comparisons">${counts.figures} source figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
       </section>
@@ -1048,6 +1048,17 @@
     const mdEl = root.querySelector("#impact-md");
     if (!mdEl) return;
     enhanceMarkdownContainer(mdEl);
+    // Keep fine axes and legends readable at the original resolution.
+    mdEl.querySelectorAll('img[src^="reports/figures/"]').forEach((img) => {
+      const link = document.createElement("a");
+      link.href = img.src;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.title = "Open full-size figure in a new tab";
+      link.setAttribute("aria-label", link.title + ". " + img.alt);
+      img.replaceWith(link);
+      link.appendChild(img);
+    });
     buildToc(mdEl, root.querySelector("#impact-toc-list"));
 
     // Prefer a dedicated section over a combined heading that also names the tier.
