@@ -18,14 +18,16 @@ The publications directory contained 137 PDFs. Four were exact copies and ten we
 
 ## How to interpret an assessment
 
-The [screening matrix](./publication_screen.csv) has one row for each of the 238 code records and a numbered column for each work in the bibliography. The study assessments give 318 comparisons covering 313 distinct combinations of work and error. Five combinations require separate entries for different calculations or mechanisms. Of these 318 comparisons, 59 identify a testable prediction, 132 are conditional and 127 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 60 records, including all 20 classified as critical in the software review. In 15 works, 18 testable comparisons concern seven of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
+The [screening matrix](./publication_screen.csv) has one row for each of the 240 code records and a numbered column for each work in the bibliography. The study assessments give 318 comparisons covering 313 distinct combinations of work and error. Five combinations require separate entries for different calculations or mechanisms. Of these 318 comparisons, 59 identify a testable prediction, 132 are conditional and 127 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 60 records, including all 20 classified as critical in the software review. In 15 works, 18 testable comparisons concern seven of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
 
 - **Testable** means that the paper describes a relevant process and a specific prediction that could be compared after an isolated correction. The original software and inputs may still be necessary to establish that the error occurred.
 - **Conditional** means that a material assumption, numerical method, program version or input is unknown. The evidence identifies what would resolve the uncertainty.
 - **Excluded** means that an explicit condition rules out the stated mechanism for that calculation. It has no bearing on other potential errors in the work.
 - **No specific link** includes theoretical derivations, results from other codes and articles with insufficient evidence to identify a relevant JOREK calculation.
 
-The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,178 combinations, 313 have specific assessments, 475 have a search match alone (**Text only**) and 30,390 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
+The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,440 combinations, 313 have specific assessments, 504 have a search match alone (**Text only**) and 30,623 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
+
+The two new deuterium recombination reports, PART-044 and PART-045, have undergone text matching only. The 318 reviewed comparisons still refer to the earlier 238 reports. Term weights depend on the full set of reports, so adding reports can change earlier text matches.
 
 ## Recombination and the momentum balance
 
@@ -113,6 +115,8 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 | [CORE-006 · Spatial variation in electrical resistivity](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) | 0 | 0 | 4 |
 | [FMHD-019 · Particle sources with neutral gas and impurities](../full_mhd/FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md) | 0 | 0 | 2 |
 | [SRC-001 · Time dependence of gas injection in ASDEX Upgrade](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | 0 | 0 | 4 |
+| [PART-044 · Deuterium balance during volume recombination](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | 0 | 0 | 0 |
+| [PART-045 · Electrons from kinetic impurities in deuterium recombination](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | 0 | 0 | 0 |
 
 ## Which results could change?
 

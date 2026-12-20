@@ -2,17 +2,19 @@
 
 This repository tracks physics, mathematical, numerical and software findings in JOREK. Each record links to source evidence and describes the conditions under which the issue can occur.
 
-> **Registry · 20 December 2026.** The current registry contains **20 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
+> **Registry · 20 December 2026.** The current registry contains **22 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
 >
-> **New T0 findings.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
+> **New T0 reports.** [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) measure particle balance and the electron-density dependence of deuterium recombination. See the [coupled 1T and 2T runs](verification/kinetic_recombination/coupled.md) for reproduction commands, numerical controls and measured results.
+>
+> **Mixed-species calculations.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
 >
 > **[Publication impact assessment](reports/publication_impact_report.md).** The report explains how 16 numerical errors could affect 46 of the 131 works examined. Each assessment links the error to a published calculation and identifies the observable that could change. No change in a published conclusion has been demonstrated. [Article (PDF)](output/pdf/jorek-publication-impact.pdf) · [Study assessments](reports/publication_assessments.csv) · [Methods](reports/publication_evidence.md) · [Figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
 - [Software risk assessment](https://moulin1024.github.io/JOREK-DEBUG/) and [findings register](https://moulin1024.github.io/JOREK-DEBUG/#/findings). Select a severity or component to review the conditions, potential impact, source evidence and remediation for each finding. Print the executive brief or export the filtered register as CSV.
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **238** tracked bug records (**200** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**236/236 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **240** tracked bug records (**202** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**238/238 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -45,7 +47,8 @@ JOREK-DEBUG/
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
 │   ├── mixed_species/                         # Optional pinned Fortran tests for three T0 findings
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (236 checks)
+│   ├── kinetic_recombination/                 # Deuterium particle balance and continuum cooling
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (238 checks)
 ├── reports/                                   # T1 review, broad audit, publication and refactoring reports
 │   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
@@ -197,7 +200,9 @@ JOREK-DEBUG/
 │   ├── PART-040_orbits_3d_unscaled_potential_divb_violation_test_bump_reversed_force_and_e_diagnostic_tq_cancel.md
 │   ├── PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md
 │   ├── PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md
-│   └── PART-043_kinetic_cx_impurity_electron_density.md
+│   ├── PART-043_kinetic_cx_impurity_electron_density.md
+│   ├── PART-044_kinetic_recombination_particle_balance.md
+│   └── PART-045_kinetic_recombination_impurity_electrons.md
 ├── sources_and_injection/                     # MGI, SPI, pellet, & core heat/particle source modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
@@ -485,6 +490,8 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`PART-041`** | [PART-041](particles_and_rng/PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md) | **Medium (T3)** | Open | `particles/benchmarks/**` (7 Penning, Cartesian pusher, & FEM projection benchmarks) | Only when a benchmark program is built and run explicitly (not in unit or regression tests) | [`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6) (2020-10) / [`052ce75fd`](https://github.com/iterorganization/JOREK/commit/052ce75fd64863c9ad0f2d7918f0dde1670a0af7) (2017-04) / [`c413d6e6f`](https://github.com/iterorganization/JOREK/commit/c413d6e6fb93030075cbcce6a66bff3f0843c670) (2015-09) | The projection benchmark constrains a nonzero boundary trace to zero. A 1D analogue gives L² order 0.5. The built Penning norm detects axial errors. The driver that omits them fails to build. |
 | **`PART-042`** | [PART-042](particles_and_rng/PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md) | **Medium (T3)** | Open | `mod_particle_sorting.f90`, `create_temporary_example.py`, 7 `particles/examples/*.f90` drivers | Changing `OMP_NUM_THREADS` (`N>100`); `create_temporary_example.py`; `proj_f_rad`, `phi_zero*`, `ex2`, `ex6/7_jorek` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Cyclic `schedule(static,100)` permutes RNG order across thread counts; `create_temporary_example.py` `FileNotFoundError`; `proj_f_rad` uninit `ad` `SIGSEGV`; `phi_zero_write` infinite loop; `phi_zero` $2\pi$ jump; `ex2` `shared(particle)` race; `ex6/7` `N_part×` clock |
 | **`PART-043`** | [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | **Critical (T0)** | Open | `kinetic_main` with `model600` feedback in one or two temperatures | A hydrogenic `ncs` group with `use_kin_cx`, a nonzero CCD rate and positive projected charge from an `ics` group in the same cell. | [`2482a5222`](https://github.com/iterorganization/JOREK/commit/2482a5222bb12fc8e734a1f7a32a747c4d6048fe) | At 10 eV in the mixed test, the probability per 0.5 μs step is 58.57% versus 35.64% with hydrogenic partners. |
+| **`PART-044`** | [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Kinetic volume recombination at positive density below the smoothing threshold or with multiple receiving groups | [`afd1e2514`](https://github.com/iterorganization/JOREK/commit/afd1e2514838636d97434a0c4b82b199a583d705) | At 10¹⁶ m⁻³ and a smoothing threshold of 10¹⁷ m⁻³, one group gains 33.948 times the ion loss. Two receivers double the gain even above threshold. |
+| **`PART-045`** | [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Recombining kinetic D with projected impurity charge in the same cell | [`d36364b60`](https://github.com/iterorganization/JOREK/commit/d36364b608772313c59c1b953469403d0cffc803) | At 2 eV with impurity charge equal to the deuterium ion density the rate is 55.31% too low. At 1.7 eV the corrected continuum term changes sign. |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -636,7 +643,7 @@ The earlier audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https:
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 236 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 238 analytical and numerical checks):
 
 ```bash
 python3 scripts/check_docs.py
@@ -648,9 +655,9 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`236/236 passed, 0 failed`).
+Expected exit code: `0` (`238/238 passed, 0 failed`).
 
-The [mixed-species tests](verification/mixed_species/README.md) also compile the pinned JOREK terms against OPEN-ADAS data. Run them separately when the checkout and tables are available.
+The [mixed-species tests](verification/mixed_species/README.md) and [kinetic recombination tests](verification/kinetic_recombination/README.md) compile selected JOREK terms against OPEN-ADAS data. Run them separately with the pinned checkout and tables.
 
 ### Local Preview of the GitHub Pages Portal
 

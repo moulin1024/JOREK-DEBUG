@@ -7372,6 +7372,65 @@ def verify_part_043():
 
 
 
+
+def verify_part_044():
+    """Compare integrated ion losses with the summed kinetic birth weights."""
+    dt, n0, h = 5e-7, 1e20, 1e-3
+
+    def exchange(n, acd, groups, step):
+        r = n / n0
+        corrected = r if r >= h else h * (1 + math.exp(2 * r / h - 2)) / 2
+        loss = n**2 * acd * step if groups else 0
+        births = groups * (n0 * corrected)**2 * acd * step
+        return loss, births
+
+    # SI coefficients from the compiled 96_h test at 2 eV.
+    for n, acd, ratio in ((5e19, 4.315886419937276e-19, 1),
+                          (1e16, 2.413181590989421e-19, 33.94803747226164)):
+        assert exchange(n, acd, 0, dt) == (0, 0)
+        for groups in (1, 2):
+            loss, births = exchange(n, acd, groups, dt)
+            assert births > 1e3
+            assert_close(births / loss, groups * ratio, rel_tol=1e-12)
+            half_loss, half_births = exchange(n, acd, groups, dt / 2)
+            assert_close(2 * (half_births - half_loss), births - loss)
+    assert_close(loss, 1.206590795e7)
+    assert_close(births, 8.192277908e8)
+    return "One receiver gives 33.948 times the ion loss below the density threshold. Two receivers double the birth integral."
+
+
+def verify_part_045():
+    """Compare the deuterium-only and mixed electron densities at fixed ion count."""
+    chi = 1.84e-24 / (MU_ZERO * (GAMMA - 1))
+    # ACD in m^3/s and PRB in W m^3 from the pinned 96_h interpolation.
+    table = {
+        (2, 5e19): (4.315886419937276e-19, 9.822454054506866e-37),
+        (2, 5.5e19): (4.383046254103850e-19, 9.943926207643584e-37),
+        (2, 1e20): (4.828808768614916e-19, 1.074088349666904e-36),
+        (1.7, 5e19): (5.493185070297224e-19, 1.217301275791510e-36),
+        (1.7, 1e20): (6.266444616869252e-19, 1.356265896697155e-36),
+    }
+
+    def source(te, nd, q):
+        ne = nd + max(0, q)
+        acd, prb = table[te, ne]
+        return nd * ne * acd, nd * ne * (prb - chi * acd)
+
+    n = 5e19
+    base = source(2, n, 0)
+    assert_close(base[0], 1.078971605e21)
+    assert_close(source(2, n, n / 10)[0], 1.205337720e21)
+    assert_close(1 - base[0] / source(2, n, n)[0], 0.55311065)
+    pure = source(1.7, n, 0)
+    mixed = source(1.7, n, n)
+    dense = source(1.7, 2 * n, 0)
+    for value, control in zip(mixed, dense):
+        assert_close(2 * value, control)
+    assert_close(pure[1], 27.03011694)
+    assert_close(mixed[1], -100.2864076)
+    return "At equal impurity charge and D density, recombination is 55.31% low at 2 eV. The corrected continuum term changes sign at 1.7 eV."
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -7507,6 +7566,8 @@ TESTS = [
     ("PART-041", verify_part_041),
     ("PART-042", verify_part_042),
     ("PART-043", verify_part_043),
+    ("PART-044", verify_part_044),
+    ("PART-045", verify_part_045),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),

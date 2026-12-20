@@ -1667,6 +1667,34 @@
         "validation": "Use hydrogenic partner density in the rate. Repeat the mixed-cell test and verify agreement in pure deuterium."
       }
     },
+    "PART-044": {
+      "doc": "particles_and_rng/PART-044_kinetic_recombination_particle_balance.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Kinetic recombination creates more deuterium neutrals than the fluid loses",
+        "impact": "At 10¹⁶ m⁻³ and a smoothing threshold of 10¹⁷ m⁻³, one group gains 33.948 times the ion loss. Two receivers double the gain even above threshold.",
+        "validation": "Compare the total new marker weight with the integrated ion sink on both sides of the smoothing threshold. Repeat with two receiving groups."
+      }
+    },
+    "PART-045": {
+      "doc": "particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Deuterium recombination and continuum cooling omit electrons from kinetic impurities",
+        "impact": "At 2 eV with impurity charge equal to the deuterium ion density the rate is 55.31% too low. At 1.7 eV the corrected continuum term changes sign.",
+        "validation": "Use the same projected electron density for both rate lookups and one external density factor. Test pure deuterium and a prescribed impurity charge."
+      }
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
