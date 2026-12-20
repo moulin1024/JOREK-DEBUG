@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import re
 
-FILES = ("bibliography", "sources", "assessments", "screen")
+FILES = ("bibliography", "sources", "assessments", "screen", "plots")
 RESULTS = ("Testable", "Conditional", "Excluded", "No specific link")
 
 
@@ -26,13 +26,15 @@ def figure_highlights(root):
     reports = Path(root) / "reports"
     specs = json.loads((reports / "publication_highlights.json").read_text(encoding="utf-8"))
     text = (reports / "publication_figures.md").read_text(encoding="utf-8")
-    captions = re.findall(r"!\[[^\n]*?\]\(\./figures/([^/)]+)\)\s+\*\*Figure S\d+\.\*\* ([^\n]+)", text)
-    require(len(captions) == len(specs) and set(dict(captions)) == set(specs),
+    captions = re.findall(r"!\[[^\n]*?\]\(\./figures/([^/)]+)\)\s+\*\*Figure (S\d+)\.\*\* ([^\n]+)", text)
+    require(len(captions) == len(specs) and {c[0] for c in captions} == set(specs),
             "Each supplementary figure needs a caption and a highlight specification")
     levels = defaultdict(set)
     for row in read_csv(root, "assessments"):
         levels[row["Work"], row["Bug"]].add(row["Assessment"])
-    for name, caption in captions:
+    highlighted = set()
+    for i, (name, number, caption) in enumerate(captions, 1):
+        require(number == f"S{i}", f"Check supplementary figure numbering at {name}")
         spec = specs[name]
         with (reports / "figures" / name).open("rb") as image:
             header = image.read(24)
@@ -44,6 +46,7 @@ def figure_highlights(root):
             require(0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h, f"Box outside {name}")
         ids = re.findall(r"\[([A-Z]+-\d{3})\]\(", caption)
         require(ids and all(levels[spec["work"], b] for b in ids), f"Unassessed study link in {name}")
+        spec["bugs"] = ids
         if not spec["boxes"]:
             require(caption.startswith("Context only."), f"Explain why {name} has no box")
             continue
@@ -51,7 +54,33 @@ def figure_highlights(root):
         require(all(level & {"Testable", "Conditional"} for level in evidence),
                 f"Excluded mechanism highlighted in {name}")
         spec["conditional"] = any("Testable" not in level for level in evidence)
+        highlighted.update((number, spec["work"], bug) for bug in ids)
+    indexed = [(r["Supplement"], r["Work"], r["Bug"]) for r in read_csv(root, "plots") if r["Supplement"]]
+    require(Counter(indexed) == Counter(highlighted), "Figure index disagrees with annotated captions")
     return specs
+
+
+def check_plots(root, works, archive, rows):
+    """Match each plot to a specific calculation, including papers with several runs per bug."""
+    studies = {r["Work"]: r for r in works}
+    eligible = {(r["Work"], r["PDF"], r["Pages"], r["Bug"], r["Assessment"])
+                for r in rows if r["Assessment"] in ("Testable", "Conditional")}
+    seen, covered = set(), set()
+    for r in read_csv(root, "plots"):
+        work, pdf, page, figure = r["Work"], r["PDF"], r["Page"], r["Figure"]
+        key = (work, pdf, r["Evidence pages"], r["Bug"], r["Assessment"])
+        require(key in eligible, f"Plot does not match an eligible assessment {key}")
+        require(page.isdigit() and 1 <= int(page) <= int(archive[pdf]["Pages"]),
+                f"Invalid plot page {page} in PDF {pdf}")
+        require(figure and r["Quantity"].strip() and (key, page, figure) not in seen,
+                f"Missing or duplicate plot in PDF {pdf}, figure {figure}")
+        study = studies[work]
+        require(r["URL"] == study["URL"] and r["Study"] == f'{study["First author"]} ({study["Year"]})',
+                f"Check the plot citation for work {work}")
+        seen.add((key, page, figure))
+        covered.add(key)
+    require(all(key in covered for key in eligible if key[-1] == "Testable"),
+            "Missing plot for a testable calculation")
 
 
 def check_tables(root, bugs, sources, outcomes, rows):
@@ -148,6 +177,7 @@ def summary(root, bugs):
                     f"Inconsistent screening matrix for {bug}, work {work}")
 
     check_tables(root, bugs, sources, outcomes, rows)
+    check_plots(root, works, archive, rows)
     testable = defaultdict(set)
     for (bug, work), levels in comparisons.items():
         if "Testable" in levels:

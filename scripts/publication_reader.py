@@ -68,6 +68,13 @@ def _assessment(row, bugs):
             f'<div class="reference"><a href="{link}">{escape(bug)}</a>'
             f' <span title="{escape(item["severity"].title())}">{tier}</span></div>'
         )
+    plots = ""
+    for plot in row["plots"]:
+        supplement = f' · {escape(plot["Supplement"])}' if plot["Supplement"] else ""
+        plots += (
+            f'<p class="plot-reference"><b>Fig. {escape(plot["Figure"])}, '
+            f'p. {escape(plot["Page"])}{supplement}</b> · {escape(plot["Quantity"])}</p>'
+        )
     pages = row["Pages"].replace("-", "–").replace(",", ", ")
     prefix = "p." if pages.isdigit() else "pp."
     return f"""
@@ -78,7 +85,7 @@ def _assessment(row, bugs):
         <span class="pages">PDF {escape(row["PDF"])} · {prefix} {escape(pages)}</span>
       </div>
       {mechanism}
-      <div><h4>What the study reports</h4><p>{escape(row["Evidence"])}</p></div>
+      <div><h4>What the study reports</h4><p>{escape(row["Evidence"])}</p>{plots}</div>
       <div><h4>{consequence}</h4><p>{escape(row["Implication"])}</p></div>
     </section>"""
 
@@ -110,9 +117,13 @@ def build_reader(repo_root, output_file):
     for source in _rows(reports, "sources"):
         if source["Work"]:
             sources[source["Work"]].append(source)
+    plots = defaultdict(list)
+    for plot in _rows(reports, "plots"):
+        plots[plot["PDF"], plot["Bug"], plot["Evidence pages"], plot["Assessment"]].append(plot)
     for row in _rows(reports, "assessments"):
         if row["Assessment"] not in RESULTS or row["Work"] not in works:
             raise ValueError(f'Unrecognized publication record for work {row["Work"]}')
+        row["plots"] = plots[row["PDF"], row["Bug"], row["Pages"], row["Assessment"]]
         rows[row["Work"]].append(row)
 
     articles = "\n".join(
@@ -178,7 +189,7 @@ def build_reader(repo_root, output_file):
     </div>
     <p id="selection"></p>
   </div>
-  <p class="note">Page numbers include PDF covers. Tiers rank code errors from T0 (critical) to T4 (low). One study may have several assessments.</p>
+  <p class="note">Page numbers include PDF covers. Figure numbers refer to the cited edition. S numbers identify the annotated figures in the supplement. Tiers rank code errors from T0 (critical) to T4 (low). One study may have several assessments.</p>
   <div id="studies" tabindex="-1">
     <p id="empty" hidden>No assessments match. Try fewer words or reset the filters.</p>
     {articles}
@@ -268,6 +279,8 @@ code {display: block; margin-top: .15rem; font-size: .81rem}
   border-top: 1px solid var(--line); padding: 1.25rem 0 1.5rem}
 .entry p {font-size: .98rem; line-height: 1.58}
 h4 {font-size: .75rem; color: var(--subtle); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .38rem}
+.entry .plot-reference {margin-top: .55rem; padding-left: .75rem; border-left: 2px solid var(--accent);
+  font-size: .92rem; color: var(--subtle)}
 .context {grid-row: span 2}
 .mechanism {grid-column: 2/-1}
 .mechanism h4 {font-size: 1.09rem; font-weight: 650; color: var(--ink);

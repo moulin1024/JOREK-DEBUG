@@ -163,7 +163,7 @@
     const map = state.portal ? state.portal.doc_to_bug_id : {};
     if (map[clean]) return `#/bug/${map[clean]}`;
     if (map[base]) return `#/bug/${map[base]}`;
-    if (/^publication_(bibliography|assessments|sources|screen)\.csv$/.test(base)) return `reports/${base}`;
+    if (/^publication_(bibliography|assessments|sources|screen|plots)\.csv$/.test(base)) return `reports/${base}`;
     if (clean.endsWith(".md")) {
       const slug = base.replace(/\.md$/, "");
       if (slug === "publication_impact_report") {
@@ -972,11 +972,21 @@
     controls.innerHTML = `
       <label><input type="checkbox" checked> Show highlights</label>
       <span class="figure-key">Quantity to retest</span>
-      <span class="figure-key conditional">Depends on model settings</span>
+      <span class="figure-key conditional">Conditional comparison</span>
+      <select aria-label="Jump to figure"><option value="">Jump to figure…</option></select>
     `;
     article.querySelector("p")?.after(controls);
 
-    article.querySelectorAll('img[src^="reports/figures/"]').forEach((img) => {
+    const jump = controls.querySelector("select");
+    const plots = article.querySelectorAll('img[src^="reports/figures/"]');
+    jump.addEventListener("change", () => {
+      if (!jump.value) return;
+      const link = plots[Number(jump.value)].closest("a");
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: "start" });
+      jump.value = "";
+    });
+    plots.forEach((img, i) => {
       const spec = highlights?.[img.getAttribute("src").split("/").pop()];
       const link = document.createElement("a");
       link.className = "figure-plot";
@@ -988,6 +998,9 @@
       img.replaceWith(link);
       link.appendChild(img);
       if (!spec) return;
+      const label = spec.boxes.length ? spec.bugs.join(", ") : "Context only";
+      jump.add(new Option(`S${i + 1} · ${img.alt.split(",")[0]} · ${label}`, String(i)));
+      img.loading = "lazy";
       const [width, height] = spec.size;
       img.width = width;
       img.height = height;

@@ -1088,7 +1088,18 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 }
 .figure-controls label { cursor: pointer; font-weight: 600; }
 .figure-controls input { accent-color: var(--accent); margin: 0; width: 1rem; height: 1rem; }
+.figure-controls select {
+  max-width: 100%;
+  min-width: 0;
+  padding: .35rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
 #impact-md .figure-plot {
+  scroll-margin-top: 78px;
   display: block;
   position: relative;
   width: fit-content;
@@ -1122,7 +1133,7 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
   .figure-controls label { flex-basis: 100%; }
 }
 @media print {
-  .figure-controls label { display: none; }
+  .figure-controls label, .figure-controls select { display: none; }
   #impact-md p:has(.figure-plot) { break-after: avoid; }
 }
 #impact-md p:has(img) { max-width: none; }

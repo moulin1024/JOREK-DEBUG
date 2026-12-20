@@ -1,0 +1,194 @@
+Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
+1,F.J. Artola (2021),1,13,8,Peak contact temperature at 1° and 2° minimum incidence,RMHD-003,Testable,"3-4,13",S1,https://doi.org/10.1088/1361-6587/abf620
+1,F.J. Artola (2021),1,19,15,Divertor ion saturation current profile across the neutral diffusion scan,RMHD-002,Testable,"2-3,10,19",,https://doi.org/10.1088/1361-6587/abf620
+2,M. Bécoulet (2026),2,9,7,Linear growth rates for opposite triangularities at matched wavenumber,PART-019,Conditional,"3-4,6-7",S35,https://doi.org/10.1088/1361-6587/ae533d
+4,H. Bergström (2024),4,8,"6(b,d,f)",Runaway electron energy deposited on individual wall triangles,PART-027,Testable,4-8,,https://doi.org/10.1088/1361-6587/ad5fb5
+4,H. Bergström (2024),4,9,8,Peak energy load and wall area above 14 MJ/m²,PART-026,Conditional,"4-8,12",S45,https://doi.org/10.1088/1361-6587/ad5fb5
+4,H. Bergström (2024),4,9,8,Peak wall energy density and area above 14 MJ/m²,PART-027,Testable,4-8,S45,https://doi.org/10.1088/1361-6587/ad5fb5
+5,H. Bergström (2025),5,9,4(a),Residual runaway current after prompt losses at 0.5–8 MeV,PART-026,Conditional,"3-5,7-9",,https://doi.org/10.1088/1361-6587/adaee7
+6,A. Cathey (2021),6,9,"7(b,c)",Collapse of the pedestal gradient and delay to the divertor power peaks,CORE-002,Testable,"4-5,7,9-11",S3,https://doi.org/10.1088/1361-6587/abf80b
+6,A. Cathey (2021),6,11,10,Outer target heat flux footprint at peak power at 14.22 ms,DIAG-003,Conditional,"7,9-11",,https://doi.org/10.1088/1361-6587/abf80b
+6,A. Cathey (2021),6,14,"14(a,b)",Absolute and fractional energy losses in spontaneous and pellet-triggered ELMs,CORE-002,Testable,"4-5,7,9-11",,https://doi.org/10.1088/1361-6587/abf80b
+7,A. Cathey (2022),7,9,"7(a,b)",Growth of n = 8 magnetic energy with and without diamagnetic flows,RMHD-011,Conditional,"5,8-9",S30,https://doi.org/10.1088/1361-6587/ac5b4b
+7,A. Cathey (2022),7,13,18(c),Edge current density profiles before and after the heating increase,CORE-002,Testable,"5-6,12-14",,https://doi.org/10.1088/1361-6587/ac5b4b
+8,F. Cipolletta (2024),8,10,"8(a,b)",Magnetic axis height and thermal energy across the time step change,VAC-003,Testable,9-10,,https://doi.org/10.1088/1361-6587/ad728a
+8,F. Cipolletta (2024),8,11,9,Harmonic energies near the thermal quench and the time step change,VAC-003,Testable,9-10,S16,https://doi.org/10.1088/1361-6587/ad728a
+10,D. Hu (2021),10,10,2,Radiated power for coronal and evolving charge populations at a common temperature,CORE-001,Conditional,"4-7,9-11",,https://doi.org/10.1088/1361-6587/ac2afb
+11,D. Jánosi (2026),11,9,4,Crossover time from the fitted survival curve for JET tracers,PART-026,Conditional,8-10,S43,https://doi.org/10.1088/1361-6587/aea70a
+12,M. Kong (2026),12,9,7,Deuterium density profiles with and without fragment acceleration,RMHD-002,Conditional,"6,8-9",,https://doi.org/10.1088/1361-6587/ae72c7
+12,M. Kong (2026),12,10,10,"Density penetration at prescribed drift distances of 0, 15 and 30 cm",SRC-003,Testable,"6-9,11-12,16",,https://doi.org/10.1088/1361-6587/ae72c7
+12,M. Kong (2026),12,10,9,Temperature and density profiles at two injection speeds if equilibrium charge was used,RMHD-006,Conditional,"6,9-11,13",,https://doi.org/10.1088/1361-6587/ae72c7
+12,M. Kong (2026),12,11,11(a),Radiated power rise near 2.5 ms in JET discharge 101917,CORE-001,Conditional,"6,8-11",S9,https://doi.org/10.1088/1361-6587/ae72c7
+12,M. Kong (2026),12,11,"11(b,c)",Temperature distribution on the injection plane at 1.8 and 4.8 ms,RMHD-005,Conditional,"6-7,9-15",,https://doi.org/10.1088/1361-6587/ae72c7
+13,S.-J. Liu (2026),13,5,1(a),Magnetic axis shift at runaway electron energies of 20 and 30 MeV,PART-008,Conditional,"3-5,7-8",S41,https://doi.org/10.1088/1361-6587/aeb626
+13,S.-J. Liu (2026),13,7,"5(a,b)","Coupling of the (2,1) and (3,1) harmonics at 600 keV and 20 MeV",PART-008,Conditional,"3-5,7-8",,https://doi.org/10.1088/1361-6587/aeb626
+13,S.-J. Liu (2026),13,10,8(b),Particle connection lengths versus radius for different beam energies,PART-026,Conditional,"4,10",S42,https://doi.org/10.1088/1361-6587/aeb626
+14,E. Nardon (2021),14,16,14,Argon radiated power density in both bolometer planes at 6.24 ms,CORE-001,Testable,"5,7,16",,https://doi.org/10.1088/1361-6587/ac234b
+15,N. Schwarz (2023),15,8,10,Vertical growth rate in the ASDEX Upgrade discharge 39655 parameter scan,VAC-003,Testable,7-8,,https://doi.org/10.1088/1361-6587/acc358
+15,N. Schwarz (2023),15,13,"20(a,d)",Central current profile flattening at two tungsten densities,CORE-001,Testable,"7,10-13",S29,https://doi.org/10.1088/1361-6587/acc358
+16,R. Sparago (2025),16,12,8,Growth of the vertical displacement versus wall resistivity in NSTX,CORE-008,Conditional,"5,11-12",S50,https://doi.org/10.1088/1361-6587/adbfb9
+16,R. Sparago (2025),16,12,8,Vertical growth rates in full and reduced MHD across a wall resistivity scan,SOLV-009,Conditional,"4-5,11-12",S50,https://doi.org/10.1088/1361-6587/adbfb9
+17,Y. Sun (2026),17,9,"2(a,c,e)",Magnetic island overlap in three JOREK snapshots after pellet injection,SRC-003,Conditional,4,,https://doi.org/10.1088/1361-6587/aecba2
+21,W. Zhang (2022),21,18,9,JOREK electron density filaments at 22.85 and 25.25 ms,RMHD-004,Conditional,"10,18-19",,https://doi.org/10.1088/1741-4326/ac38c8
+26,M. Hoelzl (2021),26,41,"39(b,c)",ELM spacing after a 15% heating reduction in the reviewed AUG simulation,CORE-002,Conditional,"7,40-41",,https://doi.org/10.1088/1741-4326/abf99f
+26,M. Hoelzl (2021),26,53,58,Deuterium density penetration before and after the thermal quench in the reviewed JET case,SRC-003,Conditional,"13,52-54",,https://doi.org/10.1088/1741-4326/abf99f
+27,S. Futatani (2021),27,13,9,Power split between inner and outer divertor targets after pellet injection,DIAG-003,Conditional,12-15,,https://doi.org/10.1088/1741-4326/abdfb4
+27,S. Futatani (2021),27,13,9,Peak outer target power across the transition to pellet-triggered ELMs,RMHD-012,Conditional,"5,13,15",,https://doi.org/10.1088/1741-4326/abdfb4
+28,D. Hu (2021),28,27,"18(a,b)",Toroidal radiation peaking for single and symmetric dual injection,CORE-001,Testable,"4,8-10,23-29",,https://doi.org/10.1088/1741-4326/abcbcb
+28,D. Hu (2021),28,29,"21(a,b)",Toroidal radiation pattern near 4.2 ms with a 1 ms delay between injections,SRC-003,Testable,"7-8,12,25-29",,https://doi.org/10.1088/1741-4326/abcbcb
+29,A. Cathey (2020),29,4,1(c),Outer target share of divertor power between and during ELMs,DIAG-003,Conditional,4,,https://doi.org/10.1088/1741-4326/abbc87
+29,A. Cathey (2020),29,5,"3(a,b)",Spacing of magnetic energy peaks at 120 and 87 Hz,CORE-002,Testable,4-5,,https://doi.org/10.1088/1741-4326/abbc87
+30,K. Särkimäki (2020),30,5,"2(a,b)",Extent of magnetic stochasticity before and during the JET thermal quench,CORE-001,Conditional,4-5,,https://doi.org/10.1088/1741-4326/abb9e9
+31,E. Nardon (2020),31,12,9,Total free electron inventory near 20 ms in the upper right panel,SRC-003,Testable,"3-5,10-11",,https://doi.org/10.1088/1741-4326/abb749
+32,S.F. Smith (2020),32,14,7(a),Rollover of target particle flux as upstream density increases,RMHD-002,Testable,"4-6,14-16,20-21",,https://doi.org/10.1088/1741-4326/ab826a
+32,S.F. Smith (2020),32,19,11(a),Upper and lower target densities during recovery at 10–12 ms,RMHD-002,Testable,"4-6,14-16,20-21",S2,https://doi.org/10.1088/1741-4326/ab826a
+32,S.F. Smith (2020),32,19,11(a),Upper and lower target densities during recovery at 10–12 ms,SRC-005,Testable,"5,8,19-21",S2,https://doi.org/10.1088/1741-4326/ab826a
+33,M. Kong (2025),33,5,3(c),Initial drift velocity transient at three neutral injection rates,RMHD-002,Conditional,4-7,,https://doi.org/10.1088/1741-4326/ad96ca
+33,M. Kong (2025),33,7,"6(a,b)",Peak line density and parallel expansion of the deuterium cloud,RMHD-004,Testable,4-7,S18,https://doi.org/10.1088/1741-4326/ad96ca
+34,C. Wang (2025),34,5,1,Contraction and vertical motion of the last closed flux surface,RMHD-006,Conditional,"4,6",S49,https://doi.org/10.1088/1741-4326/ad8d66
+34,C. Wang (2025),34,6,2,Magnetic axis height and poloidal flux during upward disruption,RMHD-006,Conditional,"4,6",,https://doi.org/10.1088/1741-4326/ad8d66
+37,S.-J. Lee (2024),37,16,16(a),Timing and height of the line density peak in KSTAR channel SCDI01,SRC-003,Testable,"7-8,10,19",S21,https://doi.org/10.1088/1741-4326/ad6ea1
+38,L. Wang (2024),38,7,"7(c,d)",Resonant flux amplitudes at rational surfaces during ELM mitigation,DIAG-022,Conditional,5-6,S34,https://doi.org/10.1088/1741-4326/ad645c
+39,A. Cathey (2024),39,7,3,Saturated n = 1 magnetic energy before the fueling increase at 20 ms,SRC-005,Conditional,"4,6-7",,https://doi.org/10.1088/1741-4326/ad5e97
+39,A. Cathey (2024),39,10,8,JT-60SA growth rates by toroidal mode number across the resistivity scan,CORE-002,Testable,"6,9-11",,https://doi.org/10.1088/1741-4326/ad5e97
+39,A. Cathey (2024),39,11,10,Stability of n = 3 and 6 at nominal resistivity,CORE-002,Testable,"6,9-11",S31,https://doi.org/10.1088/1741-4326/ad5e97
+39,A. Cathey (2024),39,11,10,"Growth rates of modes 3, 6 and 9 with and without drifts",RMHD-011,Conditional,"6,10-11",,https://doi.org/10.1088/1741-4326/ad5e97
+39,A. Cathey (2024),39,11,10,Flow dependence of the lowest unstable toroidal mode at nominal resistivity,RMHD-012,Conditional,"6,10-11",S31,https://doi.org/10.1088/1741-4326/ad5e97
+40,R. Ramasamy (2024),40,12,9,Saturation of volume-averaged β in the pressure scan,STEL-001,Testable,"4-5,8-10,12-13",S39,https://doi.org/10.1088/1741-4326/ad56a1
+41,D. Hu (2024),41,11,10,Neon ablation rates of both injection plumes,SRC-003,Testable,"4,10",,https://doi.org/10.1088/1741-4326/ad53e1
+42,V. Bandaru (2024),42,5,1(b),Electron temperature profile at the start of the three-dimensional simulation,CORE-001,Conditional,"3-4,9-10",,https://doi.org/10.1088/1741-4326/ad50ea
+42,V. Bandaru (2024),42,10,8,Toroidal current perturbations at different deuterium ion densities,RMHD-006,Conditional,"3-5,12",,https://doi.org/10.1088/1741-4326/ad50ea
+42,V. Bandaru (2024),42,13,12(a),Runaway electron energy load across the wall,PART-026,Conditional,"10-11,13",,https://doi.org/10.1088/1741-4326/ad50ea
+42,V. Bandaru (2024),42,13,12(a),Toroidal and vertical distribution of wall energy loads,PART-034,Conditional,"10-11,13",,https://doi.org/10.1088/1741-4326/ad50ea
+43,M. Kong (2024),43,18,20(b),Local electron density and radiated power at 7.1 ms,CORE-001,Testable,"6-7,14-15,22",S8,https://doi.org/10.1088/1741-4326/ad3b1c
+43,M. Kong (2024),43,19,22,Combined neon and tungsten radiation before the thermal quench,CORE-001,Testable,"6-7,14-15,22",,https://doi.org/10.1088/1741-4326/ad3b1c
+43,M. Kong (2024),43,19,22,Onset of deuterium line radiation during recombination,RMHD-002,Conditional,"6-7,15,22",,https://doi.org/10.1088/1741-4326/ad3b1c
+43,M. Kong (2024),43,24,A1,Central line-integrated density versus fragment count and displacement,SRC-003,Testable,"6-7,23-24",,https://doi.org/10.1088/1741-4326/ad3b1c
+45,B. Stein-Lubrano (2024),45,19,28,Radiated power and toroidal peaking before the thermal quench,CORE-001,Conditional,"11,17-19",S11,https://doi.org/10.1088/1741-4326/ad1d10
+45,B. Stein-Lubrano (2024),45,19,28,Rise in total radiated power in simulations 3 and 4,SRC-003,Conditional,17-19,S11,https://doi.org/10.1088/1741-4326/ad1d10
+46,N. Schwarz (2023),46,9,7,Initial plasma current decay rate after the JET current spike,CORE-001,Conditional,"6-7,9",,https://doi.org/10.1088/1741-4326/acf50a
+46,N. Schwarz (2023),46,10,8(b),Global vertical force in the JET parallel conduction scan,RMHD-006,Conditional,"6-7,9",,https://doi.org/10.1088/1741-4326/acf50a
+47,S.K. Kim (2023),47,7,5(b),Resonant and neighbouring harmonics in the mean polarization term,DIAG-022,Conditional,3-6,,https://doi.org/10.1088/1741-4326/acef3c
+47,S.K. Kim (2023),47,7,6(b),Electric drift frequency near the 6/1 island,RMHD-011,Conditional,"3-4,6-8",,https://doi.org/10.1088/1741-4326/acef3c
+49,L. Meier (2023),49,7,5,Magnetic energy saturation times of the n = 1 and n = 2 modes,CORE-002,Testable,5-7,,https://doi.org/10.1088/1741-4326/acd5e2
+49,L. Meier (2023),49,12,12,Linear mode growth rates versus diamagnetic drift strength,RMHD-011,Conditional,"5-6,11",,https://doi.org/10.1088/1741-4326/acd5e2
+49,L. Meier (2023),49,15,16,Plasma particle content after doubling the edge source,SRC-005,Conditional,"4-7,15",,https://doi.org/10.1088/1741-4326/acd5e2
+50,D. Hu (2023),50,11,9(b),Neon assimilation at injection speeds of 200 and 500 m/s,SRC-003,Testable,"4,6,10-11,16-17",,https://doi.org/10.1088/1741-4326/acc8e9
+51,A. Cathey (2023),51,8,7,Poloidal propagation speed relative to the plasma near the pedestal,RMHD-011,Conditional,5-8,,https://doi.org/10.1088/1741-4326/acc818
+51,A. Cathey (2023),51,10,10,Nonlinear evolution of pedestal density and temperature,CORE-002,Testable,"5-6,9-10",,https://doi.org/10.1088/1741-4326/acc818
+52,E. Nardon (2023),52,4,2,Radial extent of current density flattening,DIAG-027,Conditional,"3-4,10",S40,https://doi.org/10.1088/1741-4326/acc417
+54,D. Hu (2022),54,19,10,Deuterium assimilation in the reference fluid and hot-tail calculations,SRC-003,Testable,"16,20,24",,https://doi.org/10.1088/1741-4326/ac7b99
+54,D. Hu (2022),54,20,11(b),Electron density peaks at 2.56 ms,RMHD-001,Conditional,"16,20",,https://doi.org/10.1088/1741-4326/ac7b99
+56,M. Bécoulet (2022),56,8,4(c),Equilibrium parallel velocity with Bohm boundary conditions,RMHD-012,Conditional,"5,8,13",,https://doi.org/10.1088/1741-4326/ac47af
+57,F.J. Artola (2022),57,9,8,Electron temperature beyond the last closed flux surface at 7.1 and 11.9 ms,RMHD-004,Testable,"3,5,10",,https://doi.org/10.1088/1741-4326/ac55ba
+57,F.J. Artola (2022),57,10,9,Delayed vertical wall force following current decay,VAC-003,Conditional,"3-4,9-10",,https://doi.org/10.1088/1741-4326/ac55ba
+58,C. Wang (2027),58,6,2,Electron temperature profiles as the confined current falls from 14 to 10 MA,CORE-001,Conditional,"4-5,7",,https://doi.org/10.1088/1741-4326/aec3bd
+58,C. Wang (2027),58,7,5,Magnetic energy of the dominant n = 1 mode,SRC-003,Conditional,"4,7-8",,https://doi.org/10.1088/1741-4326/aec3bd
+58,C. Wang (2027),58,8,6(a),Confined runaway electron orbits in the uniform density case,PART-026,Conditional,8,,https://doi.org/10.1088/1741-4326/aec3bd
+59,L. Wang (2027),59,8,7,Resonant harmonics of magnetic flux and toroidal current at 5 kAt,DIAG-022,Conditional,"4,6,8",,https://doi.org/10.1088/1741-4326/aec4f0
+60,H. Corvoysier (2027),60,9,12(b),Fast ion losses at the baffle and antenna,PART-025,Conditional,"4-5,8",,https://doi.org/10.1088/1741-4326/aeabb5
+60,H. Corvoysier (2027),60,10,"13(a,b)",Final velocities of ions assigned to the baffle and antenna,PART-025,Conditional,"4-5,8",S46,https://doi.org/10.1088/1741-4326/aeabb5
+61,L. Puel (2026),61,6,2,Electron density peaks near the injected fragments,SRC-003,Conditional,"3-4,11-13,20",,https://doi.org/10.1088/1741-4326/aea175
+61,L. Puel (2026),61,13,12,Current carried by electrons above 307 keV,PART-026,Conditional,"3,5,21",,https://doi.org/10.1088/1741-4326/aea175
+62,W. Tang (2026),62,7,5,Location of the electron pressure perturbation at 0.9 ms,SRC-002,Conditional,"4-5,10",,https://doi.org/10.1088/1741-4326/ae9966
+62,W. Tang (2026),62,13,12,"Retained deuterium and radiation peak timing for 53 and 1,105 fragments",SRC-003,Testable,"3-5,10-13",S22,https://doi.org/10.1088/1741-4326/ae9966
+64,F.J. Artola (2026),64,5,2(b),Wetted area on ITER first wall panels,PART-034,Conditional,5,S47,https://doi.org/10.1088/1741-4326/ae80e3
+65,H. Zhang (2026),65,7,4,Central safety factor at different dissipation levels,FMHD-015,Conditional,"5-6,8",,https://doi.org/10.1088/1741-4326/ae7613
+65,H. Zhang (2026),65,9,7(a),Transitions between flux pumping and relaxation in the viscosity scan,FMHD-005,Testable,"5-6,8-9,14",S37,https://doi.org/10.1088/1741-4326/ae7613
+65,H. Zhang (2026),65,9,7(a),Boundary between flux pumping and sawteeth in the resistivity scan,FMHD-022,Conditional,"4-5,14",S37,https://doi.org/10.1088/1741-4326/ae7613
+68,S.Q. Korving (2026),68,11,10(a),Inward motion of the tungsten density peak after 6 ms,PART-006,Conditional,"3-4,9-12",S27,https://doi.org/10.1088/1741-4326/ae4042
+68,S.Q. Korving (2026),68,13,12,Tungsten density near electric potential vortices,RMHD-011,Conditional,"4-5,9-12",,https://doi.org/10.1088/1741-4326/ae4042
+68,S.Q. Korving (2026),68,18,16,Tungsten transport across the separatrix with and without electric fields,PART-028,Conditional,"3-4,14-15",,https://doi.org/10.1088/1741-4326/ae4042
+69,D. Bonfiglio (2026),69,17,14,Projected fragment plume at 3 and 8 ms,SRC-002,Conditional,"4,17",,https://doi.org/10.1088/1741-4326/ae2c09
+69,D. Bonfiglio (2026),69,22,20(f),Cumulative deuterium and neon ablation across pellet compositions,RMHD-021,Testable,"12,22-23",S20,https://doi.org/10.1088/1741-4326/ae2c09
+69,D. Bonfiglio (2026),69,22,20(f),Ablated atom counts compared with the initial pellet inventories,SRC-003,Testable,"12-13,16,22-23",S20,https://doi.org/10.1088/1741-4326/ae2c09
+69,D. Bonfiglio (2026),69,24,24,Opposing parallel velocities at the plume when leading fragments reach q = 3,RMHD-004,Testable,"12,24",S19,https://doi.org/10.1088/1741-4326/ae2c09
+69,D. Bonfiglio (2026),69,25,25(g),Radiated power at 10% neon under two charge-state models,CORE-001,Testable,"13-14,24-27",,https://doi.org/10.1088/1741-4326/ae2c09
+69,D. Bonfiglio (2026),69,29,"30(g,h)",Radiation and toroidal peaking in the 50% neon case,CORE-001,Testable,"13-14,24-27",S10,https://doi.org/10.1088/1741-4326/ae2c09
+70,L. Puel (2026),70,12,12,Runaway electron density in axisymmetric and three-dimensional fields,PART-026,Conditional,"3-4,11",,https://doi.org/10.1088/1741-4326/ae2d70
+71,W. Tang (2025),71,5,1,Fragment plume geometry for three shattering angles,SRC-002,Conditional,4-5,,https://doi.org/10.1088/1741-4326/adfce6
+71,W. Tang (2025),71,14,14(c),Assimilated neon versus fragment count for 10% neon pellets,SRC-003,Testable,"4-5,8,13,16-18",,https://doi.org/10.1088/1741-4326/adfce6
+73,Y. Sun (2025),73,6,2(a),Magnetic energy evolution in the background simulation,SRC-003,Conditional,"5-6,9",,https://doi.org/10.1088/1741-4326/adf3c9
+74,Y.L. Liu (2025),74,7,2,Separation of ion and electron temperatures along both targets,RMHD-001,Conditional,4-6,,https://doi.org/10.1088/1741-4326/adde70
+74,Y.L. Liu (2025),74,7,2(a),Electron density profiles at the inboard and outboard targets,RMHD-002,Testable,"4,6-7",,https://doi.org/10.1088/1741-4326/adde70
+74,Y.L. Liu (2025),74,7,"2(b,c)",Outboard electron and ion temperatures in the upper single-null configuration,SRC-005,Testable,"4,6-7,12-13",S4,https://doi.org/10.1088/1741-4326/adde70
+74,Y.L. Liu (2025),74,12,"9(a,b)",Tungsten sputtering yield and gross erosion for two incident deuterium energy distributions,PART-003,Conditional,"5-7,12-13",S28,https://doi.org/10.1088/1741-4326/adde70
+76,H. Zhang (2025),76,10,7(a),Central safety factor in two-dimensional and three-dimensional simulations,FMHD-005,Testable,"5-8,10-11",S36,https://doi.org/10.1088/1741-4326/adcfb4
+77,W. Xia (2025),77,8,6(b),Poloidal radiation pattern at the injection plane in case 1,PART-006,Conditional,5-8,,https://doi.org/10.1088/1741-4326/adcacf
+77,W. Xia (2025),77,13,14,First radiated power peak after core heating ends,SRC-005,Testable,"3,5-6",S23,https://doi.org/10.1088/1741-4326/adcacf
+78,F. Vannini (2025),78,8,4(a),Maximum runaway current versus injected impurity content,CORE-001,Conditional,"4,6-8",,https://doi.org/10.1088/1741-4326/adac77
+78,F. Vannini (2025),78,14,11(a),Peak energy load across limiter configurations,PART-026,Conditional,11-14,,https://doi.org/10.1088/1741-4326/adac77
+80,E. Emanuelli (2026),80,5,3,Maximum electron temperature during the DTT neon inventory scan,CORE-001,Conditional,2-6,,https://doi.org/10.1016/j.fusengdes.2025.115588
+81,Z. Liang (2026),81,4,4,Peak physical sputtering yields on both divertor targets at 0 ms,PART-003,Testable,"2-5,7",,https://doi.org/10.1016/j.nme.2026.102206
+81,Z. Liang (2026),81,5,7,Carbon density from each sputtering process at 2 ms,PART-006,Conditional,"2-3,5-7",,https://doi.org/10.1016/j.nme.2026.102206
+81,Z. Liang (2026),81,6,8,Growth of n = 10 magnetic energy and total carbon content,RMHD-011,Conditional,"2-3,5-7",,https://doi.org/10.1016/j.nme.2026.102206
+81,Z. Liang (2026),81,6,9,Outboard target electron temperature during the edge burst,PART-028,Conditional,"2-3,6-7",,https://doi.org/10.1016/j.nme.2026.102206
+83,V. Mitterauer (2022),83,6,3,Vacuum perturbation normal to the separatrix with applied coil currents,VAC-003,Conditional,"4-5,8",,https://doi.org/10.1088/1742-6596/2397/1/012008
+83,V. Mitterauer (2022),83,6,5,Perturbed flux spectrum at the resonant m/2 surfaces,VAC-003,Conditional,5-6,,https://doi.org/10.1088/1742-6596/2397/1/012008
+83,V. Mitterauer (2022),83,7,8,Perpendicular electron velocity at 3 ms for fixed and free boundaries,RMHD-011,Conditional,"3,5-7",,https://doi.org/10.1088/1742-6596/2397/1/012008
+83,V. Mitterauer (2022),83,8,9,Amplitude and phase of the separatrix displacement against the lithium beam fit,CORE-002,Testable,"3-5,7-8",S33,https://doi.org/10.1088/1742-6596/2397/1/012008
+85,S.J.P. Pamela (2024),85,19,7,Convergence of electrostatic density maps over Parareal iterations,RMHD-038,Conditional,"6-7,15-17",,https://doi.org/10.1016/j.cpc.2024.109391
+86,M. Rosenthal (2024),86,40,4.13,Edge magnetic shear during pedestal buildup from 10 to 30 ms,CORE-002,Testable,"29,39,41-42",,https://arxiv.org/abs/2408.04518
+86,M. Rosenthal (2024),86,45,4.16,Mode growth rates for three ion masses with modified momentum terms,RMHD-011,Conditional,"26-29,45-47",,https://arxiv.org/abs/2408.04518
+87,B.W. Slotema (2024),87,16,4.1,Coil current traces in CARIDDI and STARWALL,VAC-007,Conditional,"16,29-30",,https://arxiv.org/abs/2403.03226v1
+87,B.W. Slotema (2024),87,19,4.5,"Boundary magnetic field for static, 3 Hz and 1 kHz coil currents",VAC-003,Testable,"16-19,29-30",,https://arxiv.org/abs/2403.03226v1
+87,B.W. Slotema (2024),87,21,4.8,Plasma current density immediately after the n = 2 coil ramp,RMHD-011,Conditional,"14-15,19,29-30",,https://arxiv.org/abs/2403.03226v1
+88,V. Bandaru (2025),88,8,2,Electron temperature profiles before and after runaway beam formation,CORE-001,Conditional,"3-4,7",,https://doi.org/10.1017/S0022377824001661
+89,R. Ramasamy (2025),89,15,10,Thermal energy and applied heating power with and without driven rotation,STEL-003,Testable,"10-11,14-15,20",,https://doi.org/10.1017/S0022377825100512
+89,R. Ramasamy (2025),89,15,9,Magnetic and kinetic mode energies near the n = 5 crash at 1.15 ms,STEL-001,Testable,"4,10-11,14-15,20-21",S15,https://doi.org/10.1017/S0022377825100512
+89,R. Ramasamy (2025),89,15,"9(a,d)",Competition between n = 1 and n = 5 with imposed flow,STEL-003,Testable,"10-11,14-15,20",S15,https://doi.org/10.1017/S0022377825100512
+90,T. Kant (2026),90,6,2(d),Radiated fraction in the hydrogen and neon density scan,CORE-001,Conditional,"3-6,12,14",S12,https://arxiv.org/abs/2612.26539v1
+90,T. Kant (2026),90,14,13,Vertical axis motion and edge safety factor at the higher neon density,RMHD-006,Conditional,"3,12,14",,https://arxiv.org/abs/2612.26539v1
+91,F. Lengyel (2026),91,13,13,Timing of the radiation front in sector 16 of AUG discharge 40673,SRC-003,Conditional,"10,16-17",,https://arxiv.org/abs/2608.21611v3
+93,Y. Feng (2026),93,8,11,"Boron pellet radius, ablation rate and total boron inventory",SRC-003,Conditional,"2-4,8",,https://doi.org/10.1088/2058-6272/ae30e8
+95,A. Bhole (2022),95,25,15,Growth of the n = 6 ballooning mode across polar grid refinements,SOLV-004,Conditional,"18-22,24",,https://doi.org/10.1016/j.jcp.2022.111611
+95,A. Bhole (2022),95,26,17,Magnetic energy oscillations of modes 1–3 after kink saturation near 15 ms,FMHD-005,Testable,26-27,,https://doi.org/10.1016/j.jcp.2022.111611
+98,S. Liu (2026),98,7,1,Magnetic axis displacement versus runaway electron energy,PART-012,Conditional,"1,6-7",,https://doi.org/10.1017/S0022377825101025
+100,S.J.P. Pamela (2022),100,23,5,Internal kink growth versus resistivity for polynomial degrees 3–9,FEM-016,Conditional,"20,22-23,26",,https://doi.org/10.1016/j.jcp.2022.111101
+100,S.J.P. Pamela (2022),100,24,7,Second derivatives across a sharp toroidal current perturbation,FEM-003,Conditional,"5,10-11,23-24",,https://doi.org/10.1016/j.jcp.2022.111101
+100,S.J.P. Pamela (2022),100,27,12(a),Growth of ballooning modes during filament formation with quintic elements,FEM-016,Conditional,"22,27-28",,https://doi.org/10.1016/j.jcp.2022.111101
+101,Z. Liang (2025),101,7,6,Pedestal minimum in toroidal current density at 12.72 ms,CORE-002,Testable,"4,6-7,9",S32,https://doi.org/10.1063/5.0238464
+102,H. Nyström (2026),102,6,5,Pressure threshold for n = 15 growth in density and temperature ramps,CORE-002,Testable,5-6,S5,https://doi.org/10.1063/5.0318152
+102,H. Nyström (2026),102,6,5,Growth of the n = 15 mode at matched pedestal pressure,RMHD-011,Conditional,5-7,,https://doi.org/10.1063/5.0318152
+103,F. Wieschollek (2022),103,15,15,Total and core thermal energy during the quench after X-point injection,RMHD-002,Testable,3-5,,https://doi.org/10.1063/5.0075473
+103,F. Wieschollek (2022),103,17,18,Island width versus injection phase during cooling,CORE-002,Testable,"4,15",S13,https://doi.org/10.1063/5.0075473
+103,F. Wieschollek (2022),103,17,18,Width of the 2/1 island versus time for different injection phases,SRC-003,Testable,"5-6,15",S13,https://doi.org/10.1063/5.0075473
+103,F. Wieschollek (2022),103,18,20,Current density gradient near q = 2 for O-point and X-point injection,CORE-002,Testable,"4,15",S14,https://doi.org/10.1063/5.0075473
+104,F.N. Antlitz (2026),104,13,12(b),JOREK and CASTOR3D kink frequencies as a function of β,FMHD-004,Conditional,"4-5,10,13",S38,https://doi.org/10.1063/5.0306888
+105,S.Q. Korving (2023),105,9,3,Inner and outer divertor heat loads with fluid neutrals and no drifts,RMHD-002,Conditional,"4-6,8-9",,https://doi.org/10.1063/5.0135318
+105,S.Q. Korving (2023),105,12,9,Ion flux profiles at both divertor targets in the drift scan,PART-028,Conditional,"7-8,11,13,19",,https://doi.org/10.1063/5.0135318
+105,S.Q. Korving (2023),105,13,10,Divertor heat flux profiles at different upstream densities,RMHD-003,Conditional,"6,10,13",S48,https://doi.org/10.1063/5.0135318
+105,S.Q. Korving (2023),105,13,10,Inner and outer target heat fluxes with and without drifts,RMHD-012,Conditional,"4,12-13",S48,https://doi.org/10.1063/5.0135318
+106,E. Emanuelli (2026),106,6,7,Vertical axis displacement versus neon inventory for a 55 kA runaway seed,RMHD-006,Conditional,"3-4,9",,https://doi.org/10.1063/5.0320384
+107,S.Q. Korving (2024),107,6,2,Tungsten diffusion coefficient versus collisions per kinetic time step,PART-006,Conditional,4-5,,https://doi.org/10.1063/5.0198299
+107,S.Q. Korving (2024),107,12,12,Transport of tungsten from outside the separatrix with and without applied perturbations,PART-028,Conditional,"4-5,8-9,11-12",,https://doi.org/10.1063/5.0198299
+108,Y.C. Liang (2026),108,6,5,Heat flux profiles on both targets during detachment,RMHD-003,Conditional,"3-4,6",,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,7,6,Height of the nitrogen radiation peak above the X-point at 50 ms,PART-043,Testable,"3-4,6-7,13",S25,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,13,13,Poloidal extent of the nitrogen radiation band with impurity collisions,PART-006,Conditional,"3,13",S26,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,13,13,Location and width of the radiating layer above the X-point,PART-028,Conditional,"3,6,13",S26,https://doi.org/10.1063/5.0326876
+109,E. Crovini (2024),109,7,3,Outer divertor heat flux as a function of position and time,DIAG-007,Conditional,"3,5-6",,https://doi.org/10.1063/5.0191997
+112,V. Bandaru (2024),112,7,2,Late electron temperature profile for mixed deuterium and neon injection,RMHD-007,Testable,"2-3,6-8",S7,https://doi.org/10.1063/5.0213962
+112,V. Bandaru (2024),112,9,4,Inward motion of the cooling front in the mixed injection benchmark,RMHD-039,Conditional,"3-4,6-7,9",S24,https://doi.org/10.1063/5.0213962
+112,V. Bandaru (2024),112,9,4(b),Position of the mixed injection cooling front in JOREK,RMHD-007,Testable,"2-3,6-8",S24,https://doi.org/10.1063/5.0213962
+114,F. Wouters (2026),92,13,11,Runaway losses and renewed avalanche growth as flux surfaces reform,PART-026,Conditional,"3,12-14",,https://doi.org/10.1063/5.0353836
+114,F. Wouters (2026),114,8,5,Island structure in reconstructed runaway current density after resampling,PART-009,Conditional,"7-8,13",S44,https://doi.org/10.1063/5.0353836
+115,S.L. Hu (2023),115,13,15,Radial particle flux due to parallel flow between 0.05 and 0.15 m,RMHD-002,Testable,"3-4,12-13",,https://doi.org/10.1063/5.0163120
+115,S.L. Hu (2023),115,13,15,Parallel contribution to radial particle flux for three deposition positions,RMHD-004,Testable,"3,12-13",,https://doi.org/10.1063/5.0163120
+116,N. Isernia (2023),116,9,6,Upper and lower stabilizing loop currents during vertical displacement,VAC-003,Conditional,"6,8-10",,https://doi.org/10.1063/5.0167271
+117,T.J. Bogaarts (2022),117,5,2,Mode growth at 700 keV versus marker count and particle time step,PART-025,Conditional,3-5,,https://doi.org/10.1063/5.0119435
+117,T.J. Bogaarts (2022),117,5,3,Mode growth rate and frequency versus fast particle temperature,SOLV-009,Conditional,4-5,,https://doi.org/10.1063/5.0119435
+118,F.J. Artola (2020),118,9,7,Plasma current loss and edge safety factor as the NSTX plasma shrinks,VAC-003,Conditional,6-7,,https://doi.org/10.1063/1.5140230
+120,M. Hoelzl (2020),120,26,3,Ablation rate and atoms remaining in three shards for four background treatments,SRC-003,Testable,"5,10-11",,https://doi.org/10.1063/1.5133099
+121,A. Dvornova (2020),121,14,17,Kinetic energy of the n = 1 mode at antenna frequencies of 114 and 120 kHz,VAC-003,Testable,"11,13-14,16",,https://doi.org/10.1063/1.5126171
+122,F.J. Artola (2021),122,17,8,Horizontal wall force and its toroidal phase after the transition to three dimensions,VAC-003,Testable,"4,6,8,17",,https://doi.org/10.1063/5.0037115
+124,H. Isliker (2022),124,7,7,Distribution of parallel electric field strength at the plasma edge,CORE-002,Conditional,"3-4,7-8",,https://doi.org/10.1063/5.0115754
+128,R. Ramasamy (2023),128,12,12,Axisymmetric poloidal magnetic energy and inward Poynting flux,VAC-003,Conditional,10-12,,https://doi.org/10.1063/5.0146487
+135,T.J. Bogaarts (2022),135,45,5.1,Initial growth of the n = 6 harmonic in the 400 keV benchmark,PART-025,Conditional,"21,44",,
+136,L.D. Meier (2022),136,39,5.1,Growth and saturation of n = 1 and n = 2 magnetic energies in quiescent H-mode,CORE-002,Testable,"37,59",,
+136,L.D. Meier (2022),136,51,6.1,Particle inventory and thermal energy after the fueling increase at 20 ms,SRC-005,Conditional,"34,36",,
+137,S.Q. Korving (2024),137,129,4.2,Diffusion coefficient versus collisions per kinetic time step,PART-006,Conditional,"121-125,136-137",,
+137,S.Q. Korving (2024),137,144,4.10,Tungsten density profiles with and without electric fields and collisions,PART-028,Conditional,"121-122,136-137",,
+147,M.M. Skyllas (2022),147,16,6,Surface density of electron impacts on the vessel,PART-026,Conditional,"10,14,16",,
+148,J.W. Haverkort (2016),148,14,7,Internal kink growth rate versus resistivity in JOREK and PHOENIX,SOLV-015,Conditional,"7,14",,https://doi.org/10.1016/j.jcp.2016.04.007
+151,S.J.P. Pamela (2020),151,10,7,Peeling–ballooning growth rates with and without diamagnetic terms,FMHD-004,Conditional,"5,9",,https://doi.org/10.1063/5.0018208
+151,S.J.P. Pamela (2020),151,13,9,Density and temperature evolution during the gas-triggered JET disruption,FMHD-005,Conditional,12,,https://doi.org/10.1063/5.0018208
