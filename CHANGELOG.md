@@ -4,6 +4,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — T1 review, round 20. Reviewed SOLV-012 through SOLV-016. Corrected Newton fallback, MUMPS failure propagation, variable-step Gears, restart state, frozen increments and axis packing. The model307 one-step ratio for constant forcing is (2 + 1/r)/3 with exact history, superseding the earlier pole and reversal claims. Recommend T3 for SOLV-016 and T1 for the other four. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 19. Reviewed SOLV-002, SOLV-003, SOLV-006, SOLV-008 and SOLV-010. Recommend retaining T1 for all five. At the pin, INT_MAX is 250,000,000 and the ninth broadcast chunk first exceeds 32 bits, superseding the v0.24.1 correction. Clarified solver dispatch, family weights, GMRES termination and restart dimensions. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 18. Reviewed DIAG-020, DIAG-021, DIAG-025, DIAG-026 and DIAG-032. Retain T1 for live contour, axis and restart paths. The limiter sets heights to −99 and 99. Four crossings can still be mispaired, and floating-point signals depend on the build. Recommend T3 for DIAG-021, DIAG-025 and DIAG-026. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 17. Reviewed DIAG-006, DIAG-010, DIAG-011, DIAG-016 and DIAG-019. Corrected the limiter, crossing, HDF5 and extractor claims and replaced the fixed stellarator heating factor with a field-dependent comparison. Recommend T2 for DIAG-016 and T1 for the other four. Registry grades unchanged.

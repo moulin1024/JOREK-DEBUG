@@ -1,6 +1,6 @@
 # Deep Bug Audit of JOREK (`/home/moulin/Workspace/JOREK`)
 
-> **Partial review · 20 December 2026.** The [T1 review report](./t1_review.md) covers **95 of the original 104 T1 records, with 9 pending**. RMHD-014 moved to T2. The other 21 proposed grade changes await decisions. The original scan below used an earlier JOREK revision and its own tier definitions.
+> **Partial review · 20 December 2026.** The [T1 review report](./t1_review.md) covers **100 of the original 104 T1 records, with 4 pending**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions. The original scan below used an earlier JOREK revision and its own tier definitions.
 
 Audit date: 2026-12-17 (based on `upstream/develop` [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)).  
 Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged], `mod_pcg32*.f90` [PR #90], `mod_quicksort.f90`, `L2Dinterp` in `mod_interp_splinear.f90` + SOFT bilinear, `mod_eqdsk_tools.f90`, `vacuum_response.f90` `matrix_multiplication` row offset, and `my_fft`).

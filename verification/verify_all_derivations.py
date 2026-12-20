@@ -4136,32 +4136,39 @@ def verify_part_020():
 
 
 def verify_solv_012():
-    """SOLV-012: mnewtax post-step fallback corruption & singular-Hessian false ifail=0 + global_matrix_structure OOB."""
-    # 1. mnewtax saves post-step clamped x_{k+1} paired with pre-step errf(x_k)
-    #    Take psi(r, s) with gradient fvec(0.5) = [0.001, 0], tiny fjac(0.5) = diag(1e-4, 1) -> Newton step p = [-10, 0]
-    #    clamped to [-0.25, 0] -> x_{k+1} = [0.25, 0.5], where true |fvec(x_{k+1})| = 10.0 >> 0.001, yet saved as best!
-    x_k = 0.5
-    errf_k = 1.0e-3
-    p_clamped = -0.25
-    x_next = max(0.0, min(1.0, x_k + p_clamped))
-    r_saved_bug = x_next  # saved AFTER x = x + p!
-    r_saved_fix = x_k     # saved BEFORE x = x + p!
-    assert r_saved_bug == 0.25 != r_saved_fix == 0.5
+    """SOLV-012 models the pinned Newton search on analytic gradients and a sparse ring."""
+    def search(gradient, curvature):
+        # The second component is s - 0.5, with s initially 0.5 and no cross derivative.
+        r = 0.5
+        best, saved = float("inf"), None
+        for trial in range(1, 21):
+            g, h = gradient(r), curvature(r)
+            if abs(g) <= 1e-16:
+                return 0, trial, r
+            step = -g / h if h != 0.0 else -g
+            r = min(1.0, max(0.0, r + min(0.25, max(-0.25, step))))
+            if abs(step) <= 1e-8:
+                return 0, trial, r
+            if abs(g) < best:
+                best, saved = abs(g), r
+        return 999, 20, saved
 
-    # 2. Singular Hessian (dis == 0): p remains -fvec, errx = errf = 5e-9 <= tolx = 1e-8 -> falsely returns ifail = 0
-    fvec = [5.0e-9, 0.0]
-    tolf, tolx = 1.0e-12, 1.0e-8
-    dis = 0.0
-    errf = abs(fvec[0]) + abs(fvec[1])
-    errx = errf  # since dis == 0 skips division
-    false_converged = (errf > tolf) and (dis == 0.0) and (errx <= tolx)
-    assert false_converged
+    def g(r):
+        u = r - 0.5
+        return 16 * u * u + u / 4 + 1
 
-    # 3. global_matrix_structure: dense freeboundary n_bnd_nodes = 4097 -> 2*4097 = 8194 > n_max = 8192 overflow
-    n_max = 8192
-    row_width = 2 * 4097
-    assert row_width > n_max
-    return f"mnewtax saves overshot x={r_saved_bug} (true {r_saved_fix}); dis=0 false ifail=0={false_converged}; bnd row {row_width}>{n_max}"
+    status, trial, r = search(g, lambda x: 32 * (x - 0.5) + 0.25)
+    assert (status, trial, r) == (999, 20, 0.25)
+    assert g(r) == 1.9375 > g(0.5) == 1.0
+    assert search(lambda x: x - 0.375, lambda x: 1) == (0, 2, 0.375)
+    status, trial, r = search(lambda x: 5e-9, lambda x: 0.0)
+    assert (status, trial) == (0, 1) and r == 0.5 - 5e-9
+
+    def ring_width(n):
+        return len({4 * (v % n) + j for i in range(n) for v in (i, i + 1) for j in (1, 2)})
+
+    assert ring_width(4096) == 8192 < ring_width(4097) == 8194
+    return "Newton fallback norm 1.9375 versus best 1. Singular gradient 5e-9 accepted. Ring widths 8192 and 8194."
 
 
 def verify_fem_014():
@@ -5007,17 +5014,30 @@ def verify_part_025():
 
 
 def verify_solv_013():
-    """SOLV-013: mod_mumps unchecked INFOG(1) silently broadcasts unmodified raw RHS b as x = A^-1 b."""
-    # Linear system A x = b with A = 10*I, b = [1, 1] -> exact x = [0.1, 0.1]
-    # On failed JOB=2 (INFOG(1) = -9), JOB=3 leaves rhs = b untouched -> broadcast x_bug = b = [1, 1]
-    a_diag = 10.0
-    b = [1.0, 1.0]
-    x_exact = [bi / a_diag for bi in b]
-    x_bug = list(b)
-    rel_res = math.hypot(*(a_diag * xb - bi for xb, bi in zip(x_bug, b))) / math.hypot(*b)
-    sol_ratio = x_bug[0] / x_exact[0]
-    assert abs(rel_res - 9.0) < 1e-12 and abs(sol_ratio - 10.0) < 1e-12
-    return f"unchecked MUMPS INFOG(1)=-9 broadcasts raw b: x_bug/x_exact={sol_ratio:.1f}x, ||Ax-b||/||b||={rel_res:.1f}"
+    """SOLV-013 models the measured MUMPS 5.7.3 failure and JOREK column unscaling."""
+    import math
+
+    b = (1.0, 2.0)
+
+    def returned_solution(rows, statuses, solve_buffer, checked):
+        if checked and any(status < 0 for status in statuses):
+            return None
+        scales = [max(1e-20, abs(col[0]), abs(col[1])) for col in zip(*rows)]
+        x = tuple(value / scale for value, scale in zip(solve_buffer, scales))
+        residual = [sum(a * v for a, v in zip(row, x)) - rhs for row, rhs in zip(rows, b)]
+        return x, math.hypot(*residual) / math.hypot(*b)
+
+    # In this specific singular probe the rejected solve left its buffer intact.
+    singular = ((2.0, 4.0), (2.0, 4.0))
+    failure = (0, -10, -3)
+    x, rel = returned_solution(singular, failure, b, False)
+    assert x == (0.5, 0.5) and x != b and abs(rel - 1.0) < 1e-14
+    assert returned_solution(singular, failure, b, True) is None
+    # Successful scaled solve for the nonsingular control returns (0, 2).
+    control = ((2.0, 4.0), (2.0, 8.0))
+    solution, control_rel = returned_solution(control, (0, 0, 0), (0.0, 2.0), True)
+    assert solution == (0.0, 0.25) and control_rel == 0.0
+    return f"Unchecked failed solve after column unscaling gives {x}, relative residual {rel:g}. Control residual {control_rel:g}."
 
 
 def verify_fmhd_016():
@@ -5530,27 +5550,33 @@ def verify_fmhd_020():
 
 
 def verify_solv_014():
-    """SOLV-014: model307 variable-dt Gears O(1) error, lost current_FB_fact, kinetic_main psi_bnd_init=0, & live 16509x RMP drop."""
-    # 1. model307 constant zeta=0.5 & unscaled delta^(n-1) gives du/dt = (2*r / (3*r - 1)) * Q
-    rate_factor = lambda r: (2.0 * r) / (3.0 * r - 1.0)
-    f_r10 = rate_factor(10.0)   # 20/29 = 0.689655 (-31.0%)
-    f_r01 = rate_factor(0.1)    # 0.2 / -0.7 = -0.2857 (backwards!)
-    f_r05 = rate_factor(0.5)    # 1.0 / 0.5 = 2.0 (+100% 2x overshoot!)
-    assert abs(f_r10 - 20.0 / 29.0) < 1e-15 and abs(f_r05 - 2.0) < 1e-15 and f_r01 < 0.0
-    # 2. current_FB_fact = 1.35 reset to 1.0 on restart when freeboundary_equil=.t., freeboundary=.f. -> eta jumps C_FB^(3/2)
-    c_fb = 1.35
-    eta_jump = c_fb ** 1.5  # +56.86% jump!
-    assert abs(eta_jump - 1.568558) < 1e-4
-    # 3. Live jorek_model600 RMP_start_time clean-directory restart at t_now=4, t_start=2, T_ramp=8, growth=2.5, dt=2:
-    def establish_rmp(t_now, rmp_start, gr=2.5, tramp=8.0, dt=2.0):
-        sig = 1.0 / (1.0 + math.exp(-gr * (t_now - rmp_start - tramp / 2.0))) - 1.0 / (1.0 + math.exp(-gr * (-tramp / 2.0)))
-        return (gr * sig * (1.0 - sig) + 1.0e-6) * dt
-    # Note: in JOREK step 1 runs at t_now=2 (after ramp start t=0 -> 0.033018 at step 2; or t_start=2 on restart -> t_now-rmp_start=0!)
-    est_unb = establish_rmp(2.0, 0.0)  # 3.3018322117281243e-2 (exact match to live jorek_model600 stdout!)
-    est_rst = establish_rmp(2.0, 2.0)  # 2.0000000000000000e-6 (exact match to live jorek_model600 stdout!)
-    drop_ratio = est_unb / est_rst
-    assert abs(est_unb - 3.3018322117281243e-2) < 1e-15 and abs(est_rst - 2.0e-6) < 1e-18 and abs(drop_ratio - 16509.16) < 0.1
-    return f"model307 Gears(r=10)={f_r10:.3f}Q, (r=0.5)={f_r05:.1f}Q; FB eta jump=+{100*(eta_jump-1):.1f}%; live model600 RMP drop={drop_ratio:.0f}x"
+    """SOLV-014 compares a solved Gears step, first history, profile scale and actuator controls."""
+    import math
+    def rate(ratio, variable):
+        zeta, scale = (ratio/(1 + ratio), ratio) if variable else (0.5, 1)
+        previous = 1/ratio  # unit new step and exact history for u'=1
+        return (1 + zeta*scale*previous)/(1 + zeta)
+    for r, actual in [(1,1), (10,0.7), (0.5,4/3), (1/3,5/3), (0.2,7/3)]:
+        assert math.isclose(rate(r, True), 1.0)
+        assert math.isclose(rate(r, False), actual)
+    def profile(scale, numerical):
+        return 2*scale if numerical else 2
+    assert profile(1.35, True) == 2.7 and profile(1, True) == 2
+    assert profile(1.35, False) == profile(1, False)
+    def first_span(saved, coupled):
+        axis, boundary = 2, 5
+        slot = saved if saved is not None else (0 if coupled else boundary)
+        return slot-axis
+    assert first_span(None, True) == -2
+    assert first_span(5, True) == first_span(None, False) == 3
+    def ramp(start, amplitude):
+        if abs(amplitude) > 1:
+            return 0
+        sig = 1/(1+math.exp(-2.5*(2-start-4))) - 1/(1+math.exp(10))
+        return 2*(2.5*sig*(1-sig) + 1e-6)
+    assert math.isclose(ramp(0,0), 0.033018322117281243)
+    assert ramp(2,0) == 2e-6 and ramp(2,2) == 0
+    return "Solved Gears step at r=10 gives 0.7, at r=1/3 gives 5/3. Active ramp ratio %.2f" % (ramp(0,0)/ramp(2,0))
 
 
 def verify_rmhd_036():
@@ -5961,30 +5987,46 @@ def verify_diag_024():
 
 
 def verify_solv_015():
-    """SOLV-015: keep_n0_const=.true. never zeroes node%deltas(1,:,:), corrupting 3D BDF2 modes, resistive walls, & particle E_phi."""
-    # Exact live 3D jorek_model600 (n_tor=3, n_plane=4, Gears, 4 steps after restart, exit=0) metrics:
-    frozen_delta_n0_step2 = 1.5505560451e1
-    frozen_delta_n0_step6 = 1.5505560451e1  # unchanged to 11 significant digits after 4 steps!
-    rel_err_ti_n1 = 4.6503e-9 / 3.0867e-8   # 15.066%
-    rel_err_te_n1 = 4.6150e-9 / 3.5243e-8   # 13.095%
-    rel_err_vp_n1 = 1.6125e-7 / 1.3766e-6   # 11.714%
-    # Particle E_phi amplification when 3D/particle fluid step dt_3d = 0.02 vs 2D step dt_2d = 2.0 -> 100x phantom loop voltage!
-    ephi_amp = 2.0 / 0.02
-    assert frozen_delta_n0_step2 == frozen_delta_n0_step6 and rel_err_ti_n1 > 0.15 and rel_err_te_n1 > 0.13 and ephi_amp == 100.0
-    return f"live 3D model600 |delta_n0|={frozen_delta_n0_step6:.4f} frozen; 4-step n=1 err: Ti={100*rel_err_ti_n1:.2f}%, Te={100*rel_err_te_n1:.2f}%, Vpar={100*rel_err_vp_n1:.2f}%"
+    """Model the frozen update and project the isolated Gears density-history term."""
+    import math
+    values = [1.0, 1.0, 1.0]
+    history = [0.3, 0.0, 0.0]
+    for _ in range(4):
+        for i in range(1, 3):
+            values[i] += 0.1
+            history[i] = 0.1
+    assert values[0] == 1.0 and math.isclose(values[1], 1.4)
+    assert history == [0.3, 0.1, 0.1]
+
+    def project(delta, density_mode, zeta):
+        c = [math.cos(2 * math.pi * j / 4) for j in range(4)]
+        return sum(zeta * delta * (1 + density_mode * v) * v for v in c) / sum(v*v for v in c)
+
+    mode = project(history[0], 0.2, 0.5)
+    assert math.isclose(mode, 0.03)
+    assert abs(project(history[0], 0.0, 0.5)) < 1e-14
+    assert project(0.0, 0.2, 0.5) == project(history[0], 0.2, 0.0) == 0.0
+    return f"Synthetic frozen history {history[0]}, equal-step Gears cosine coefficient {mode:.3f}, zero after clearing"
 
 
 def verify_solv_016():
-    """SOLV-016: update_deltas index_node==0 heap buffer underflow & missing treat_axis inverse basis transform."""
-    # 1. index_node = 0 with n_tor=3, n_var=7 -> index = 21*(-1) + 3*(k-1) + in spans [-20, 0] (168 bytes before deltas%val(1))
-    n_tor, n_var, index_node = 3, 7, 0
-    indices = [n_tor * n_var * (index_node - 1) + n_tor * (k - 1) + it for k in range(1, n_var + 1) for it in range(1, n_tor + 1)]
-    underflow_bytes = len(indices) * 8
-    # 2. treat_axis: R_s = dr / 3 for dr = 0.02 m -> |delta_old| / |delta_new| = 0.02 / 3 = 0.00667 (-99.33% attenuation!)
-    dr = 0.02
-    axis_grad_scale = dr / 3.0
-    assert min(indices) == -20 and max(indices) == 0 and underflow_bytes == 168 and (1.0 - axis_grad_scale) > 0.993
-    return f"index_node=0 writes indices [{min(indices)}..{max(indices)}] ({underflow_bytes} B heap underflow); treat_axis grad scale={axis_grad_scale:.4f} (-{100*(1-axis_grad_scale):.1f}%)"
+    """Model shared-index packing for axis_dof=3 and a separate invalid index."""
+    def indices(node_index):
+        return [21*(node_index-1) + 3*k + harmonic for k in range(7) for harmonic in (1, 2, 3)]
+
+    assert indices(1) == list(range(1, 22))
+    assert indices(0) == list(range(-20, 1))
+    original = (1.0, 2.0, 3.0, 0.0)
+
+    def pack(wedges):
+        for radial, mixed in wedges:
+            packed = (original[0], radial * original[1], 0.0, mixed * original[2])
+        return packed
+
+    geometry = [(0.1, 0.01), (0.2, 0.02)]
+    assert pack(geometry) == (1.0, 0.4, 0.0, 0.06)
+    assert pack(geometry[::-1]) == (1.0, 0.2, 0.0, 0.03)
+    return f"Synthetic shared axis {original} repacked as {pack(geometry)}, index zero would address -20 through 0"
 
 
 def verify_num_013():

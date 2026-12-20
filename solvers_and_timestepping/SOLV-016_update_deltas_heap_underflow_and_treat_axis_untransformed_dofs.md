@@ -1,50 +1,32 @@
-# SOLV-016: `update_deltas` `index_node <= 0` Heap Buffer Underflow & Missing `treat_axis` Inverse Basis Transform, Plus `type_SP_SOLVER%finalize` Preconditioner MPI Leak & `scale_by_cols` `INTSIZE64` Bugs
+# SOLV-016: Axis increments lose their shared basis during repacking and solver cleanup retains preconditioner state
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `SOLV-016` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (`update_deltas.f90` Writes `8 * n_tor * n_var` Bytes Before `deltas%val(1)` Into `malloc` Chunk Metadata Whenever Any Unconstrained DOF Has `index(j) == 0` and Attenuates/Rotates Global `treat_axis` Axis Increments by `~99.3%`; `type_SP_SOLVER%finalize` Leaks All Preconditioner MPI Sub-Communicators; & `scale_by_cols` Truncates 64-Bit `a_mat%ng` Into 32-Bit `counts` and Underflows `lcs%val(0)`)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Solution-Increment Reconstruction, Solver Lifecycle, & Matrix Column Scaling (`communication/update_deltas.f90`, `solvers/mod_sparse_data.f90`, `matrix/scale_by_cols.f90`) |
-| **Affected File(s)** | [communication/update_deltas.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/update_deltas.f90#L15-L41); [solvers/mod_sparse_data.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse_data.f90#L94-L155); [matrix/scale_by_cols.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/scale_by_cols.f90#L12-L35) |
-| **Affected Models** | **All JOREK models** (`kinetic_main` every step at `mod_jorek_timestepping.f90:241, 426`; `use_newton = .true.` every Newton step at `mod_newton_solver.f90:90`; all solvers calling `finalize` or `scale_by_cols`) |
-| **Trigger Conditions** | **Bug 1:** Any `update_deltas` call with an unindexed DOF `index(j) == 0` (e.g. `n_order >= 5` GVEC or orphan mesh nodes) or `treat_axis = .true.`. **Bug 2:** Calling `solver%finalize()`. **Bug 3:** `scale_by_cols` under `-DINTSIZE64` (`ng > 2^{31}-1`) or 0-padded/0-based `jcn(k) <= 0` |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Affected File(s)** | [communication/update_deltas.f90:15-41](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/update_deltas.f90#L15-L41), [solvers/mod_sparse_data.f90:105-155](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse_data.f90#L105-L155), [matrix/scale_by_cols.f90:11-35](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/scale_by_cols.f90#L11-L35) |
+| **Affected Models** | Shared MHD increment packing, iterative solver cleanup and MUMPS/PaStiX column scaling |
+| **Trigger Conditions** | Repacking treated axis nodes, supplying invalid indices or changed dimensions, finalizing an iterative solver or exceeding the MPI scaling count exposes these paths. |
+| **Git Provenance** | [`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22), [`a35d1163d2`](https://github.com/iterorganization/JOREK/commit/a35d1163d295efa5caf98e96db5d324078defd70) (2022-02-21), [`79d562af12`](https://github.com/iterorganization/JOREK/commit/79d562af1289ddd067084eec257e8c4cf770957b) (2022-07-05), [`12e10fe050`](https://github.com/iterorganization/JOREK/commit/12e10fe050dc3f189e4123be15e79cd56e9f4928) (2023-01-22) |
 
 ---
 
-## 1. Detailed Bug Cluster & Proofs
+## 1. Findings and reach
 
-*(Strictly distinct from [SOLV-001](SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md) [`mod_newton_solver.f90:89` `update_values` overwriting `node%deltas`], [SOLV-004](SOLV-004_construct_matrix_keep_n0_treat_axis_and_direct_const.md) [`update_values.f90`], and [SOLV-006](SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md) [`USE_PASTIX6`].)*
+1. [Main packs increments before stepping](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L655-L655) and [after updating the nodes](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L772-L773). [Coupled stepping](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_jorek_timestepping.f90#L425-L426) does likewise. [Newton](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_newton_solver.f90#L78-L111) repacks only on later unconverged iterations. [The packer](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/update_deltas.f90#L15-L41) skips constrained nodes but trusts the index and allocates only when unassociated. Reuse after growth could exceed capacity. With three harmonics and seven variables, a synthetic zero index addresses −20 through 0. A gfortran bounds check stopped at −20. These 21 doubles span 168 bytes before the vector, with no established allocator damage. No valid input producing this index was identified. [GVEC requires cubic order](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/mod_import_gvec.f90#L82-L89) and [assigns positive indices](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/mod_import_gvec.f90#L461-L489). [Startup disallows higher-order axis treatment](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_startup_teardown.f90#L178-L187).
 
-1. **`update_deltas.f90` Heap Buffer Underflow (`index_node <= 0`) & Missing `treat_axis` Inverse Basis Transform (`L15-L41`):**
-   ```fortran
-   do i = 1, node_list%n_nodes
-    if ((.not. node_list%node(i)%constrained)) then
-     do j=1,n_degrees
-       index_node = node_list%node(i)%index(j)
-       do k=1,n_var
-         do in=1,n_tor
-           index = n_tor*n_var * (index_node - 1) + n_tor*(k-1) + in
-           deltas%val(index) = node_list%node(i)%deltas(in,j,var_index(k))
-   ```
-   - **Heap underflow:** Unlike `communication/update_values.f90:72, 83, 94` (`if (index .gt. 0)`), `update_deltas.f90` never checks `index_node > 0`. Any unconstrained node DOF with `index(j) == 0` computes `index` in `[-(n_tor*n_var - 1), 0]`, writing `8 * n_tor * n_var` bytes (`168 B` at `n_tor=3, n_var=7`) **before `deltas%val(1)` into allocator chunk metadata** (and `L15-L19` never reallocates `deltas%val` if `node_list%n_dof` grows).
-   - **Missing `treat_axis` inverse transform $(P^{(i)})^{-1}$:** Under `treat_axis = .true.`, all $N_\theta$ axis wedge nodes share global Cartesian DOFs `index(1:3)` representing $(1, \partial_R, \partial_Z)$ while `node(i)%deltas` stores local Hermite derivatives $\delta\mathbf{x}_{\text{old}}^{(i)} = P^{(i)}\delta\mathbf{x}_{\text{new}}$. Omitting `old_to_new_dofs_on_the_axis` overwrites the global Cartesian axis slots $N_\theta$ times with raw local $(\partial_s, \partial_t, \partial_{st})$ of the final wedge node — attenuated by $|R_s| \sim \Delta r / 3 \approx 6.7\times 10^{-3}$ (**`~99.3%` amplitude loss** for $\Delta r = 0.02\,\text{m}$) and polluting the penalized 4th axis DOF with $\partial_{st}$.
-2. **`type_SP_SOLVER%finalize` Leaks Preconditioner MPI Communicators & State (`solvers/mod_sparse_data.f90:L125-L155`):**
-   `finalize(self)` cleans up `ptss`, `mmss`, `spss`, and `newton`, but **never calls `reset_preconditioner(self%pc)`**, leaking `MPI_COMM_N`, `MPI_COMM_MASTER`, `MPI_COMM_TRANS`, `MPI_GROUP_WORLD`, `MPI_GROUP_MASTER`, `pc%mat`, `pc%rhs`, and `pc%row_index` while leaving `pc%initialized = .true.` dirty across re-setups; `newton_setup` (`L147-L155`) also omits `self%it = 1`.
-3. **`scale_by_cols.f90` 32-Bit `counts` Truncation Under `INTSIZE64` & Unchecked `jcn(k) <= 0` Underflow (`L12, L23-L35`):**
-   Truncates 64-bit `integer(kind=int_all) :: a_mat%ng` into 32-bit `integer :: counts` (`L12, L28`) for `MPI_AllReduce` and indexes `lcs%val(j)` / `a_mat%column_scaling(j)` with unchecked `j = a_mat%jcn(k)` (underflowing on 0-based `a_mat%indexing == 0` or zero-padded COO slots).
+   [Treated wedges share four indices](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_flux_surface.f90#L510-L526). [Updating values](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/update_values.f90#L42-L60) maps global increments into [local derivatives](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/mod_axis_treatment.f90#L301-L326). Repacking copies those directly, so the final wedge wins. In a two-wedge harness with stub storage and the pinned transformation, global (1,2,3,0) became (1,0.4,0,0.06) for last-wedge derivative rows (0.2,0) and (0,0.02) with axis_dof=3. This geometry-dependent discrepancy affects [vector diagnostics](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L797-L797). The next solve overwrites the vector and Newton accumulates fresh corrections separately. No universal attenuation or changed physical state was established. [One regression enables treatment](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_600_novpar_T_all/input#L81-L81).
 
----
+2. [Finalization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse_data.f90#L125-L144) leaves preconditioner initialization, pointer storage and [communicators and groups](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_preconditioner.f90#L79-L102) intact. [Main finalizes after the loop](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L986-L995), limiting repeated leakage there. [Reset](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_preconditioner.f90#L296-L346) assumes allocated targets and omits MPI cleanup. Newton initializes its counter to one, [sets it each iteration](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_newton_solver.f90#L60-L62) and resets it at finalization.
 
-## 2. Minimal Reproduction
+3. [Column scaling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/scale_by_cols.f90#L11-L35) narrows `ng` to a default integer and trusts one-based columns. Oversized counts or zero indices are hazards. [MUMPS](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solve_mumps_all.f90#L33-L38) and [PaStiX](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_pastix.f90#L159-L166) can invoke it. No zero-based caller was demonstrated.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_solv_016`).
+## 2. Repair
 
----
+Check indices and capacity, keep solver-basis increments separately, free owned targets and MPI handles before reuse, validate column conventions and chunk large reductions.
 
-## 3. Fix Proposals
+## 3. Git history
 
-1. In `communication/update_deltas.f90`, reallocate `deltas%val` when `deltas%n /= node_list%n_dof`, guard `if (index_node <= 0) cycle`, and invert the $2\times 2$ Jacobian block of `Pmat` once for `treat_axis .and. node%axis_node` (setting DOF 4 to `0.d0`).
-2. Call `if (self%pc%initialized) call reset_preconditioner(self%pc)` in `mod_sparse_data.f90:finalize` and set `self%it = 1` in `newton_setup`.
-3. In `matrix/scale_by_cols.f90`, offset by `1 - a_mat%indexing`, guard `1 <= j <= a_mat%ng`, and chunk `MPI_AllReduce` when `a_mat%ng > huge(0_4)`.
+[`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) imported unchecked packing on 2008-07-22. [`a35d1163d2`](https://github.com/iterorganization/JOREK/commit/a35d1163d295efa5caf98e96db5d324078defd70) introduced the current per-wedge conversion on 2022-02-21. [`79d562af12`](https://github.com/iterorganization/JOREK/commit/79d562af1289ddd067084eec257e8c4cf770957b) added backend finalization on 2022-07-05. [`12e10fe050`](https://github.com/iterorganization/JOREK/commit/12e10fe050dc3f189e4123be15e79cd56e9f4928) narrowed counts on 2023-01-22. [`a9eea8fd80`](https://github.com/iterorganization/JOREK/commit/a9eea8fd805cf274aa1a13f2370a1ed1ded7d6a8) changed vector storage on 2023-01-31. [`74618b97f5`](https://github.com/iterorganization/JOREK/commit/74618b97f5e45785de1c6514a944d33808e15f0b) moved finalization on 2023-03-07.
