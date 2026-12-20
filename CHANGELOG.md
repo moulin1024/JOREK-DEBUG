@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — [Updated publication impact](reports/publication_impact_report.md) for all 39 merged records. The ten promotions prompted 15 comparisons across 14 papers. The three rerun candidates concern sheath heat, D ionization and physical carbon sputtering. Six checks require more input data and six suggested links were excluded for the described setups. The portal now derives these counts, the 121-paper inventory and 22 figures from the report. Earlier letter grades remain screening priorities.
+
 - **2026-12-20** — Aligned 25 further numerical checks with the merged records, including the recombination chronology, withdrawn hyper-resistivity claim and limits of standalone wall and diagnostic examples.
 
 - **2026-12-20** — Counted the model183 open current penalty once under STEL-010 at T1. FEM-001 stays T2 for its separate particle-coordinate derivatives. Added warped and flat boundary controls and corrected the interpolation checks.

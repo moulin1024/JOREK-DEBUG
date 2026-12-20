@@ -4,6 +4,8 @@ This repository tracks physics, mathematical, numerical and software findings in
 
 > **Merged audit · 20 December 2026.** The current registry contains **17 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
 >
+> **[Publication impact update](reports/publication_impact_report.md).** For the ten promotions, 15 comparisons in 14 papers yielded three rerun candidates, six input checks and six exclusions. No corrected rerun establishes a change to a published result.
+>
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
