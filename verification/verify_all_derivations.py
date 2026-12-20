@@ -7373,6 +7373,14 @@ def verify_part_043():
 
 
 
+def kinetic_measurements(relative_path):
+    """Read the recorded kinetic comparisons with the standard library."""
+    import csv
+    from pathlib import Path
+    with (Path(__file__).parent / relative_path).open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
 def verify_part_044():
     """Compare integrated ion losses with the summed kinetic birth weights."""
     dt, n0, h = 5e-7, 1e20, 1e-3
@@ -7396,7 +7404,33 @@ def verify_part_044():
             assert_close(2 * (half_births - half_loss), births - loss)
     assert_close(loss, 1.206590795e7)
     assert_close(births, 8.192277908e8)
-    return "One receiver gives 33.948 times the ion loss below the density threshold. Two receivers double the birth integral."
+    for build in ("1T", "2T"):
+        rows = kinetic_measurements(f"kinetic_recombination/density_{build}.csv")
+        assert len(rows) == 12
+        final = {}
+        for row in rows:
+            step = int(row["step"])
+            n = float(row["nD_initial_m3"])
+            scale = row["rho_min_neg"]
+            expected = float(row["rho_1"] if scale == "omitted" else scale) * n0
+            assert_close(float(row["threshold_m3"]), expected)
+            gain = float(row["neutral_gain"])
+            sink = float(row["ion_loss"])
+            volume = float(row["volume_m3"])
+            excess = (gain - sink) / (n * volume)
+            assert_close(float(row["excess_fraction"]), excess, abs_tol=0.0)
+            if step == 1:
+                x = n / expected
+                ratio = ((1 + math.exp(2*x - 2)) / (2*x))**2 if x < 1 else 1
+                assert_close(gain / sink, ratio, rel_tol=2e-4)
+            else:
+                assert step == 20
+                final[row["case"]] = excess
+        assert_close(final["explicit"], 7.951e-7, rel_tol=1e-4)
+        assert_close(final["fallback_1"], 0.00113936, rel_tol=2e-5)
+        assert_close(final["near"], 3.3524e-5, rel_tol=2e-5)
+        assert abs(final["explicit_1"]) < 2e-10 and abs(final["near_control"]) < 3e-8
+    return "At 2 eV with the preset density scale the excess reaches 0.114% of the initial ion count in 10 μs."
 
 
 def verify_part_045():
@@ -7428,7 +7462,17 @@ def verify_part_045():
         assert_close(2 * value, control)
     assert_close(pure[1], 27.03011694)
     assert_close(mixed[1], -100.2864076)
-    return "At equal impurity charge and D density, recombination is 55.31% low at 2 eV. The corrected continuum term changes sign at 1.7 eV."
+    rows = kinetic_measurements("kinetic_recombination/charge_sensitivity.csv")
+    scan = {(float(r["Te_eV"]), float(r["q_over_nD"])): r for r in rows}
+    for ratio, expected in ((0.05, 5.51), (0.1, 10.48), (0.2, 19.09), (0.3, 26.28), (1, 55.31)):
+        row = scan[2, ratio]
+        assert_close(float(row["rate_code_m-3_s-1"]), base[0])
+        pct = 100 * (1 - base[0] / float(row["rate_ref_m-3_s-1"]))
+        assert_close(pct, expected, abs_tol=0.005)
+        assert_close(pct, float(row["shortfall_pct"]))
+    assert 0 < float(scan[1.7, 0.299]["continuum_ref_W_m-3"]) < 0.06
+    assert -0.05 < float(scan[1.7, 0.3]["continuum_ref_W_m-3"]) < 0
+    return "At 2 eV the recombination shortfall grows from 5.51% to 26.28% as q/n_D increases from 0.05 to 0.30."
 
 
 def verify_part_046():
@@ -7454,7 +7498,20 @@ def verify_part_046():
     assert_close(loss(reference), 0.2153574006)
     assert_close(loss(particle), 0.3094603671)
     assert_close(loss(particle) / loss(reference) - 1, 0.4369618423)
-    return "At 10 eV the 2T particle correction gives 13.61 eV and increases the ion gain by 43.70%."
+    def temperature_data(build):
+        rows = kinetic_measurements(f"kinetic_recombination/temperature_{build}.csv")
+        return {r["case"]: r for r in rows}
+
+    one, two, corrected = map(temperature_data, ("1T", "2T", "corrected_2T"))
+    for data in (one, two, corrected):
+        assert float(data["below_cutoff"]["ionised_D"]) == 0
+    for case, factor in (("near_cutoff", 3.609), ("edge", 3.414), ("cool", 2.714),
+                         ("xpoint", 1.527), ("warm", 1), ("near_cutoff_reference", 1)):
+        ratio = float(two[case]["scd_m3_s"]) / float(one[case]["scd_m3_s"])
+        assert_close(ratio, factor, abs_tol=0.0005)
+        for key in ("scd_m3_s", "ionised_D", "fluid_gain", "line_W"):
+            assert_close(float(corrected[case][key]), float(one[case][key]), abs_tol=0.0)
+    return "At 1.01 eV the 2T ionisation coefficient is 3.609 times the 1T value. The corrected 2T sweep matches 1T."
 
 
 def verify_part_047():
@@ -7475,7 +7532,30 @@ def verify_part_047():
                     assert_close(increment, 2 / 3)
                 previous = q
             assert_close(total, limit if mode == "gears" else 1.0, rel_tol=1e-12)
-    return "Gears retains 67.5% or 146.67% of an isolated pulse after a step change. Matching the source history restores balance."
+    # Reconstruct the sustained-puff recurrence from the measured transfers.
+    for build in ("1T", "2T"):
+        rows = kinetic_measurements(f"kinetic_gears/sustained_{build}.csv")
+        for scheme in ("Gears", "Crank-Nicholson"):
+            for ratio, residual in ((0.5, -0.030768), (1, 0.0), (2, 0.061420)):
+                series = [r for r in rows if r["scheme"] == scheme and float(r["ratio"]) == ratio]
+                assert len(series) == 6 + int(4 / ratio) + 11
+                total = projected = increment = 0.0
+                dt = 20.0
+                for i, row in enumerate(series, 1):
+                    assert int(row["step"]) == i
+                    previous_dt, dt = dt, float(row["dt_us"])
+                    r = dt / previous_dt
+                    z = r / (1 + r) if scheme == "Gears" else 0
+                    q = float(row["projected_D"]) / 8e15
+                    increment = (q + z * r * increment) / (1 + z)
+                    total += increment
+                    projected += q
+                    measured = float(row["ion_gain"]) / 8e15
+                    assert_close(measured, total, rel_tol=0, abs_tol=2e-6)
+                assert_close(projected, 1.0, rel_tol=1e-8)
+                assert_close(measured - projected, residual if scheme == "Gears" else 0,
+                             abs_tol=2e-6)
+    return "Changing the interval during a sustained puff leaves a 3.08% deficit or a 6.14% excess in the Gears transfer."
 
 
 TESTS = [

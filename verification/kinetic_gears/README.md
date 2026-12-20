@@ -2,6 +2,8 @@
 
 [PART-047](../../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) compares the actual loss of kinetic D atoms with the integrated change of the model600 ion density. [pulse.py](pulse.py) advances the full particle and fluid equations on a 60-element circular mesh. It uses the [same input template](../kinetic_recombination/circular.in), quadrature and SI normalisation as PART-044.
 
+The [sustained puff and Crank–Nicolson controls](sustained.md) test a step change midway through steady injection and compare the default integrator with Gears. The [fixed-step follow-up](fixed_step.md) tracks the decay after a pulse.
+
 ## Reproduction
 
 Use JOREK [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be). Follow the [build instructions](../kinetic_recombination/coupled.md#build-the-fluid-and-particle-programs) for one or both temperature builds. Supply both `jorek_model600` and `kinetic_main` in each build directory. Use Python 3.10 or later with NumPy and h5py. Place the [five hydrogen tables](../kinetic_recombination/SHA256SUMS) in one directory using the [data instructions](../kinetic_recombination/coupled.md#prepare-the-atomic-data). The script checks their SHA-256 digests.

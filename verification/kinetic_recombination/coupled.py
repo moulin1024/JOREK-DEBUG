@@ -139,6 +139,75 @@ def seed(p, template, q):
     shutil.copyfile(path, p / "seed.h5")
 
 
+def density_study(out, case):
+    """Compare single-receiver builds with the configured or fallback density scale."""
+    rows = []
+    steps = 20
+    # rho_min_neg=None removes the namelist entry, selecting rho_1.
+    for name, density, rho1, threshold in (
+        ("explicit", 1e16, 0.01, 1e-3),
+        ("fallback_001", 1e17, 0.01, None),
+        ("fallback_1", 1e19, 1.0, None),
+        ("explicit_1", 1e19, 1.0, 1e-3),
+        ("near", 8e19, 1.0, None),
+        ("near_control", 8e19, 1.0, 1e-3),
+    ):
+        options = dict(n=density, rho1=rho1, threshold=threshold, steps=steps)
+        off, zero, *_ = case(name + "_off", receivers=0, **options)
+        on, weights, births, *_ = case(name, **options)
+        assert zero == 0 and len(births) == steps
+        scale = (rho1 if threshold is None else threshold) * N0
+        # The fluid sink is implicit. Compare it with the fixed-state
+        # prediction at step 1 up to the small time integration error.
+        r = density / scale
+        ratio = (0.5 * (1 + math.exp(2 * r - 2)) / r) ** 2 if r < 1 else 1.0
+        for step in (1, steps):
+            file = f"jorek{step:06d}.h5"
+            with h5py.File(on / file) as f, h5py.File(off / file) as ctrl:
+                for key in ("vertex", "x", "size"):
+                    np.testing.assert_array_equal(f[key][:], ctrl[key][:])
+                drho = ctrl["values"][4:5, :, 0, :] - f["values"][4:5, :, 0, :]
+                *_, dv, diff = points(f, drho)
+                volume = dv.sum()
+                ions = (dv * diff[0]).sum() * N0
+            gain = births[0] if step == 1 else weights
+            assert math.isclose(gain, births[:step].sum(), rel_tol=1e-7)
+            assert ions > 0
+            if step == 1:
+                assert math.isclose(gain / ions, ratio, rel_tol=2e-4)
+            rows.append(
+                dict(
+                    case=name,
+                    step=step,
+                    interval_s=DT,
+                    Te_initial_eV=2,
+                    nD_initial_m3=density,
+                    rho_1=rho1,
+                    rho_min_neg="omitted" if threshold is None else threshold,
+                    threshold_m3=scale,
+                    volume_m3=volume,
+                    ion_loss=ions,
+                    neutral_gain=gain,
+                    gain_over_loss=gain / ions,
+                    excess_m3_s=(gain - ions) / (volume * step * DT),
+                    excess_fraction=(gain - ions) / (density * volume),
+                )
+            )
+        print(
+            name, "excess after 20 intervals", rows[-1]["excess_fraction"], flush=True
+        )
+    final = {r["case"]: r["excess_fraction"] for r in rows if r["step"] == steps}
+    assert 1e-3 < final["fallback_1"] < 1.2e-3
+    assert 3e-5 < final["near"] < 4e-5
+    assert abs(final["explicit_1"]) < 1e-8 and abs(final["near_control"]) < 1e-7
+    assert 7e-7 < final["explicit"] < 9e-7
+    with (out / "results.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    print("PASS. Reproduced the PART-044 density-scale dependence.")
+
+
 def experiment(args):
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
@@ -147,8 +216,11 @@ def experiment(args):
     load_tables(initial, args.tables)
     template = (HERE / "circular.in").read_text()
 
-    def inputs(steps, dt, groups, threshold=1e-3):
-        return template.format(
+    def inputs(steps, dt, groups, threshold=1e-3, rho1=0.5):
+        text = template.replace("rho_1 = 0.5", f"rho_1 = {rho1}")
+        if threshold is None:
+            text = text.replace("rho_min_neg   = {threshold}", "")
+        return text.format(
             tstep=dt / TIME,
             steps=steps,
             restart=".true." if steps else ".false.",
@@ -178,6 +250,7 @@ def experiment(args):
         steps=1,
         q=None,
         ionise=False,
+        rho1=0.5,
     ):
         p = out / name
         p.mkdir()
@@ -205,8 +278,13 @@ def experiment(args):
             groups += group(2, "N01")
         if restart:
             seed(p, out / "template/part_restart_init.h5", q)
-        (p / "input").write_text(inputs(steps, dt, groups, threshold))
+        (p / "input").write_text(inputs(steps, dt, groups, threshold, rho1))
         log = launch(p, args.build / "kinetic_main")
+        if threshold is None:
+            assert "profiles (T_1 and/or rho_1) will be used instead" in log
+            assert math.isclose(
+                float(re.search(r"rho_1\s*=\s*(\S+)", log).group(1)), rho1
+            )
         assert "End of simulation" in log and log.count("After step ") == steps
         assert (p / f"jorek{steps:06d}.h5").is_file()
         # Validate the closed inventory independently of the recombination diagnostic.
@@ -248,6 +326,9 @@ def experiment(args):
             max_abs_q_error_m3=max_q_error if restart else "",
         )
         return p, weights, births, prb, lost
+
+    if args.density_study:
+        return density_study(out, case)
 
     def measure(test, ctrl, dt, te):
         """Integrate the difference field before summing to preserve small losses."""
@@ -383,6 +464,11 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "output", type=Path, help="New directory for all inputs, logs and HDF5 states"
+    )
+    parser.add_argument(
+        "--density-study",
+        action="store_true",
+        help="Run the twenty-interval paired density controls for PART-044",
     )
     args = parser.parse_args()
     args.build = args.build.resolve()

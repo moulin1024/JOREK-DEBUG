@@ -59,6 +59,33 @@ At $T_e=2$ eV the measured ratios of neutral gain to ion loss were
 
 At 0.5 μs the dilute case created $8.08376\times10^{10}$ neutral atoms and lost $2.38122\times10^9$ ions. Lowering the threshold alone restored agreement. Adding a second receiving group doubled the marker sum while the ion loss remained unchanged. The small departure from unity in the high-density single-group control decreases with timestep, as expected for explicit births and an implicit fluid update.
 
+### Twenty-interval density study
+
+Run the optional study from JOREK-DEBUG with the same executables and atomic data. It writes one `results.csv` per build. Compare the [1T measurements](density_1T.csv) and [2T measurements](density_2T.csv).
+
+```sh
+export OMPI_MCA_btl=self
+python3 verification/kinetic_recombination/coupled.py /path/to/1T "$tables" /tmp/density-1T --density-study
+python3 verification/kinetic_recombination/coupled.py /path/to/2T "$tables" /tmp/density-2T --density-study
+```
+
+Each build runs six pairs of 20 intervals with recombination on and off. The density and temperature fields start uniform. Both species temperatures start at 2 eV. One group receives the neutral source. Twenty 0.5 μs intervals span 10 μs of particle evolution. We match the fluid step indices, avoiding any dependence on the [fluid timestamp offset](../../particles_and_rng/PART-015_kinetic_main_step1_double_tnow_and_variable_dt_inductive_ephi.md).
+
+Omitting `rho_min_neg` activates the [fallback to the input value of `rho_1`](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/corr_neg_include.f90#L267-L276). The driver checks the startup warning and the reported `rho_1`. The `explicit` case uses the X-point scale of 0.001. The `fallback_001` case omits the scale while retaining the X-point value `rho_1=0.01`. These two examples have different initial plasma densities. To isolate the effect of omitting the scale, compare `fallback_1` with `explicit_1` at $10^{19}$ m⁻³ and `near` with `near_control` at $8\times10^{19}$ m⁻³. Both pairs use the preset `rho_1=1`.
+
+`ion_loss` integrates the difference between the two runs at the same step. `neutral_gain` is the logged birth count after the first step and the total surviving deuterium marker weight after step 20. The latter must match the sum of all birth counts. For initial density $n_D$, volume $V$ and $k$ steps of length $\Delta t$, the cumulative `excess_fraction` is $(B-L)/(n_D V)$ and the mean `excess_m3_s` is $(B-L)/(k\Delta t V)$. These quantities use the count $B$ of new neutrals and the loss $L$ of fluid ions. They distinguish the reaction ratio from the change in the initial particle inventory.
+
+| Case | Excess fraction after 10 μs in 1T | Excess fraction after 10 μs in 2T |
+|---|---:|---:|
+| explicit | 7.951 × 10⁻⁷ | 7.951 × 10⁻⁷ |
+| fallback_001 | 8.410 × 10⁻⁶ | 8.410 × 10⁻⁶ |
+| fallback_1 | 1.13937 × 10⁻³ | 1.13935 × 10⁻³ |
+| explicit_1 | 1.546 × 10⁻¹⁰ | 1.656 × 10⁻¹⁰ |
+| near | 3.35236 × 10⁻⁵ | 3.35241 × 10⁻⁵ |
+| near_control | 2.039 × 10⁻⁸ | 2.340 × 10⁻⁸ |
+
+The small residuals above the explicit threshold include the time discretisation difference between explicit marker creation and an implicit sink. The study deliberately imposes cold plasma below an equilibrium profile scale. It does not establish how often such conditions occur in production.
+
 ## PART-045 · Vary the electron count at fixed deuterium density
 
 The runner places one nitrogen marker at each of the 960 quadrature points, with weight proportional to the quadrature volume. It changes only the initial charge between the neutral and singly ionised cases. The nitrogen reactions and collisions are off. The program performs the particle push, charge projection and fluid solve. The test reconstructs the projected field from `aux_values` on each step. For $n_D=q=5\times10^{19}$ m⁻³, the projected charge agrees with the prescribed value within $2\times10^{-12}$ relative. In both builds the neutral and charged cases gave identical saved fluid fields, D creation counts and corrected continuum loss over two steps.

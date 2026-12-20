@@ -69,6 +69,8 @@ def experiment(args):
         assert f["values"].shape in ((7, 4, 1, 72), (8, 4, 1, 72))
         assert f["central_density"][0] == 1
         two = f["values"].shape[0] == 8
+    if args.corrected and not two:
+        raise ValueError("--corrected requires a two-temperature build")
     print("2T" if two else "1T", out, flush=True)
     records = {}
 
@@ -152,6 +154,14 @@ def experiment(args):
     case("cool", te=5)
     case("cool_expected", te=corrected(5, FLOOR / (2 * SCALE)), h=1e-8)
     case("cool_effective", te=corrected(5, FLOOR / SCALE), h=1e-8)
+    # Check the raw temperature gate separately from the smoothed lookup.
+    case("below_cutoff", te=0.99)
+    case("near_cutoff_reference", te=1.01, h=1e-8)
+    cold = {"near_cutoff": 1.01, "edge": 2}
+    for label, t in cold.items():
+        case(label, te=t)
+        case(label + "_expected", te=corrected(t, FLOOR / (2 * SCALE)), h=1e-8)
+        case(label + "_effective", te=corrected(t, FLOOR / SCALE), h=1e-8)
     case("xpoint_half", dt=DT / 2)
     case("reference_half", h=1e-8, dt=DT / 2)
     if two:
@@ -176,7 +186,15 @@ def experiment(args):
     same("half_threshold", "reference")
     same("warm", "warm_reference")
     same("xpoint", "effective" if changed else "reference")
-    same("cool", "cool_effective" if changed else "cool_expected")
+    for label in ("cool", *cold):
+        same(label, label + ("_effective" if changed else "_expected"))
+    assert records["below_cutoff"]["ionised_D"] == 0
+    assert records["below_cutoff"]["line_W"] == 0
+    assert records["near_cutoff_reference"]["scd_m3_s"] > 0
+    for label, ratio in (("near_cutoff", 3.609), ("edge", 3.414), ("cool", 2.714)):
+        effective = records[label + "_effective"]["scd_m3_s"]
+        expected = records[label + "_expected"]["scd_m3_s"]
+        assert math.isclose(effective / expected, ratio, rel_tol=5e-4)
     for run in ("xpoint", "reference"):
         same(run, run + "_half", ("scd_m3_s", "line_W"))
     if two:
