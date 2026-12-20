@@ -86,7 +86,8 @@
     <div class="footer-inner">
       <div>
         <strong>JOREK-DEBUG</strong> · Software risk assessment for
-        <a href="https://github.com/iterorganization/JOREK" target="_blank" rel="noopener">iterorganization/JOREK</a>
+        <!-- Older cached clients still update these two elements at startup. -->
+        <a id="baseline-chip" href="https://github.com/iterorganization/JOREK" target="_blank" rel="noopener"><span id="baseline-text">iterorganization/JOREK</span></a>
       </div>
       <div id="footer-meta" class="footer-meta"></div>
     </div>
@@ -116,6 +117,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/python.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/cpp.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/bash.min.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/app.js" data-portal="data/portal.json"></script>
 </body>
 </html>

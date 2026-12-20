@@ -12,6 +12,7 @@ Usage:
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -443,6 +444,22 @@ def extract_source_paths(affected_files_md):
     return paths
 
 
+def version_dashboard(index_html, out_dir):
+    """Keep the page, styles, script and data in one browser cache generation."""
+    assets = ("assets/app.css", "assets/app.js", "data/portal.json")
+    digest = hashlib.sha256(index_html.encode("utf-8"))
+    for name in assets:
+        with open(os.path.join(out_dir, name), "rb") as fh:
+            digest.update(fh.read())
+    version = digest.hexdigest()[:16]
+    for name in assets:
+        ref = f'"{name}"'
+        if index_html.count(ref) != 1:
+            raise ValueError(f"Expected one dashboard reference to {name} in index.html")
+        index_html = index_html.replace(ref, f'"{name}?v={version}"')
+    return index_html
+
+
 def build_site(repo_root, out_dir):
     baseline_path = os.path.join(repo_root, "jorek_baseline.json")
     manifest = json.load(open(baseline_path, "r", encoding="utf-8"))
@@ -698,22 +715,22 @@ def build_site(repo_root, out_dir):
         for name in sorted(figure_names):
             shutil.copy2(os.path.join(repo_root, "reports", "figures", name), dest)
 
-    # Describe the same inventory and evidence scope as the report.
-    built_index = os.path.join(out_dir, "index.html")
-    if os.path.exists(built_index):
-        with open(built_index, "r", encoding="utf-8") as fh:
-            idx_html = fh.read()
-        idx_html = idx_html.replace(
-            "Review findings by severity",
-            f"Review {len(bugs_data)} findings by severity",
-        )
-        with open(built_index, "w", encoding="utf-8") as fh:
-            fh.write(idx_html)
-
     # Write portal JSON payload
     json_path = os.path.join(out_dir, "data", "portal.json")
     with open(json_path, "w", encoding="utf-8") as fh:
         json.dump(portal_payload, fh, ensure_ascii=False, separators=(",", ":"))
+
+    # Stamp all three URLs after writing the data so a new page cannot reuse
+    # scripts or styles from a previous layout. Keep the plain paths available.
+    built_index = os.path.join(out_dir, "index.html")
+    with open(built_index, "r", encoding="utf-8") as fh:
+        idx_html = fh.read().replace(
+            "Review findings by severity",
+            f"Review {len(bugs_data)} findings by severity",
+        )
+    idx_html = version_dashboard(idx_html, out_dir)
+    with open(built_index, "w", encoding="utf-8") as fh:
+        fh.write(idx_html)
 
     # Emit .nojekyll to bypass GitHub Pages Jekyll processing
     with open(os.path.join(out_dir, ".nojekyll"), "w", encoding="utf-8") as fh:

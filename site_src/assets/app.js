@@ -419,7 +419,7 @@
         <div class="report-reference">
           <a href="${commit}" target="_blank" rel="noopener">JOREK / ${escapeHtml(m.jorek_branch)} <code>${m.baseline_short}</code> ↗</a>
           <span>Baseline ${reportDate(m.baseline_date)}</span>
-          <span>Upstream review ${reportDate(m.upstream_review_date)}</span>
+          ${m.upstream_review_date ? `<span>Upstream review ${reportDate(m.upstream_review_date)}</span>` : ""}
         </div>
       </div>
       <div class="report-tools">
@@ -1492,11 +1492,18 @@
   }
 
   async function main() {
-    initGlobalEvents();
+    const dataUrl = document.currentScript?.dataset.portal || "data/portal.json";
+    let stage = "load the assessment data";
     try {
-      const resp = await fetch("data/portal.json", { cache: "no-cache" });
+      const resp = await fetch(dataUrl, { cache: "no-cache" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      state.portal = await resp.json();
+      const portal = await resp.json();
+      if (!portal?.meta?.status_groups || !Array.isArray(portal.bugs)) {
+        throw new Error("The assessment data is incompatible with this dashboard version.");
+      }
+      stage = "display the assessment";
+      state.portal = portal;
+      initGlobalEvents();
       state.portal.bugs.forEach((b) => {
         b.refs = threadRefs(b);
         b.search_blob = [
@@ -1532,10 +1539,17 @@
     } catch (err) {
       document.getElementById("app-root").innerHTML = `
         <div class="single-page-card">
-          <h2>Failed to load portal data</h2>
+          <h2>Unable to ${stage}</h2>
           <p><code>${escapeHtml(err.message)}</code></p>
-          <p>If previewing locally, serve <code>_site/</code> over HTTP (e.g. <code>python3 -m http.server -d _site 8000</code>).</p>
+          ${location.protocol === "file:"
+            ? "<p>Serve <code>_site/</code> over HTTP to preview the dashboard locally.</p>"
+            : '<button type="button" class="btn" id="retry-dashboard">Reload dashboard</button>'}
         </div>`;
+      document.getElementById("retry-dashboard")?.addEventListener("click", () => {
+        const url = new URL(location.href);
+        url.searchParams.set("refresh", Date.now());
+        location.replace(url);
+      });
     }
   }
 
