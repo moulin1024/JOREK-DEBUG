@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JOREK software risk assessment</title>
-  <meta name="description" content="JOREK software risk assessment. Review findings by severity, affected component, triggering conditions, impact and remediation status.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232d56bb' d='M16 1L29 6V15Q29 25 16 31Q3 25 3 15V6Z'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M6 16H11L14 10L18 21L21 16H26'/%3E%3C/svg%3E">
+  <title>JOREK-DEBUG — Numerical Bug Reports</title>
+  <meta name="description" content="JOREK physics and numerical bug reports with equations, test cases and proposed corrections.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='white' stroke-width='4' stroke-dasharray='76 24'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,25 +29,30 @@
     <div class="topbar-inner">
       <div class="brand-group">
         <a href="#/" class="brand" id="brand-link">
-          <svg width="29" height="32" viewBox="0 0 32 32" fill="none" stroke-width="2" aria-hidden="true">
-            <path stroke="currentColor" d="M16 2 28 6.5V15Q28 24.5 16 30Q4 24.5 4 15V6.5Z"/>
-            <path stroke="#78b7ff" stroke-linejoin="round" d="M4 16h7l3-6 4 11 3-5h7"/>
-          </svg>
-          <span class="brand-name">JOREK<span>-DEBUG</span></span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="8.5" stroke-dasharray="38 14"></circle>
+              <circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <span class="brand-name">JOREK-DEBUG</span>
+        </a>
+        <a id="baseline-chip" class="baseline-chip" target="_blank" rel="noopener" title="Pinned upstream JOREK baseline commit">
+          <span class="dot"></span>
+          <span id="baseline-text">loading…</span>
         </a>
       </div>
 
-      <nav class="main-nav" aria-label="Report sections">
-        <a href="#/" class="nav-link" data-nav="explorer">Overview</a>
-        <a href="#/findings" class="nav-link" data-nav="findings">Findings</a>
-        <a href="#/publication-impact" class="nav-link" data-nav="publication-impact">Publication impact</a>
-        <a href="#/ledger" class="nav-link" data-nav="ledger">Verification</a>
-        <a href="#/reports" class="nav-link" data-nav="reports">Assessments</a>
-        <a href="#/changelog" class="nav-link" data-nav="changelog">Revision history</a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#/" class="nav-link" data-nav="explorer">Bug Explorer</a>
+        <a href="#/publication-impact" class="nav-link" data-nav="publication-impact">Publication Impact</a>
+        <a href="#/ledger" class="nav-link" data-nav="ledger">Verification Ledger</a>
+        <a href="#/reports" class="nav-link" data-nav="reports">Audit Reports</a>
+        <a href="#/changelog" class="nav-link" data-nav="changelog">Changelog</a>
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" class="icon-btn search-trigger" id="quick-search-btn" title="Search findings (press /)" aria-label="Search findings">
+        <button type="button" class="icon-btn search-trigger" id="quick-search-btn" title="Quick jump to bug or search (press /)">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="7"></circle>
             <path d="M20 20l-3.5-3.5"></path>
@@ -78,18 +83,17 @@
   <main id="app-root" class="app-root">
     <div class="loading-shell">
       <div class="spinner"></div>
-      <p>Loading assessment…</p>
+      <p>Loading JOREK-DEBUG audit database…</p>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
       <div>
-        <strong>JOREK-DEBUG</strong> · Software risk assessment for
-        <!-- Older cached clients still update these two elements at startup. -->
-        <a id="baseline-chip" href="https://github.com/iterorganization/JOREK" target="_blank" rel="noopener"><span id="baseline-text">iterorganization/JOREK</span></a>
+        <strong>JOREK-DEBUG</strong> · Physics and numerical bug reports for
+        <a href="https://github.com/iterorganization/JOREK" target="_blank" rel="noopener">iterorganization/JOREK</a>
       </div>
-      <div id="footer-meta" class="footer-meta"></div>
+      <div id="footer-meta" class="footer-meta">Auto-built from jorek_baseline.json via GitHub Actions</div>
     </div>
   </footer>
 
@@ -102,7 +106,7 @@
           <circle cx="11" cy="11" r="7"></circle>
           <path d="M20 20l-3.5-3.5"></path>
         </svg>
-        <input id="cmd-input" type="text" placeholder="Search by finding, component, PR or keyword…" aria-label="Search all findings" autocomplete="off" spellcheck="false">
+        <input id="cmd-input" type="text" placeholder="Jump to bug ID (e.g. CORE-001, STEL-001), model, file, or keyword…" autocomplete="off" spellcheck="false">
         <kbd>ESC</kbd>
       </div>
       <div id="cmd-results" class="cmd-results"></div>

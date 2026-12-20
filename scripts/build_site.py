@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Static site generator for the JOREK-DEBUG software risk assessment (GitHub Pages).
+Static site generator for the JOREK-DEBUG numerical bug reports (GitHub Pages).
 
 Reads jorek_baseline.json, README.md, CHANGELOG.md, all tracked bug documents,
 companion reports under reports/, and runs verification/verify_all_derivations.py
@@ -725,8 +725,8 @@ def build_site(repo_root, out_dir):
     built_index = os.path.join(out_dir, "index.html")
     with open(built_index, "r", encoding="utf-8") as fh:
         idx_html = fh.read().replace(
-            "Review findings by severity",
-            f"Review {len(bugs_data)} findings by severity",
+            "JOREK physics and numerical bug reports",
+            f"{len(bugs_data)} JOREK physics and numerical bug reports",
         )
     idx_html = version_dashboard(idx_html, out_dir)
     with open(built_index, "w", encoding="utf-8") as fh:
@@ -742,7 +742,7 @@ def build_site(repo_root, out_dir):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Redirecting — JOREK software risk assessment</title>
+  <title>Redirecting — JOREK numerical bug reports</title>
   <meta http-equiv="refresh" content="0; url=/JOREK-DEBUG/">
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0d1117; color: #e6edf3; }
@@ -750,7 +750,7 @@ def build_site(repo_root, out_dir):
   </style>
 </head>
 <body>
-  <p>Redirecting to <a href="/JOREK-DEBUG/">JOREK software risk assessment</a>…</p>
+  <p>Redirecting to <a href="/JOREK-DEBUG/">JOREK numerical bug reports</a>…</p>
 </body>
 </html>
 """

@@ -16,7 +16,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 - **2026-12-20** — Added [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) with [compiled 1T and 2T comparisons](verification/kinetic_recombination/README.md). The registry now contains 240 reports, including 22 T0, with 238 standalone checks.
 
-- **2026-12-20** — Reorganized the portal as a software risk assessment. The executive brief and component matrix lead into the findings register. Individual advisories distinguish the trigger, impact, proposed changes and verification evidence. Upstream coverage includes partial fixes and documented concerns. Only a verified upstream correction closes a finding.
+- **2026-12-20** — Restored the Bug Explorer, equation-level reports and verification ledger. The dashboard keeps versioned assets and data, upstream status, publication links and CSV export.
 
 - **2026-12-20** — Linked 16 errors to 59 testable comparisons in the [publication impact report](reports/publication_impact_report.md). The reader describes the underlying calculation for each of the 318 comparisons, including parallel inertia in the JET pellet plume of Bonfiglio et al. (2026).
 
