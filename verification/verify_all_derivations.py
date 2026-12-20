@@ -2079,12 +2079,33 @@ def verify_part_013():
 
 
 def verify_diag_002():
-    """DIAG-002: live integrals_3D 2T drops Te (2x thermal, 2.83x Ohmic, 3.12x pellet) & n_period."""
-    # Ti = Te = 1 => T_total = 2, T_0 = 2*Te_0
-    assert_close(1.0 / 2.0, 0.5, rel_tol=1e-14, msg="2T thermal energy 2x too low")
-    assert_close((1.0 / 2.0) ** (-1.5), 2.0 * math.sqrt(2.0), rel_tol=1e-12, msg="2T Ohmic eta 2.83x high")
-    assert_close(2.0 ** 1.64, 3.1167, rel_tol=1e-3, msg="2T pellet ablation 3.12x low")
-    return "2T integrals_3D: W_th 2.0x low, Ohmic 2.83x high, pellet 3.12x low; Volume/pellet 1/n_period"
+    """DIAG-002 checks legacy quadrature, reduced density and the last-sample q factor."""
+    periods, planes = 5, 4
+    weight = 2 * math.pi / (periods * planes)
+    rho, ti, te, t_ref, te_ref = 1.0, 1.0, 1.0, 2.0, 1.0
+    volume = sum(weight for _ in range(planes))
+    thermal = 1.5 * periods * volume * rho * ti
+    expected = 1.5 * 2 * math.pi * rho * (ti + te)
+    assert math.isclose(thermal / expected, 0.5)
+    assert math.isclose(volume / (2 * math.pi), 1 / periods)
+    eta_ratio = (ti / t_ref) ** (-1.5) / (te / te_ref) ** (-1.5)
+    pellet_ratio = ((ti / 2) / te) ** 1.64
+    assert math.isclose(eta_ratio, math.sqrt(8))
+    assert 0.320 < pellet_ratio < 0.322
+    # A volume-normalized uniform source cancels the same sector weight.
+    assert math.isclose(sum(weight / volume for _ in range(planes)), 1.0)
+    # Model 600 with no density and with parallel velocity, R=2, |grad u|=1.
+    fields = [0, 1, 0, 0, 0.001, 0]
+    assert math.isclose(abs(fields[4]) * 2**3, 0.008)
+    assert 2**3 == 8 and all(count < 5 for count in (2, 3, 4, 3))
+
+    def q_factors(values):
+        weights = [0.25, 0.75]
+        return sum(weights) * values[-1], sum(w * f for w, f in zip(weights, values))
+
+    assert q_factors([2, 2]) == (2, 2)
+    assert q_factors([2, 4]) == (4, 3.5)
+    return f"Legacy equal-temperature ratios thermal 0.5, uncapped eta {eta_ratio:.3f}, moving-pellet source {pellet_ratio:.3f}, varying F 4 vs 3.5"
 
 
 def verify_diag_003():
@@ -3484,40 +3505,29 @@ def verify_rmhd_025():
 # ---------------------------------------------------------------------------
 
 def verify_vac_004():
-    """VAC-004: Free-boundary active PID coil controller accumulates full PID output every step (1/dt blow-up & double integral)."""
-    KP, KD, KI = 10.0, 0.5, 20.0
-    T_total = 0.01  # 10 ms
+    """VAC-004 compares radial and vertical action cadence and repeated assembly."""
+    def sample(times, period):
+        z_current = r_current = integral = 0.0
+        last = times[0]
+        for now in times:
+            if now > 0:
+                error = 0.02
+                integral += error  # Unit tstep, zero initial integral
+                if now - last > period:
+                    last = now
+                    z_current += 1.e3 * error
+                r_current += 1.e3 * error
+        return z_current, r_current, integral
 
-    def sim_pid_step(n_steps, e_val=0.02):
-        dt = T_total / n_steps
-        z_prev = 0.0
-        z_int = 0.0
-        delta_icoil_code = 0.0
-        for _ in range(n_steps):
-            z_now = e_val
-            z_int += z_now * dt
-            resp_p = KP * z_now
-            resp_d = KD * (z_now - z_prev) / dt
-            resp_i = KI * z_int
-            delta_icoil_code += (resp_p + resp_d + resp_i)
-            z_prev = z_now
-        # Official spec (freebnd_tools.md:53-67) at t = T_total after initial step:
-        # e_n = e_val, (e_n - e_{n-1})/dt = 0 for n>=2, integral = e_val * T_total
-        icoil_spec = KP * e_val + 0.0 + KI * (e_val * T_total)
-        return delta_icoil_code, icoil_spec
-
-    c100, s100 = sim_pid_step(100)
-    c200, s200 = sim_pid_step(200)
-    assert abs(s100 - s200) < 1e-15
-    # Halving dt nearly doubles the coded coil current (1/dt blow-up):
-    dt_blowup_ratio = c200 / c100
-    assert 1.98 < dt_blowup_ratio < 2.01
-    over_spec_100 = c100 / s100
-    assert over_spec_100 > 120.0
-    return (
-        f"PID 100-step I_code/I_spec={over_spec_100:.1f}x; halving dt -> {dt_blowup_ratio:.3f}x current "
-        f"(1/dt blow-up + KI double integral)"
-    )
+    assert sample(range(7), 1.e-9)[:2] == (120, 120)
+    z, r, total = sample(range(7), 2)
+    assert (z, r) == (40, 120)
+    z2, r2, total2 = sample([*range(7), 6], 2)
+    assert (z2, r2) == (40, 140)
+    assert abs(total2 - total - 0.02) < 1.e-12
+    previous_step, next_step, movement = 1.0, 2.0, 0.02
+    assert movement / next_step == 0.5 * (movement / previous_step)
+    return "Period 2 over steps 1-6 gives vertical +40 A and radial +120 A. Reassembly adds 20 A radially."
 
 
 def verify_fem_013():
@@ -3943,31 +3953,29 @@ def verify_num_006():
 
 
 def verify_vac_005():
-    """VAC-005: vacuum_equil 2x heap overflow under GAUSS_ORDER=8 & unoffset equilibrium_VFB PF writes."""
-    # 1. COO triplets emitted inside do ms=1,n_gauss: 32 * n_gauss * n_bnd_elements * n_bnd_nodes
-    n_bnd = 100
-    n_gauss = 8
-    emitted = 32 * n_gauss * n_bnd * n_bnd
-    allocated = 128 * n_bnd * n_bnd
-    overflow_entries = emitted - allocated
-    overflow_mb = overflow_entries * 8 / 1e6
-    assert emitted == 2 * allocated and overflow_entries == 1_280_000
+    """VAC-005 checks boundary capacity and a partially overlapping PF block."""
+    from itertools import product
 
-    # 2. equilibrium_VFB writes I_coils(1..n_pf) instead of I_coils(ind_start_pol_coils..+n_pf-1)
-    ind_start_pol = 11
-    n_pf = 6
-    I_coils_bug = [0.0] * 20
-    I_coils_fix = [0.0] * 20
-    for i in range(1, n_pf + 1):
-        I_coils_bug[i - 1] = 1.0  # overwrites diagnostic coil slots 1..6!
-        I_coils_fix[ind_start_pol + i - 2] = 1.0  # updates actual PF coils 11..16
-    pf_slice_bug = I_coils_bug[ind_start_pol - 1 : ind_start_pol - 1 + n_pf]
-    pf_slice_fix = I_coils_fix[ind_start_pol - 1 : ind_start_pol - 1 + n_pf]
-    assert sum(pf_slice_bug) == 0.0 and sum(pf_slice_fix) == float(n_pf)
-    return (
-        f"GAUSS_ORDER=8 emits {emitted} vs alloc {allocated} (2.0x, +{overflow_mb:.2f} MB OOB); "
-        f"equilibrium_VFB PF update={sum(pf_slice_bug):.0f}/{n_pf} (writes diag slots 1..{n_pf})"
-    )
+    def count(ne, nb, g):
+        loops = (ne, 2, 2, g, 2, 2, nb, 2)
+        return sum(1 for _ in product(*(range(n) for n in loops)))
+
+    assert count(4, 4, 4) == 128 * 4**2 == 2048
+    assert count(4, 4, 8) == 4096
+    assert count(4, 8, 8) == 128 * 8**2
+    excess = 32 * 8 * 100 * 100 - 128 * 100**2
+    assert excess == 1_280_000
+
+    def feedback(first_pf, mapped):
+        currents = [0] * (first_pf - 1) + [100, 200]
+        for i, current in enumerate((100, 200)):
+            currents[(first_pf - 1 if mapped else 0) + i] = current * 1.5
+        return currents
+
+    assert feedback(1, False) == feedback(1, True) == [150, 300]
+    assert feedback(2, False) == [150, 300, 200]
+    assert feedback(2, True) == [0, 150, 300]
+    return "Four edges/nodes emit 2048 or 4096 triplets for g=4 or 8. PF start 2 gives [300,200] instead of [150,300]."
 
 
 def verify_rmhd_030():
@@ -5211,15 +5219,21 @@ def verify_diag_019():
 
 
 def verify_vac_006():
-    """VAC-006: vacuum_response MPI_ALLReduce on net_tor_wall_curr(0) outside if(index_now>0) & wgauss_copy(4) overflow."""
-    # Case 1: index_now=0 accesses 1-based array at index 0 (or unallocated when index_start+nstep==0)
-    index_now, lbound = 0, 1
-    assert index_now < lbound
-    # Case 2: wgauss_copy(4) vs n_gauss=6,8 under __GFORTRAN__
-    wgauss_copy_len = 4
-    for n_gauss in (6, 8):
-        assert n_gauss > wgauss_copy_len
-    return f"net_tor_wall_curr({index_now}<{lbound}) OOB/NULL in MPI_ALLReduce; wgauss_copy({wgauss_copy_len}) overflows for n_gauss=6,8"
+    """VAC-006 models the pinned rule selector, bounded copy, read indices and step dispatch."""
+    weights = (0.050614268145188, 0.111190517226687, 0.156853322938944, 0.181341891689181)
+    weights += weights[::-1]
+    four = (0.173927422568727, 0.326072577431273, 0.326072577431273, 0.173927422568727)
+    for macro in (4, 6, 8):
+        selected = weights if macro == 8 else four
+        copied = selected[:4]
+        invalid = [ms for ms in range(1, len(selected) + 1) if ms > len(copied)]
+        assert invalid == ([5, 6, 7, 8] if macro == 8 else [])
+        assert abs(sum(selected) - 1) < 1e-14
+        assert abs(sum(copied) - (0.5 if macro == 8 else 1)) < 1e-14
+    for start, nstep in ((0, 0), (0, 3), (2, 1)):
+        indices = [start + i + 1 for i in range(nstep)]
+        assert len(indices) == nstep and all(1 <= i <= start + nstep for i in indices)
+    return "macro 6 selects four points, 8 reads past the copy at 5–8. Normal main stepping skips index zero"
 
 
 def verify_rmhd_035():
@@ -6055,16 +6069,22 @@ def verify_stel_012():
 
 
 def verify_vac_008():
-    """VAC-008: mod_plasma_response Full-MHD var_AZ=3 read as j_phi, JET integer alpha truncation, & pf_coils(100) vs (20)."""
-    # 1. JET circuit coefficient 15.99d0 stored into integer :: alpha(:,:) truncates to 15 (-6.191% error)
-    alpha_exact = 15.99
-    alpha_buggy = int(alpha_exact)
-    rel_err_jet = abs(alpha_buggy - alpha_exact) / alpha_exact
-    # 2. Full-MHD slot 3 is var_AZ (not var_zj, which is 0); pf_coils fixed extent 100 vs numb_coils=20
-    fmhd_var_zj, fmhd_slot_3_name = 0, "var_AZ"
-    len_coeff_slice, len_pf_coils = 20, 100
-    assert alpha_buggy == 15 and rel_err_jet > 0.0619 and fmhd_var_zj == 0 and len_coeff_slice != len_pf_coils
-    return f"Full-MHD slot 3={fmhd_slot_3_name} (var_zj={fmhd_var_zj}); JET int(15.99)={alpha_buggy} (-{100*rel_err_jet:.2f}%); slice {len_coeff_slice}!={len_pf_coils}"
+    """VAC-008 checks field-layout sensitivity, PF shape and JET circuit-to-coil scaling."""
+    import math
+    # Constant shift of A_Z changes no derivatives, but does change the slot-3 source.
+    radius = 2.0
+    potential = 3.0
+    change = (potential + 2.0) / radius - potential / radius
+    derivative = lambda c: ((potential + 1 + c) - (potential - 1 + c)) / 2
+    assert change == 1 and derivative(0) == derivative(2) == 1
+    row, pf = [1.0] * 20, [1.0] * 299
+    assert len(row) != len(pf) and sum(a*b for a, b in zip(row, pf[:len(row)])) == 20
+    # Single independent column for circuit 7. Fit the same target with each scale.
+    target, alpha = 31.98, 15.99
+    correct, truncated = target / alpha, target / int(alpha)
+    assert math.isclose(truncated / correct, 1.066)
+    assert math.isclose(correct * alpha, truncated * int(alpha))
+    return "A_Z shift 2 at R=2 changes source by 1. PF lengths 20 vs 299. Circuit 7 fit +6.6%, coil product preserved"
 
 
 def verify_part_037():

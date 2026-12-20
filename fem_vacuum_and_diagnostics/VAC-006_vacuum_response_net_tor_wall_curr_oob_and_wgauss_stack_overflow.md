@@ -1,59 +1,34 @@
-# VAC-006: `vacuum/vacuum_response.f90` Unconditional `MPI_ALLReduce` on `net_tor_wall_curr(index_now)` Outside `if (index_now > 0)` & `wgauss_copy(4)` Stack Overflow for `GAUSS_ORDER = 6/8`
+# VAC-006: Vacuum boundary quadrature reads beyond four weights with eight Gauss points
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `VAC-006` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (`LIVE` Free-Boundary Wall-Current NULL Dereference / Index-0 Out-of-Bounds `MPI_ALLReduce` Write + Deterministic `gfortran` Stack Buffer Overflow in `wgauss_copy(4)` Whenever `GAUSS_ORDER = 6` or `8`)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Free-Boundary STARWALL/CARIDDI Vacuum Coupling (`vacuum/vacuum_response.f90`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1938-L1940), [L1995-L2005](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1995-L2005), [L2085-L2096](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2085-L2096), [L2592-L2604](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2592-L2604) |
-| **Affected Models** | **All JOREK models** coupled to STARWALL (`freeboundary = .true.`, `.not. CARIDDI_mode .and. .not. vacuum_min`) |
-| **Trigger Conditions** | **Bug 1:** Any STARWALL free-boundary equilibrium/initialization pass with `index_now == 0` (e.g. `nstep == 0` or pre-step evaluation). **Bug 2:** Any free-boundary run compiled with `gfortran` (`__GFORTRAN__`) and `n_order >= 5` (`GAUSS_ORDER = 6` or `8`). |
-| **Git Provenance** | STARWALL vacuum-response coupling (`vacuum/vacuum_response.f90`, [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90:1938-1940](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1938-L1940), [vacuum/vacuum_response.f90:1998-2000](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1998-L2000), [vacuum/vacuum_response.f90:2074-2093](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2074-L2093), [vacuum/vacuum_response.f90:2593-2603](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2593-L2603) |
+| **Affected Models** | Free-boundary matrix assembly with active response harmonics (GNU Fortran) |
+| **Trigger Conditions** | Free-boundary matrix assembly reaches the GNU Fortran weight loop with active response harmonics and a custom eight-point rule. |
+| **Git Provenance** | [`40d8708fc3`](https://github.com/iterorganization/JOREK/commit/40d8708fc3a3995be500e50fd7b0cd338508b6f0) (2014-05-19), [`544eb3d4a3`](https://github.com/iterorganization/JOREK/commit/544eb3d4a3f183a23f81e4ffd4996df75a7e410d) (2018-08-02), [`4cd2b9e7c2`](https://github.com/iterorganization/JOREK/commit/4cd2b9e7c233ff7e506ca3f9b9bd2cbf39ae23a7) (2020-05-21), [`85a5f1257d`](https://github.com/iterorganization/JOREK/commit/85a5f1257d0b12633343006a1ecc9bfa60b9a272) (2023-07-03) |
 
 ---
 
-## 1. Detailed Bug Analysis & Proofs
+## 1. Wall-current reduction
 
-### 1.1 Unconditional `MPI_ALLReduce` on `net_tor_wall_curr(index_now)` Placed Outside `if (index_now > 0)` (`L2592-L2603`)
-```fortran
-! vacuum/vacuum_response.f90:2593-2603
- 2593:     if ( (.not. allocated(net_tor_wall_curr)) .and. (index_start+nstep >0) ) then
- 2594:       allocate( net_tor_wall_curr(index_start+nstep) )
- 2595:       net_tor_wall_curr(:) = 0.d0
- 2596:     end if
- 2597:     if (.not. CARIDDI_mode .and. .not. vacuum_min) then
- 2598:       if (index_now>0) then
- 2599:         k2 = sr%ncoil + 1
- 2600:         net_tor_wall_curr(index_now) = sum(sr%s_ww%loc_mat(k2,:) * wall_curr(sr%s_ww%ind_start:sr%s_ww%ind_end))
- 2601:       endif
- 2602:       call MPI_ALLReduce(MPI_IN_PLACE, net_tor_wall_curr(index_now),1 ,MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)
- 2603:     endif
-```
-The author explicitly guarded the local wall-current write with `if (index_now > 0)` (`L2598-2601`), yet placed `MPI_ALLReduce(MPI_IN_PLACE, net_tor_wall_curr(index_now), ...)` **one line below `endif` (`L2602`)**!
-- **Case A (`index_start + nstep == 0`, e.g., equilibrium-only `nstep = 0` run):** `net_tor_wall_curr` is **never allocated** (`L2593` is false), so `L2602` passes a **NULL / unallocated pointer** to `MPI_ALLReduce` $\to$ immediate `SIGSEGV`!
-- **Case B (`index_start + nstep > 0` and `index_now == 0`):** `net_tor_wall_curr` is 1-based (`1:index_start+nstep`), so `net_tor_wall_curr(0)` passes an **out-of-bounds address 8 bytes before the heap allocation** to `MPI_ALLReduce(MPI_IN_PLACE, ...)` $\to$ deterministic Fortran bounds crash under `DEBUG=1` and silent heap-metadata corruption (glibc/malloc header overwrite) in release builds!
+[Matrix assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L799-L803) requires free boundary and a nonzero response. [Wall evolution](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1947-L1971) further requires a resistive wall and positive harmonic count. Outside CARIDDI and minimal vacuum mode, the [local assignment](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2593-L2603) tests `index_now > 0`, but its in-place reduction does not. A hypothetical call at zero would reference an unallocated trace or precede its one-based lower bound. Neither a particular address nor a crash is guaranteed.
 
-### 1.2 Hardcoded `wgauss_copy(4)` Stack Buffer Overflow for `GAUSS_ORDER = 6` or `8` Under `__GFORTRAN__` (`L1938-1940`, `L1999`, `L2090`)
-```fortran
-! vacuum/vacuum_response.f90:1938-1940
-#ifdef __GFORTRAN__
-    real*8 :: wgauss_copy(4)
-#endif
-! L1999 (and identically L2090):
-    wgauss_copy = wgauss
-```
-The global quadrature weight array `wgauss` has length `n_gauss` (`4` for `n_order = 3`, `6` for `n_order = 4/5`, `8` for `n_order = 5/7` with `-DGAUSS_ORDER=8`), whereas `wgauss_copy` is hardcoded to static stack size `4`! Whenever JOREK is compiled with `gfortran` (`__GFORTRAN__`) and `n_gauss > 4` (`GAUSS_ORDER = 6` or `8`), `wgauss_copy = wgauss` writes **16–32 bytes past the end of the stack array `wgauss_copy(4)`** (stack-smashing adjacent locals `i_start_pf`, `i_end_pf`, `i_resp_old`, or aborting immediately under `-fcheck=bounds`!). *(Companion to [VAC-005](VAC-005_vacuum_equil_gauss8_heap_overflow_vfb_coil_offset_eof_and_uninit.md)'s `vacuum_equilibrium.f90` `GAUSS_ORDER=8` heap overflow.)*
+**The reported equilibrium-only trigger is refuted.** [Initialization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2341-L2351) guards both operations. [Main stepping](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L665-L681) increments before [assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L729), as does the [alternate stepper](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_jorek_timestepping.f90#L335-L384). With zero steps, as in [the VDE input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/freebound_vde_iter_199/input#L6-L14), the main loop never assembles this matrix.
 
----
+## 2. Weight access and control
 
-## 2. Minimal Reproduction
+[GNU Fortran storage](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1938-L1940) holds four entries. [The copy](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1998-L2000) explicitly slices both sides to four. It is the [subsequent read](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2074-L2093) through `n_gauss` that exceeds the bound. Other compilers use the full weights directly.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_vac_006`), which verifies both the `index_now == 0` NULL/index-0 violation at `L2593-2603` and the `n_gauss = 6, 8 > size(wgauss_copy) = 4` stack overflow.
+I compiled the [pinned Gauss module](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/elements/gauss.f90#L11-L28) with a standalone copy and accumulation loop under `gfortran -fcheck=bounds`. Macro values 4 and 6 both selected four weights summing to 1. With 8 the copy summed to 0.5 and the first invalid read stopped at 5. This isolates the read, without exercising MPI.
 
----
+[Defaults](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/defaults.mk#L228-L232) leave [cubic order](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_settings.f90#L11) at four points. Higher order enables eight, but [startup rejects free boundary above cubic](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_startup_teardown.f90#L188-L197). Free boundary itself [defaults off](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L466-L470). A cubic build explicitly selecting eight points bypasses that order restriction.
 
-## 3. Fix Proposals
+Use a full `n_gauss` copy and guard assignment and reduction together with the same valid trace index on every rank.
 
-1. Move `call MPI_ALLReduce(MPI_IN_PLACE, net_tor_wall_curr(index_now), ...)` (`L2602`) **inside** `if (index_now > 0)` (and assert `allocated(net_tor_wall_curr)` and `index_now <= size(net_tor_wall_curr)`).
-2. Change `real*8 :: wgauss_copy(4)` (`L1939`) to `real*8 :: wgauss_copy(n_gauss)` (matching `wgauss(n_gauss)` for all `GAUSS_ORDER` values).
+## Git history
+
+[`40d8708fc3`](https://github.com/iterorganization/JOREK/commit/40d8708fc3a3995be500e50fd7b0cd338508b6f0) added the four-entry workaround on 2014-05-19. [`544eb3d4a3`](https://github.com/iterorganization/JOREK/commit/544eb3d4a3f183a23f81e4ffd4996df75a7e410d) introduced selectable eight-point quadrature on 2018-08-02. [`4cd2b9e7c2`](https://github.com/iterorganization/JOREK/commit/4cd2b9e7c233ff7e506ca3f9b9bd2cbf39ae23a7) changed the collective from the entire trace to one indexed entry on 2020-05-21. [`85a5f1257d`](https://github.com/iterorganization/JOREK/commit/85a5f1257d0b12633343006a1ecc9bfa60b9a272) reactivated it under the current mode guard on 2023-07-03.

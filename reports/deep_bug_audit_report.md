@@ -1,6 +1,6 @@
 # Deep Bug Audit of JOREK (`/home/moulin/Workspace/JOREK`)
 
-> **Partial review · 20 December 2026.** The [T1 review report](./t1_review.md) covers **75 of the original 104 T1 records, with 29 pending**. RMHD-014 moved to T2. The other 14 proposed grade changes await decisions. The original scan below used an earlier JOREK revision and its own tier definitions.
+> **Partial review · 20 December 2026.** The [T1 review report](./t1_review.md) covers **80 of the original 104 T1 records, with 24 pending**. RMHD-014 moved to T2. The other 17 proposed grade changes await decisions. The original scan below used an earlier JOREK revision and its own tier definitions.
 
 Audit date: 2026-12-17 (based on `upstream/develop` [`e0b2b812d`](https://github.com/iterorganization/JOREK/commit/e0b2b812d24a8abdd69353fac54f3fc97d3ce68e)).  
 Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged], `mod_pcg32*.f90` [PR #90], `mod_quicksort.f90`, `L2Dinterp` in `mod_interp_splinear.f90` + SOFT bilinear, `mod_eqdsk_tools.f90`, `vacuum_response.f90` `matrix_multiplication` row offset, and `my_fft`).
@@ -17,14 +17,14 @@ Excludes the 7 bugs already fixed/branched (`mod_runge_kutta.f90` [PR #87 merged
 ### 1.2 Coil current limit clamping flips sign and violates `I_coils_max`
 - **Location:** `vacuum/vacuum_response.f90:2492-2497` (`coil_current_source`)
 - **Bug:** `delta_Icoils_0(i) = sign(I_new)*I_coils_max(i) - (I_coils(i) + delta_Icoils_0(i))` followed by `I_coils(i) = I_coils(i) + delta_Icoils_0(i)` yields `sign(I_new)*I_max - delta_old` instead of `sign(I_new)*I_max`.
-- **Impact:** Active position feedback coils flip sign and overshoot `I_coils_max` (e.g., `I=0, delta=5000, I_max=1200` gives `-3800`).
+- **Impact:** A saturated coil with a nonzero offset can reverse sign and exceed `I_coils_max` (e.g., `I=0, delta=5000, I_max=1200` gives `-3800`).
 
 ### 1.3 MPI datatype width mismatches in `vacuum/`
 - **Locations:**
   - `vacuum/vacuum_response.f90:369, 432`: broadcasts 64-bit `MPI_OFFSET_KIND` `disp` as 32-bit `MPI_INTEGER`, potentially leaving the high word stale for large offsets in STARWALL response files.
   - `vacuum/vacuum.f90:180, 402`: broadcasts 4-byte `integer :: axis_position_ts%len` as 8-byte `MPI_DOUBLE_PRECISION`, reading/writing 4 bytes out-of-bounds.
   - `vacuum/mod_vacuum_fields.f90:700-709`: uses `node%x(1, i_bas, 1:2)` instead of `direction(i_vertex, i_bas)` when constructing boundary triangles.
-  - `vacuum/vacuum_response.f90:1939, 1999, 2090`: under `__GFORTRAN__`, `wgauss_copy(4)` is hardcoded to length 4 while `n_gauss` can be 8 (`elements/gauss.f90:12`).
+  - `vacuum/vacuum_response.f90:1939, 1999, 2090`: under `__GFORTRAN__`, `wgauss_copy(4)` is hardcoded to length 4 and cannot serve a custom eight-point cubic build. Startup rejects free boundary above cubic order. See VAC-006.
 
 ### 1.4 Inverted signs & copy-paste derivative bugs in core FEM interpolation (`elements/mod_interp.f90` & `basis_at_gaussian.f90`)
 - **Locations:**
