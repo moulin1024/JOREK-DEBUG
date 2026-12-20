@@ -202,43 +202,55 @@ def verify_rmhd_002():
 
 
 def verify_rmhd_003():
-    """RMHD-003: Grazing-angle sheath ion heating sign reversal."""
-    # From models/model600/initialise_parameters.f90:288-305
-    g_sh_i_25 = (GAMMA - 1.0) * (2.5 - 1.0 - GAMMA)
-    g_sh_i_30 = (GAMMA - 1.0) * (3.0 - 1.0 - GAMMA)
-    g_sh_e_50 = (GAMMA - 1.0) * (5.0 - 1.0)
-    g_sh_1t_70 = (GAMMA - 1.0) * (0.5 * 7.0 - 1.0 - 0.5 * GAMMA)
-    g_sh_1t_60 = (GAMMA - 1.0) * (0.5 * 6.0 - 1.0 - 0.5 * GAMMA)
+    """RMHD-003 checks the isolated grazing minimum and its sound-speed derivatives."""
+    from math import isclose, radians, sqrt
 
-    # Buggy grazing coefficients: -(gamma_sheath - 1)
-    c_bug_i25 = -(g_sh_i_25 - 1.0)
-    c_bug_i30 = -(g_sh_i_30 - 1.0)
-    c_bug_e50 = -(g_sh_e_50 - 1.0)
-    c_bug_1t70 = -(g_sh_1t_70 - 1.0)
-    c_bug_1t60 = -(g_sh_1t_60 - 1.0)
+    gamma = 5.0 / 3.0
+    gi, ge = -0.111, 3.0  # Internal defaults, independent of the 1T gamma_stangeby.
+    ref_i = -(gamma - 1) * (gi / (gamma - 1) + 1 + gamma)
+    ref_e = -(gamma - 1) * (ge / (gamma - 1) + 1)
 
-    # True diffusive minimum heat flux coefficients: -(GAMMA - 1) * gamma_stangeby (* 0.5 for 1T)
-    c_true_i25 = -(GAMMA - 1.0) * 2.5
-    c_true_i30 = -(GAMMA - 1.0) * 3.0
-    c_true_e50 = -(GAMMA - 1.0) * 5.0
-    c_true_1t70 = -(GAMMA - 1.0) * 0.5 * 7.0
-    c_true_1t60 = -(GAMMA - 1.0) * 0.5 * 6.0
+    def edge(ti, te, angle=1.0, with_vpar=True, natural_ti=True):
+        # Zero parallel flux, rho = dl = dt = 1, R = 2. Keep the reference
+        # sound speed fixed when perturbing the temperatures.
+        if not with_vpar:
+            return 0.0, 0.0, 0.0
+        flux = 2 * radians(angle) * sqrt(gamma * (ti + te))
+        scale = 2 * radians(1) * sqrt(2 * gamma)
+        q = flux / scale
+        return -q, (1 - gi) * ti * q if natural_ti else 0.0, (1 - ge) * te * q
 
-    assert_close(c_bug_i25, +10.0 / 9.0, msg="Ions 2.5 buggy coeff = +1.111 (HEATING)")
-    assert_close(c_bug_i30, +7.0 / 9.0, msg="Ions 3.0 buggy coeff = +0.778 (HEATING)")
-    assert_close(c_bug_e50, -5.0 / 3.0, msg="Electrons 5.0 buggy coeff = -1.667")
-    assert_close(c_true_e50 / c_bug_e50, 2.0, msg="Electrons 2x too small")
-    assert_close(c_bug_1t70, -1.0 / 9.0, msg="1T 7.0 buggy coeff = -0.111")
-    assert_close(c_true_1t70 / c_bug_1t70, 21.0, msg="1T 7.0 21x too small")
-    assert_close(c_bug_1t60, +2.0 / 9.0, msg="1T 6.0 buggy coeff = +0.222 (HEATING)")
+    drho, dpi, dpe = edge(1, 1)
+    assert drho == -1 and isclose(dpi, 1.111) and dpe == -2
+    assert isclose(dpi + dpe, -0.889)
+    assert isclose(ref_i, -1.66677778, abs_tol=1e-8)
+    assert isclose(ref_e, -3.66666667, abs_tol=1e-8)
+    assert edge(1, 1, angle=0) == edge(1, 1, with_vpar=False) == (0, 0, 0)
+    assert edge(1, 1, natural_ti=False) == (-1, 0, -2)
 
-    # Temperature evolution rho * dTi/dt = d(rho*Ti)/dt - Ti*d(rho)/dt with d(rho)/dt = -1
-    dTi_bug = c_bug_i25 - (-1.0)
-    dTi_true = c_true_i25 - (-1.0)
-    assert_close(dTi_bug, +19.0 / 9.0, msg="Buggy rho*dTi/dt coeff = +2.111 > 0")
-    assert_close(dTi_true, -2.0 / 3.0, msg="True rho*dTi/dt coeff = -0.667 < 0")
+    # Matrix sign is minus the RHS derivative. Both cross entries are absent.
+    h = 1e-6
+    ti_te = (edge(1, 1 - h)[1] - edge(1, 1 + h)[1]) / (2 * h)
+    te_ti = (edge(1 - h, 1)[2] - edge(1 + h, 1)[2]) / (2 * h)
+    assert isclose(ti_te, -0.27775, abs_tol=1e-9)
+    assert isclose(te_ti, 0.5, abs_tol=1e-9)
 
-    return f"2T ion coeff +{c_bug_i25:.3f} (true {c_true_i25:.3f}), 1T(7.0) ratio {c_true_1t70/c_bug_1t70:.1f}x"
+    def one_temperature(stangeby=None, internal=4.5):
+        if stangeby is None:
+            stangeby = 2 * (internal / (gamma - 1) + 1 + gamma / 2)
+        else:
+            internal = (gamma - 1) * (stangeby / 2 - 1 - gamma / 2)
+        return 1 - internal, -(gamma - 1) * stangeby / 2
+
+    for (actual, reference), ratio in (
+        (one_temperature(stangeby=8), 6),
+        (one_temperature(internal=8), 83 / 63),  # SPI_500
+        (one_temperature(), 103 / 63),
+        (one_temperature(stangeby=7), 21),
+    ):
+        assert actual < 0 and isclose(reference / actual, ratio)
+    assert one_temperature(stangeby=6)[0] > 0
+    return f"2T minimum ion {dpi:+.3f}, electron {dpe:+.3f}, sum {dpi+dpe:+.3f}"
 
 
 def verify_rmhd_004():
@@ -351,28 +363,47 @@ def verify_rmhd_006():
 
 
 def verify_rmhd_007():
-    """RMHD-007: Double-counted D ionization energy (27.3 eV) & +13.6 eV recomb heating."""
-    E_ion_bg = 13.6   # eV from construct_imp_charge_states
-    ksi_ion_eV = 13.7  # eV from mod_atomic_coeff_deuterium (ksi_ion_norm / (GAMMA-1))
-    Te_eV = 1.0
-    LradDcont_per_rec = 13.6 + 1.5 * Te_eV  # continuum + capture photon energy (approx)
-    LradDcont_corr_per_rec = LradDcont_per_rec - ksi_ion_eV  # L285
+    """RMHD-007 evaluates the default D fit and isolates the duplicate potential."""
+    from math import isclose, log10, pi
 
-    # From electron internal energy eq: d(pe/(g-1))/dt + E_ion_bg*(R_ion - R_rec) = -ksi_ion*R_ion - LradDcont_corr*R_rec
-    # => d(pe/(g-1))/dt = -(E_ion_bg + ksi_ion)*R_ion - (LradDcont_corr - E_ion_bg)*R_rec
-    ion_cost_bug = E_ion_bg + ksi_ion_eV
-    rec_heating_bug = -(LradDcont_corr_per_rec - E_ion_bg)  # positive = heating!
+    # models/constants.f90 and mod_atomic_coeff_deuterium.f90, density 1e20/m^3.
+    charge = 1.602176565e-19
+    energy_unit = charge * (4e-7 * pi) * (5 / 3 - 1)
+    acd = (-11.74749202, -2.046497531, 0.883520589, -0.312405179, 0.037488784, -0.000523617)
+    prb = (-29.44512748, -1.981527194, 1.047258967, -0.191315426, 0.009293147, 0.000692804)
 
-    assert_close(ion_cost_bug, 27.3, rel_tol=1e-12, msg="Buggy D ionization cost = 27.3 eV")
-    assert rec_heating_bug > 12.0, f"Buggy recombination must heat electrons (~+12.2 eV at 1 eV), got {rec_heating_bug}"
+    def continuum(te):
+        x = log10(max(0.2, min(te, 1e4)))
 
-    # Fixed: E_ion_bg = 0 when with_neutrals = .true.
-    ion_cost_fix = 0.0 + ksi_ion_eV
-    rec_cooling_fix = LradDcont_corr_per_rec  # ~ +1.4 eV cooling at 1 eV
-    assert_close(ion_cost_fix, 13.7, rel_tol=1e-12, msg="Fixed D ionization cost = 13.7 eV")
-    assert rec_cooling_fix > 0.0, "Fixed recombination cools electrons by ~1.5 Te"
+        def fit(coefficients):
+            return 10 ** (sum(a * x ** n for n, a in enumerate(coefficients)) - 6)
 
-    return f"ion cost {ion_cost_bug:.1f} eV (vs {ion_cost_fix:.1f}); recomb at 1eV: +{rec_heating_bug:.1f} eV heating"
+        return fit(prb) / (fit(acd) * charge) if te >= 0.2 else 0.0
+
+    def balance(te, allocated=True, ksi=1.84e-24):
+        # Reaction-only density change is +1 per ionization, -1 per recombination.
+        background = 13.6 if allocated else 0.0
+        explicit = ksi / energy_unit
+        corrected_loss = continuum(te) - explicit
+        return background + explicit, background - corrected_loss
+
+    for te, loss, duplicated, once in (
+        (1, 12.521437, 14.787029, 1.078563),
+        (5, 18.108647, 9.199819, -4.508647),
+    ):
+        cost, net = balance(te)
+        assert isclose(continuum(te), loss, abs_tol=5e-7)
+        assert isclose(cost, 27.30846549)
+        assert isclose(net, duplicated, abs_tol=5e-7)
+        assert isclose(13.6 - continuum(te), once, abs_tol=5e-7)
+        # With no ionization-energy array only the explicit neutral term remains.
+        cost_without, net_without = balance(te, allocated=False)
+        assert isclose(cost_without, 13.70846549)
+        assert isclose(net - net_without, 13.6)
+    assert isclose(balance(5, allocated=False)[1], -4.400181, abs_tol=5e-7)
+    assert isclose(balance(5, ksi=1.8e-24)[0], 27.01045537)  # SPI_600_rhon_TiTe
+    assert continuum(0.1) == 0
+    return f"D potential cost {cost:.4f} eV, recombination at 5 eV {net:+.4f} vs {once:+.4f} eV"
 
 
 def verify_rmhd_008():
@@ -450,79 +481,54 @@ def verify_rmhd_010():
 
 
 def verify_rmhd_011():
-    """RMHD-011: W_dia viscosity BigR**1 vs BigR**3 mismatch and dvisco_dT*Ti0_x error."""
-    # 1. Integration by parts identity on an axisymmetric domain [R1, R2] with v vanishing on boundary:
-    # Check that for w0 = -W_dia (zero total ion flow v_i = v_ExB + v_*i = 0) and visco_old_setup = .false.:
-    #   I_ExB = int [ -mu * R^3 * v_R * w0_R - 2 * mu * R^2 * w0 * v_R ] dR
-    #   I_dia_fix = int [ dmu/dR * R^3 * W_dia * v_R + mu * R^3 * W_dia * (v_RR + v_R/R) ] dR
-    # Wait: let's integrate I_ExB by parts on R!
-    #   -int mu * R^3 * v_R * w0_R dR = +int d/dR(mu * R^3 * v_R) * w0 dR
-    #                                 = +int [ mu_R * R^3 * v_R + 3 * mu * R^2 * v_R + mu * R^3 * v_RR ] * w0 dR
-    #   Adding the second term -2 * mu * R^2 * w0 * v_R:
-    #   I_ExB = +int [ mu_R * R^3 * v_R + mu * R^2 * v_R + mu * R^3 * v_RR ] * w0 dR
-    #         = +int [ mu_R * R^3 * v_R + mu * R^3 * (v_RR + v_R/R) ] * w0 dR !!
-    #   Therefore I_ExB + I_dia_fix == 0 IDENTICALLY when w0 + W_dia == 0!
-    R1, R2 = 2.0, 4.0
-    N = 4000
-    h = (R2 - R1) / N
+    """RMHD-011 compares axisymmetric flow and diamagnetic weak forms."""
+    from math import cos, isclose, pi, sin
 
-    def v(R):
-        s = (R - R1) / (R2 - R1)
-        return (s * (1.0 - s)) ** 2  # vanishes with derivative at R1, R2
+    def residual(center, legacy, varying):
+        # Composite Simpson rule. rho = 1, Ti = T/2, u = -tauIC*T.
+        half_width, n, tau = 0.2, 10000, 0.01
+        h, k = 2 * half_width / n, pi / half_width
+        flow = dia = matched = 0.0
+        for i in range(n + 1):
+            z = (i - n // 2) * h
+            r = center + z
+            wt = h / 3 * (1 if i in (0, n) else 4 if i % 2 else 2)
+            t = 1 + 0.1 * cos(k * z)
+            vr, vrr = -k * sin(k * z), -k * k * cos(k * z)
+            lap_v = vrr + vr / r
+            ti_r, ti_rr = 0.05 * vr, 0.05 * vrr
+            w_dia = 2 * tau * (ti_rr + ti_r / r)
+            w = -tau * 0.1 * lap_v
+            wr = -tau * 0.1 * (-k * k * vr + vrr / r - vr / r ** 2)
+            mu = 1e-5 * t ** (-1.5) if varying else 1e-5
+            dmu = -1.5 * mu / t if varying else 0.0
+            old, new = (1 / r ** 2, 0) if legacy else (1, 1)
+            flow -= wt * mu * (old * r ** 3 * vr * wr + new * 2 * r ** 2 * w * vr)
+            dia += wt * r * w_dia * (mu * lap_v + dmu * vr * ti_r)
+            matched += wt * old * r ** 3 * w_dia * (mu * lap_v + dmu * vr * 2 * ti_r)
+        assert flow < 0 and dia > 0
+        assert abs((flow + matched) / flow) < 1e-12
+        return (flow + dia) / flow
 
-    def v_R(R):
-        s = (R - R1) / (R2 - R1)
-        return 2.0 * s * (1.0 - s) * (1.0 - 2.0 * s) / (R2 - R1)
+    for center, constant, varying in ((3, 0.88935546, 0.88888393), (6.2, 0.97401110, 0.97389109)):
+        assert isclose(residual(center, False, False), constant, abs_tol=1e-8)
+        assert isclose(residual(center, False, True), varying, abs_tol=1e-8)
+        assert abs(residual(center, True, False)) < 1e-12
+        assert -0.00473 < residual(center, True, True) < -0.00472
 
-    def v_RR(R):
-        s = (R - R1) / (R2 - R1)
-        return 2.0 * (1.0 - 6.0 * s + 6.0 * s * s) / (R2 - R1) ** 2
+    # The 1T trial basis perturbs Ti by half the T perturbation. For the
+    # corrected gradient the derivative of grad(T) itself has full weight.
+    def corrected(t, tr, trr):
+        r, tau, vr, vrr = 3.0, 0.01, 2.0, -1.0
+        w_dia = 2 * tau * (trr / 2 + tr / (2 * r))
+        return r ** 3 * w_dia * (t ** (-1.5) * (vrr + vr / r) - 1.5 * t ** (-2.5) * tr * vr)
 
-    def T0(R):
-        return 1.0 + 0.3 * math.sin(R)
-
-    def T0_R(R):
-        return 0.3 * math.cos(R)
-
-    def mu(T):
-        return 0.5 * T ** (-1.5)
-
-    def dmu_dT(T):
-        return -0.75 * T ** (-2.5)
-
-    def w0(R):
-        return math.cos(1.7 * R) + 0.4 * R
-
-    def w0_R(R):
-        return -1.7 * math.sin(1.7 * R) + 0.4
-
-    I_ExB = 0.0
-    I_dia_fix = 0.0
-    I_dia_bug = 0.0
-    # Composite Simpson's rule (4th-order accurate, exact cancellation to ~1e-12)
-    for k in range(N + 1):
-        R = R1 + k * h
-        w = 1.0 if (k == 0 or k == N) else (4.0 if k % 2 == 1 else 2.0)
-        wt = w * h / 3.0
-        T = T0(R)
-        TR = T0_R(R)
-        m = mu(T)
-        dm = dmu_dT(T)
-        W_dia = -w0(R)
-        I_ExB += (-m * R ** 3 * v_R(R) * w0_R(R) - 2.0 * m * R ** 2 * w0(R) * v_R(R)) * wt
-        I_dia_fix += (dm * R ** 3 * W_dia * v_R(R) * TR + m * R ** 3 * W_dia * (v_RR(R) + v_R(R) / R)) * wt
-        # Buggy: BigR**1 and Ti0_R = 0.5 * T0_R (in 1T)
-        I_dia_bug += (dm * R * W_dia * v_R(R) * (0.5 * TR) + m * R * W_dia * (v_RR(R) + v_R(R) / R)) * wt
-
-    assert_close(I_ExB + I_dia_fix, 0.0, abs_tol=1e-11, msg="Exact cancellation I_ExB + I_dia_fix = 0")
-    residual_frac = abs(I_ExB + I_dia_bug) / abs(I_ExB)
-    assert residual_frac > 0.85, f"Buggy residual must be ~89% at R~3m, got {residual_frac*100:.1f}%"
-
-    # Ratio at JET (R=3m) and ITER (R=6.2m)
-    assert_close(3.0 ** 2, 9.0, msg="JET R^2 = 9")
-    assert_close(6.2 ** 2, 38.44, msg="ITER R^2 = 38.44")
-
-    return f"exact cancellation err={abs(I_ExB+I_dia_fix):.2e}; buggy residual={residual_frac*100:.1f}% at R~3m"
+    h = 1e-6
+    fd = (corrected(1, 1 + h, 2) - corrected(1, 1 - h, 2)) / (2 * h)
+    # At t=1 the gradient varies at fixed viscosity. Both W_dia and grad(T) change.
+    slope = 27 * (0.01 / 3 * (-1 + 2 / 3 - 3) - 0.01 * (2 + 1 / 3) * 3)
+    assert isclose(fd, slope, abs_tol=1e-9)
+    return "1T constant-viscosity residuals 88.94% and 97.40%, legacy cancellation confirmed"
 
 
 def verify_rmhd_012():
@@ -687,33 +693,56 @@ def verify_part_002():
 
 
 def verify_part_003():
-    """PART-003: Fluid sputtering treats D (Z=-2) as q=2 and T (Z=-3) as q=3."""
-    def q_buggy(fluid_Z):
-        return min(abs(fluid_Z), 4)
+    """PART-003: D and T impact energies, tabulated yields and projected heat."""
+    import math
 
-    def q_fixed(fluid_Z):
-        return 1 if fluid_Z < 0 else min(fluid_Z, 4)
+    def charge(z, corrected):
+        if corrected:
+            return 1 if z <= 0 else min(z, 4)
+        return min(abs(z), 4)
 
-    def E_impact(T, q):
-        return 2.0 * T + 3.0 * q * T  # assuming Ti = Te = T
+    def impact(z, te, corrected):
+        q = charge(z, corrected)
+        return 2 * te + 3 * q * te
 
-    # Deuterium (fluid_Z = -2)
-    qD_bug, qD_fix = q_buggy(-2), q_fixed(-2)
-    assert qD_bug == 2 and qD_fix == 1
-    assert_close(E_impact(1.0, qD_bug) / E_impact(1.0, qD_fix), 1.60, msg="D impact energy +60%")
+    # Normal incidence, two synthetic rows. interp_factors clamps a only below
+    # zero, so E below the first row can extrapolate if above the threshold.
+    threshold = 228.84
+    rising = ((250.0, 2.34e-5), (400.0, 2.34e-4))
+    flat = ((250.0, 2.34e-5), (400.0, 2.34e-5))
 
-    # Tritium (fluid_Z = -3)
-    qT_bug, qT_fix = q_buggy(-3), q_fixed(-3)
-    assert qT_bug == 3 and qT_fix == 1
-    assert_close(E_impact(1.0, qT_bug) / E_impact(1.0, qT_fix), 2.20, msg="T impact energy +120%")
+    def yield_at(energy, table):
+        if not table or energy <= threshold:
+            return 0.0
+        (e1, y1), (e2, y2) = table
+        a = max(0.0, (math.log(e2) - math.log(energy)) / (math.log(e2) - math.log(e1)))
+        return y1**a * y2**(1.0 - a)
 
-    # D-on-W threshold check (E_th = 220 eV) at T = 35 eV
-    E_th_DW = 220.0
-    E_D_true = E_impact(35.0, qD_fix)
-    E_D_bug = E_impact(35.0, qD_bug)
-    assert E_D_true == 175.0 < E_th_DW < 280.0 == E_D_bug, "35 eV D-on-W crosses sputtering threshold"
+    def incident_heat(z, ti, te, corrected):
+        return 2 * ti + 3 * charge(z, corrected) * te
 
-    return f"D: +60% ({E_D_true:.0f} vs {E_D_bug:.0f} eV at 35 eV); T: +120%"
+    for z, q, factor, heat in ((-2, 2, 1.6, 350), (-3, 3, 2.2, 455)):
+        assert charge(z, False) == q and charge(z, True) == 1
+        assert impact(z, 35, True) == 175
+        assert impact(z, 35, False) / impact(z, 35, True) == factor
+        # The heat projection uses Ti separately. Here Ti = 2 Te.
+        assert incident_heat(z, 70, 35, False) == heat
+        assert incident_heat(z, 70, 35, True) == 245
+    for z in (1, 2, 7, 10):
+        assert charge(z, False) == charge(z, True) == min(z, 4)
+
+    assert yield_at(threshold, rising) == yield_at(280.0, None) == 0.0
+    assert yield_at(impact(-2, 35, True), rising) == 0.0
+    spurious = yield_at(impact(-2, 35, False), rising)
+    assert math.isclose(spurious, 4.0769826e-5, rel_tol=1e-7)
+    assert math.isclose(yield_at(impact(-2, 46, True), rising), 1.5552834e-5, rel_tol=1e-7)
+    assert yield_at(impact(-2, 121, True), rising) == rising[-1][1]
+    for table, expected in ((rising, 10.0), (flat, 1.0)):
+        raw = yield_at(impact(-2, 50, False), table)
+        fixed = yield_at(impact(-2, 50, True), table)
+        assert math.isclose(raw / fixed, expected, rel_tol=1e-12)
+
+    return f"D/T energies +60%/+120%, synthetic D yields 10x or 1x at 50 eV, {spurious:.4g} vs 0 at 35 eV"
 
 
 def verify_part_004():
@@ -785,100 +814,151 @@ def verify_part_004():
 # =============================================================================
 
 def verify_src_001():
-    """SRC-001: ASDEX DMV valve exp(-dt_open/(2*gam)) discontinuity & overshoot."""
-    R_Asdex = 8314.4
-    A_Dmv = PI * 0.7 * 0.7 * 1e-4
-    V_Dmv = 80.0e-6
+    """SRC-001: ASDEX valve continuity and integrated source for both routines."""
+    import math
 
-    def calc_gam(mnum, kst):
-        yy = (2.0 / (1.0 + kst)) ** (1.0 / (kst - 1.0)) * math.sqrt(2.0 * kst / (kst + 1.0) * R_Asdex * 293.0 / mnum)
-        return A_Dmv / V_Dmv * yy
-
-    def check_case(name, mnum, kst, dt_open):
-        gam = calc_gam(mnum, kst)
-        # Rate normalized by N0 (i.e. dN_inj/dt / N0)
-        rate_minus = gam * math.exp(-0.5 * gam * dt_open)
-        rate_plus_bug = gam * math.exp(-dt_open / (2.0 * gam))
-        rate_plus_fix = gam * math.exp(-0.5 * gam * dt_open)
-        jump_pct = (rate_plus_bug / rate_minus - 1.0) * 100.0
-
-        # Exact integrals over [0, inf) normalized by N0
-        int_phase1 = 1.0 - math.exp(-0.5 * gam * dt_open)
-        int_phase2_bug = math.exp(-dt_open / (2.0 * gam))
-        int_phase2_fix = math.exp(-0.5 * gam * dt_open)
-        overshoot_pct = (int_phase1 + int_phase2_bug - 1.0) * 100.0
-
-        assert_close(rate_plus_fix, rate_minus, rel_tol=1e-15, msg=f"{name} fixed continuity")
-        assert_close(int_phase1 + int_phase2_fix, 1.0, rel_tol=1e-15, msg=f"{name} fixed reservoir conservation")
-        return gam, jump_pct, overshoot_pct
-
-    gam_Ar, j_Ar_10, o_Ar_10 = check_case("Ar 1.0ms", 40.0, 1.666, 1.0e-3)
-    gam_Ne, j_Ne_10, o_Ne_10 = check_case("Ne 1.0ms", 20.2, 1.666, 1.0e-3)
-    _, j_Ne_15, o_Ne_15 = check_case("Ne 1.5ms", 20.2, 1.666, 1.5e-3)
-    gam_D2_k53, j_D2_k53_10, o_D2_k53_10 = check_case("D2(k=1.666) 1.0ms", 4.0, 1.666, 1.0e-3)
-    gam_D2_k14, j_D2_k14_10, o_D2_k14_10 = check_case("D2(k=1.4) 1.0ms", 4.0, 1.4, 1.0e-3)
-    _, j_D2_k14_15, o_D2_k14_15 = check_case("D2(k=1.4) 1.5ms", 4.0, 1.4, 1.5e-3)
-
-    assert_close(gam_Ar, 344.80, rel_tol=1e-3, msg="Ar gam")
-    assert_close(j_Ar_10, 18.8, rel_tol=1e-2, msg="Ar 1.0ms jump +18.8%")
-    assert_close(o_Ar_10, 15.8, rel_tol=1e-2, msg="Ar 1.0ms overshoot +15.8%")
-    assert_close(gam_Ne, 485.20, rel_tol=1e-3, msg="Ne gam")
-    assert_close(j_Ne_10, 27.5, rel_tol=1e-2, msg="Ne 1.0ms jump +27.5%")
-    assert_close(o_Ne_10, 21.5, rel_tol=1e-2, msg="Ne 1.0ms overshoot +21.5%")
-    assert_close(j_Ne_15, 43.9, rel_tol=1e-2, msg="Ne 1.5ms jump +43.9%")
-    assert_close(o_Ne_15, 30.5, rel_tol=1e-2, msg="Ne 1.5ms overshoot +30.5%")
-    assert_close(gam_D2_k53, 1090.35, rel_tol=1e-3, msg="D2(k=1.666) gam")
-    assert_close(j_D2_k53_10, 72.5, rel_tol=1e-2, msg="D2(k=1.666) 1.0ms jump +72.5%")
-    assert_close(o_D2_k53_10, 42.0, rel_tol=1e-2, msg="D2(k=1.666) 1.0ms overshoot +42.0%")
-    assert_close(gam_D2_k14, 1028.24, rel_tol=1e-3, msg="D2(k=1.4) gam")
-    assert_close(j_D2_k14_10, 67.2, rel_tol=1e-2, msg="D2(k=1.4) 1.0ms jump +67.2%")
-    assert_close(j_D2_k14_15, 116.2, rel_tol=1e-2, msg="D2(k=1.4) 1.5ms jump +116.2%")
-
-    return (
-        f"Ne(gam={gam_Ne:.1f}): +{j_Ne_10:.1f}%/+{j_Ne_15:.1f}% jump (+{o_Ne_10:.1f}%/+{o_Ne_15:.1f}% mass); "
-        f"D2(k=1.666): +{j_D2_k53_10:.1f}% jump (+{o_D2_k53_10:.1f}% mass)"
+    # Compare with isolated Fortran rate jumps and time integrals. The mass-4
+    # case exercises inj_source directly, independently of ADAS initialization.
+    cases = (
+        # mnum, opening [s], (jump, integral) for preset and commented geometry
+        (40.0, 1.0e-3, (5.08592019, 1.80337860), (1.18815021, 1.15835535)),
+        (20.0, 1.0e-3, (9.97602278, 1.89975950), (1.27609946, 1.21636180)),
+        (4.0, 1.0e-3, (171.29189308, 1.99416171), (1.72490742, 1.42025855)),
+        (20.2, 1.5e-3, (30.97417115, 1.96771483), (1.43892631, 1.30503691)),
     )
+    geometries = ((1.77e-2, 9.75e-4), (math.pi * 0.007**2, 8.0e-5))
+
+    def integrate(rate, span):
+        # Integrate each phase separately so the jump gets both one-sided limits.
+        n = 4096
+        h = span / n
+        middle = math.fsum((4 if k % 2 else 2) * rate(k * h) for k in range(1, n))
+        return h * (rate(0.0) + middle + rate(span)) / 3
+
+    kst = 1.666
+    for mass, opening, preset, commented in cases:
+        yy = (2 / (1 + kst))**(1 / (kst - 1)) * math.sqrt(2 * kst / (kst + 1) * 8314.4 * 293 / mass)
+        for (area, volume), (jump, inventory) in zip(geometries, (preset, commented)):
+            gam = area / volume * yy
+
+            # Rates per nominal reservoir inventory. Time in tail is measured
+            # from full opening, time in ramp from pulse start (zero tube length).
+            def ramp(t):
+                if t <= 0.0:
+                    return 0.0
+                return gam * (t / opening) * math.exp(-t * t * gam / (2 * opening))
+
+            assert ramp(-0.02) == 0.0
+            opened = integrate(ramp, opening)
+            assert math.isclose(opened, -math.expm1(-gam * opening / 2), rel_tol=1e-11)
+            for corrected in (False, True):
+                exponent = -opening * gam / 2 if corrected else -opening / (2 * gam)
+
+                def tail(t):
+                    return gam * math.exp(-gam * t) * math.exp(exponent)
+
+                rate_ratio = tail(0.0) / ramp(opening)
+                total = opened + integrate(tail, 40 / gam)
+                assert math.isclose(rate_ratio, 1.0 if corrected else jump, rel_tol=1e-8)
+                exact = 1.0 if corrected else 1 - math.exp(-gam * opening / 2) + math.exp(-opening / (2 * gam))
+                assert math.isclose(total, exact, rel_tol=1e-10)
+                # The compiled midpoint control used a 0.12 s tail in 500,000
+                # steps. Its largest quadrature error is 2.54e-7 at mass 4.
+                assert math.isclose(total, 1.0 if corrected else inventory, abs_tol=3e-7)
+
+    return "Ar/Ne preset inventory ratios 1.80338/1.89976, corrected jump and inventory both 1 in eight controls"
 
 
 def verify_src_002():
-    """SRC-002: SPI velocity rotation sign error & non-orthogonal speed distortion."""
-    V_R_ref, V_Z_ref, V_RxZ_ref = -200.0, 0.0, +200.0
-    V_tot_ref = math.sqrt(V_R_ref ** 2 + V_Z_ref ** 2 + V_RxZ_ref ** 2)
-    th1 = math.asin(V_Z_ref / V_tot_ref)
-    th2 = math.acos(V_RxZ_ref / (V_tot_ref * math.cos(th1)))
+    """SRC-002: SPI axes, cone speeds, starting angles and pellet source side effects."""
+    import math
 
-    def rotate(vx, vy, vz, buggy):
-        u = -math.sin(th1) * vy + math.cos(th1) * vz
-        vR = vx * math.cos(th2) - math.sin(th2) * u
-        vZ = math.cos(th1) * vy + math.sin(th1) * vz
-        vRxZ = vx * math.sin(th2) - math.cos(th2) * u if buggy else vx * math.sin(th2) + math.cos(th2) * u
-        return vR, vZ, vRxZ
+    def rotate(reference, polar=0.0, azimuth=0.0, corrected=False):
+        radial, vertical, toroidal = reference
+        speed = math.sqrt(radial**2 + vertical**2 + toroidal**2)
+        if speed == 0.0:
+            raise ValueError("SPI requires a nonzero reference velocity")
+        first = math.asin(vertical / speed)
+        if corrected:
+            second = math.atan2(-radial, toroidal) if radial or toroidal else 0.0
+        else:
+            second = math.acos(toroidal / (speed * math.cos(first)))
+        x = speed * math.sin(polar) * math.cos(azimuth)
+        y = speed * math.sin(polar) * math.sin(azimuth)
+        z = speed * math.cos(polar)
+        u = -math.sin(first) * y + math.cos(first) * z
+        vr = x * math.cos(second) - u * math.sin(second)
+        vz = math.cos(first) * y + math.sin(first) * z
+        vt = x * math.sin(second) + (1 if corrected else -1) * u * math.cos(second)
+        speed_ratio = math.sqrt(vr**2 + vz**2 + vt**2) / speed
+        # spi_L_inj_i = spi_L_inj = 0.25 m, ns_R = 3 m, zero speed spread.
+        dphi = 0.25 * (vt - toroidal) / (speed * 3)
+        return (vr, vz, vt), speed_ratio, dphi
 
-    # 1. Cone axis shard: (0, 0, V_tot_ref)
-    vR_b, vZ_b, vRxZ_b = rotate(0.0, 0.0, V_tot_ref, buggy=True)
-    vR_f, vZ_f, vRxZ_f = rotate(0.0, 0.0, V_tot_ref, buggy=False)
-    assert_close(vR_b, V_R_ref, rel_tol=1e-12, msg="Axis V_R matches")
-    assert_close(vRxZ_b, -V_RxZ_ref, rel_tol=1e-12, msg="Buggy axis V_RxZ is INVERTED (-200)")
-    assert_close(vRxZ_f, +V_RxZ_ref, rel_tol=1e-12, msg="Fixed axis V_RxZ = +200")
+    axis = (-200, 0, 200)
+    velocity, ratio, dphi = rotate(axis)
+    assert math.isclose(velocity[0], -200) and math.isclose(velocity[2], -200)
+    assert math.isclose(ratio, 1.0) and math.isclose(dphi, -0.1178511, abs_tol=5e-8)
+    for radial in (-200, 200):
+        assert math.isclose(rotate((radial, 0, 0))[0][0], -200)
 
-    # 2. Cone-edge shards at half-angle 20 deg
-    cone = math.radians(20.0)
-    speeds_bug = []
-    for k in range(360):
-        az = math.radians(k)
-        vx = V_tot_ref * math.sin(cone) * math.cos(az)
-        vy = V_tot_ref * math.sin(cone) * math.sin(az)
-        vz = V_tot_ref * math.cos(cone)
-        vRb, vZb, vRxZb = rotate(vx, vy, vz, buggy=True)
-        vRf, vZf, vRxZf = rotate(vx, vy, vz, buggy=False)
-        speeds_bug.append(math.sqrt(vRb ** 2 + vZb ** 2 + vRxZb ** 2))
-        assert_close(math.sqrt(vRf ** 2 + vZf ** 2 + vRxZf ** 2), V_tot_ref, rel_tol=1e-12, msg="Fixed rotation preserves |V|")
+    edge = 0.349 / 2
+    for azimuth, expected in ((0.0, 0.8111977), (math.pi, 1.1584292)):
+        assert math.isclose(rotate(axis, edge, azimuth)[1], expected, abs_tol=5e-8)
+    for corrected, expected in ((False, 24.8750158), (True, 44.5712852)):
+        v, _, _ = rotate((-200, 0, 10), edge, corrected=corrected)
+        assert math.isclose(v[2], expected, abs_tol=5e-8)
 
-    vmin, vmax = min(speeds_bug), max(speeds_bug)
-    assert_close(vmin, 169.3, rel_tol=2e-2, msg="Cone-edge min |V|")
-    assert_close(vmax, 362.5, rel_tol=2e-2, msg="Cone-edge max |V|")
+    for reference in (axis, (-200, 0, 0), (200, 0, 0), (200, 30, -10), (0, 100, 0)):
+        v, _, offset = rotate(reference, corrected=True)
+        for component, target in zip(v, reference):
+            assert math.isclose(component, target, abs_tol=1e-12)
+        assert abs(offset) < 1e-12
+        for degree in range(360):
+            _, ratio, _ = rotate(reference, edge, math.radians(degree), corrected=True)
+            assert math.isclose(ratio, 1.0, rel_tol=1e-12)
+    try:
+        rotate((0, 0, 0), corrected=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("zero reference speed was accepted")
 
-    return f"axis V_RxZ={vRxZ_b:.0f} (vs +{V_RxZ_ref:.0f}); cone-edge |V| in [{vmin:.1f}, {vmax:.1f}] vs {V_tot_ref:.1f} m/s"
+    # Reproduce the two pellet_source2 branches, retaining the pellet's own
+    # shape while testing the caller's angle in the next source_shape call.
+    def pellet(phi, amplitude, particles, corrected):
+        if amplitude <= 0 and particles <= 0:
+            return 0.0, phi, particles
+        folded = 2 * math.pi - phi if phi > math.pi else phi
+        atn_phi = 0.5 - 0.5 * math.tanh(folded - 1.0)
+        if amplitude > 0 and not corrected:
+            particles = 0.0
+        return atn_phi, phi if corrected else folded, particles
+
+    def gaussian(phi, center):
+        distance = abs(phi - center)
+        if distance > math.pi:
+            distance = 2 * math.pi - distance
+        return math.exp(-(distance / 0.5)**2)
+
+    planes = [i * 2 * math.pi / 256 for i in range(256)]
+    for amplitude in (1, 0):
+        raw_angles = []
+        for phi in planes:
+            raw = pellet(phi, amplitude, 3, False)
+            fixed = pellet(phi, amplitude, 3, True)
+            assert fixed == (raw[0], phi, 3)
+            assert raw[2] == (0 if amplitude else 3)
+            assert pellet(phi, 0, 0, False)[1] == phi
+            assert pellet(phi / 2, amplitude, 3, False)[1] == phi / 2
+            raw_angles.append(raw[1])
+        for center, expected in ((1.0, 1.99530567), (2 * math.pi - 1, 0.00469433),
+                                 (math.pi - 0.1, 1.22261549), (math.pi + 0.1, 0.77738451)):
+            observed = math.fsum(gaussian(phi, center) for phi in raw_angles)
+            reference = math.fsum(gaussian(phi, center) for phi in planes)
+            assert math.isclose(observed / reference, expected, abs_tol=1e-8)
+
+    return f"axial V_RxZ {velocity[2]:.0f} vs +200 m/s, offset {dphi:.5f} rad, folded source ratios 1.223/0.777"
 
 
 # =============================================================================
@@ -1886,17 +1966,65 @@ def verify_core_007():
 
 
 def verify_core_008():
-    """CORE-008: mod_F_profile X-point overwrite (-50%) & free-boundary force imbalance."""
-    # At X-point Z = Z_xpoint, atn_z = 0.5, atn_z_u = 1.0, datn_z = 0.5/sigz
-    # Exact dF_dz = (F0 - F_edge) * datn_z; buggy overwrites F_prof = F_edge + (F0 - F_edge)*0.5 first -> 0.5x exact!
-    F0, F_edge, atn_z, datn_z = 12.0, 10.0, 0.5, 5.0
-    dF_dz_exact = (F0 - F_edge) * datn_z
-    F_overwritten = F_edge + (F0 - F_edge) * atn_z
-    dF_dz_bug = (F_overwritten - F_edge) * datn_z
-    assert_close(dF_dz_bug / dF_dz_exact, 0.5, rel_tol=1e-14, msg="X-point dF_dz exact -50% error")
-    # Free-boundary force residual at c_FB = 1.10: (1 - c_FB) = -10%
-    assert_close(1.0 - 1.10, -0.10, rel_tol=1e-14, msg="10% radial force residual at c_FB=1.10")
-    return "X-point dF_dz=0.50x (-50%); c_FB=1.10 -> 10% initial radial force imbalance"
+    """CORE-008 checks integrated F, the signed GS term, the edge and X-point handling."""
+    from math import isclose, sqrt, tanh
+
+    # The linear FFprime file g(x)=1-x in the endpoint control is the
+    # negative of FF'. Integrate from the edge x=1 with F0=3. Midpoints
+    # are exact for this input. The pinned interpolant has small truncation error.
+    f0, delta = 3.0, 0.3
+
+    def profile(x, c, free=True, numerical=True, repair=False):
+        dx = (1 - x) / 100
+        integral = sum(2 * (1 - x - (i + 0.5) * dx) * dx for i in range(100))
+        scale = c if free and numerical else 1.0
+        applied = scale if repair else 1.0
+        field = sqrt(f0**2 + applied * delta * integral)
+        derivative = -applied * (1 - x) / field
+        gs = -field * derivative * (1.0 if repair else scale)
+        return field, gs
+
+    x, h = 0.5, 1e-5
+    base = profile(x, 1.0)
+    assert isclose(base[0], 3.012474339, abs_tol=1e-6)
+    assert profile(x, 1.1, free=False) == profile(x, 1.1, numerical=False) == base
+    for c in (1.0, 1.1):
+        for repair in (False, True):
+            field, gs = profile(x, c, repair=repair)
+            plus = profile(x + h, c, repair=repair)[0]
+            minus = profile(x - h, c, repair=repair)[0]
+            product = field * (plus - minus) / (2 * h * delta)
+            assert isclose(gs, c * 0.5)
+            assert isclose(gs + product, 0 if repair else 0.5 * (c - 1), abs_tol=1e-8)
+            assert profile(1.0, c, repair=repair)[0] == f0
+    assert profile(x, 1.1)[0] == base[0] != profile(x, 1.1, repair=True)[0]
+
+    # At exact equality no knot strictly exceeds psi. All exterior samples
+    # use the constant extension. Check the actual preset grid and both edges.
+    def missed(edge, inclusive):
+        knots = [0.0, 0.5 * edge, edge]
+        grid = [1.5 * i / 299 for i in range(300)]
+        return [i for i, psi in enumerate(grid, 1) if psi <= edge and
+                not any(k >= psi if inclusive else k > psi for k in knots[1:])]
+
+    edge = 1.0484949832775921
+    assert missed(1.0, False) == missed(edge, True) == []
+    assert missed(edge, False) == [210]
+
+    def cutoff(z):
+        return f0 + (base[0] - f0) * (0.5 + 0.5 * tanh(z / 0.1))
+
+    slope = (cutoff(h) - cutoff(-h)) / (2 * h)
+    overwritten = (cutoff(0) - f0) * 5
+    assert isclose(overwritten / slope, 0.5, rel_tol=1e-7)
+    # A symmetric pair keeps its previously selected boundary. 100 is a
+    # sentinel and cannot index either two-element coordinate array.
+    points = ("lower", "upper")
+    def boundary(active, prior):
+        return points[active - 1] if active in (1, 2) else prior
+
+    assert [boundary(i, "selected") for i in (1, 2, 100)] == ["lower", "upper", "selected"]
+    return "Linear profile at c=1.1 gives GS +0.55 and field product −0.50. Strict edge search misses sample 210."
 
 
 def verify_rmhd_014():
@@ -1979,12 +2107,45 @@ def verify_rmhd_015():
 
 
 def verify_rmhd_016():
-    """RMHD-016: model305/306 Btheta2/BigR metric error (R) & model500/307/333 checks."""
-    # Btheta2 = |grad psi|^2 / R vs |grad psi|^2 / R^2 -> inflated by R; 1/Btheta2^2 shrunk by R^2
-    for R, R2 in ((3.0, 9.0), (6.2, 38.44)):
-        assert_close((1.0 / R) / (1.0 / (R * R)), R, rel_tol=1e-14, msg="Btheta2 inflated by R")
-        assert_close((1.0 / R) ** 2 / (1.0 / (R * R)) ** 2, R2, rel_tol=1e-14, msg="1/Btheta2^2 shrunk by R^2")
-    return "model305/306 Btheta2 off by R (3.0x JET, 6.2x ITER); 1/Btheta2^2 off by R^2 (9x-38.4x)"
+    """RMHD-016 compares the model307 energy row with its Ohmic matrix entries."""
+    from math import isclose
+
+    # Unit weight, Jacobian, time step, theta and trial functions. T_0 = 1.
+    # Work above the temperature floor and below the resistivity cutoff.
+    def energy(j, temperature, eta, dependent, add_heating):
+        radius, gamma = 3.0, 5.0 / 3.0
+        eta_t = eta * temperature ** -1.5 if dependent else eta
+        deta = -1.5 * eta_t / temperature if dependent else 0.0
+        weight = (gamma - 1.0) * radius
+        # The pinned 307 RHS contains only the other sources, set to zero.
+        # The 303 source at L960 supplies the reference for the same state.
+        rhs = weight * eta_t * (j / radius) ** 2 if add_heating else 0.0
+        a63 = -weight * eta_t * 2.0 * j / radius**2
+        a66 = -weight * deta * (j / radius) ** 2
+        return rhs, a63, a66
+
+    for eta, dependent in ((0.0, False), (1e-7, True), (1e-7, False)):
+        j, temp, h = 3.0, 1.0, 1e-5
+        raw, a63, a66 = energy(j, temp, eta, dependent, False)
+        fixed = energy(j, temp, eta, dependent, True)[0]
+        assert raw == 0 and isclose(fixed, 2 * eta)
+        assert isclose(a63, -4 * eta / 3)
+        assert isclose(a66, 3 * eta if dependent else 0.0)
+        for dj, dt, entry in ((h, 0, a63), (0, h, a66)):
+            for repaired in (False, True):
+                plus = energy(j + dj, temp + dt, eta, dependent, repaired)[0]
+                minus = energy(j - dj, temp - dt, eta, dependent, repaired)[0]
+                assert isclose((minus - plus) / (2 * h), entry if repaired else 0.0,
+                               rel_tol=1e-8, abs_tol=1e-18)
+    # Isolate the 305/306 NEO bracket after build repairs. Unit density
+    # and parallel speed, |grad psi|^2 = 9 and all other terms sum to 2.
+    def neo(radius, power):
+        btheta2 = 9.0 / radius**power
+        return (2.0 - btheta2) / (btheta2 + 1e-3)
+
+    assert neo(3, 1) < 0 < neo(3, 2)
+    assert neo(1, 1) == neo(1, 2)
+    return f"307 Ohmic RHS {raw:g} vs {fixed:.2e} expected. Current matrix entry {a63:.5e}."
 
 
 def verify_part_010():
@@ -3450,54 +3611,62 @@ def verify_rmhd_024():
 
 
 def verify_rmhd_025():
-    """RMHD-025: 2T/non-uniform-rho diamag init, O(R^3,R^2) gyro-viscous residual, Hall r0 vs ne_JOREK, & model600 Jacobians."""
-    # Bug 1: 2T & non-uniform-rho diamagnetic init: du/dpsi = -(2*tauIC/rho)*dpi/dpsi vs coded -tauIC*d(pi+pe)/dpsi
-    tauIC = 0.05
-    rho_ped = 0.5
-    dpi_dpsi, dpe_dpsi = 2.0, 1.0
-    du_bug_1 = -tauIC * (dpi_dpsi + dpe_dpsi)           # at rho=1: -25% error
-    du_exact_1 = -2.0 * tauIC * dpi_dpsi
-    init_err_pct = (du_bug_1 - du_exact_1) / du_exact_1 * 100.0
-    assert abs(init_err_pct - (-25.0)) < 1e-12
-    du_exact_ped = -(2.0 * tauIC / rho_ped) * dpi_dpsi  # at rho=0.5: 2.67x larger than coded!
-    assert abs(du_exact_ped / du_bug_1 - (8.0 / 3.0)) < 1e-12
+    """RMHD-025 compares model600 pressure denominators at prescribed mean charge."""
+    from math import exp, isclose
 
-    # Bug 2: Exact O(R^3, R^2) gyro-viscous cancellation residual at stationary v_i = v_E + v_*i = 0 (u = -2*tauIC*p_i, rho=1)
-    R, Z = 3.0, 0.5
-    tt = 2.0 * tauIC
-    pR, pZ = 2.0 * R * Z + 0.3 * Z * Z, R * R + 0.6 * R * Z
-    pRR, pZZ, pRZ = 2.0 * Z, 0.6 * R, 2.0 * R + 0.6 * Z
-    uR, uZ = -tt * pR, -tt * pZ
-    uRR, uZZ, uRZ = -tt * pRR, -tt * pZZ, -tt * pRZ
-    res_gv = -3.0 * tt * (R ** 3) * (pR * uRZ - pZ * uRR) + tt * (R ** 2) * pZ * uR
-    res_gv_eq = 3.0 * (tt ** 2) * (R ** 3) * (pR * pRZ - pZ * pRR) - (tt ** 2) * (R ** 2) * pZ * pR
-    assert abs(res_gv - res_gv_eq) < 1e-14
-    assert abs(res_gv) > 1e-2
+    # Pinned central_mass and the model600 mass compatibility correction.
+    def pressure(gas, n_d, n_imp, charge, tau=1e-3, density_slope=1.0, imp_slope=0.0):
+        mass = {"D2": 2, "Ar": 40, "Ne": 20}.get(gas, 2)
+        ratio = 2.01410177811 / mass
+        if gas in ("Ar", "Ne"):
+            ratio *= 2.0 / 2.01455279245
+        rho_imp = n_imp / ratio
+        rho = n_d + rho_imp
+        alpha_e = ratio * charge - 1.0
+        ne = rho + alpha_e * rho_imp
+        assert isclose(ne, n_d + charge * n_imp)
+        if ne < 2e-4:
+            ne = 1e-4 * (1.0 + exp((ne - 2e-4) / 1e-4))
+        # R = F0 = 3, BB2 = 1, unit weights and constant Te = 1.
+        # The two slopes describe total and impurity mass densities.
+        pe_phi = density_slope + alpha_e * imp_slope
+        numerator = 2.0 * tau * pe_phi
+        return numerator / rho, numerator / ne
 
-    # Bug 3: Hall term divides Pe0 by total mass density r0 instead of electron density ne = r0 + alpha_e*rimp0
-    # Physical Ar2+ cloud in Deuterium: A_imp=40, Z_imp=2 => m_i/m_imp = 2/40 = 0.05 => alpha_e = 0.05*2 - 1 = -0.90
-    # For n_D = 1.0, n_imp = 0.5 => n_e = 1.0 + 2*0.5 = 2.0; r_imp = (40/2)*0.5 = 10.0; r0 = 1.0 + 10.0 = 11.0
-    alpha_e = (2.0 / 40.0) * 2.0 - 1.0
-    r0, rimp0 = 11.0, 10.0
-    ne = r0 + alpha_e * rimp0
-    assert abs(alpha_e - (-0.90)) < 1e-12 and abs(ne - 2.0) < 1e-12
-    hall_underestimate = r0 / ne  # coded /r0 is 5.5x TOO SMALL relative to exact /ne!
-    assert abs(hall_underestimate - 5.5) < 1e-12
+    ratios = []
+    for gas, n_imp, expected in (("Ar", 0.5, 5.5011196414),
+                                 ("Ne", 0.5, 3.0005598207), ("Ar", 0, 1.0)):
+        coded, reference = pressure(gas, 1.0, n_imp, 2)
+        assert isclose(reference, 0.002 / (1.0 + 2 * n_imp))
+        assert isclose(reference / coded, expected)
+        ratios.append(reference / coded)
+    assert pressure("Ne", 1, 0.5, 2, tau=0) == (0, 0)
+    assert pressure("Ar", 1, 0.5, 2, density_slope=0) == (0, 0)
+    # At fixed total mass density a positive Ar gradient reverses the term.
+    assert pressure("Ar", 1, 0.5, 2, density_slope=0, imp_slope=1)[0] < 0
+    assert pressure("W", 1, 0.5, 2) == pressure("D2", 1, 0.5, 2)  # warning fallback
+    coded, reference = pressure("Ar", 1e-5, 1e-6, 2)
+    assert coded > reference  # electron floor active, no universal ordering
 
-    # Bug 4: model600:L2465 NEO amat(var_u, var_psi) -Btheta2_psi sign error
-    Btheta2, eps = 0.25, 1.0e-3
-    d_exact = +1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3
-    d_code = -1.0 / (Btheta2 + eps) ** 2 - 2.0 * Btheta2 / (Btheta2 + eps) ** 3
-    neo_ratio = d_code / d_exact
-    assert abs(neo_ratio - 3.016) < 0.01
-    Btheta2_small = 1.0e-4
-    assert (+1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) > 0.0
-    assert (-1.0 / (Btheta2_small + eps) ** 2 - 2.0 * Btheta2_small / (Btheta2_small + eps) ** 3) < 0.0
+    # Fresh diamagnetic initialization. Compare total and ion pressure
+    # gradients under the zero perpendicular ion velocity condition.
+    for rho, pi_s, pe_s, expected in ((1, 2, 2, 1), (1, 2, 1, 0.75), (0.5, 2, 1, 0.375)):
+        coded_s = -1e-3 * (pi_s + pe_s)
+        target_s = -2e-3 * pi_s / rho
+        assert isclose(coded_s / target_s, expected)
 
-    return (
-        f"2T/rho init du err={init_err_pct:.0f}% (2.67x at rho=0.5); GV eq residual={res_gv:+.4f}!=0; "
-        f"Ar2+ Hall {hall_underestimate:.1f}x too small; NEO L2465 ratio={neo_ratio:.2f}x"
-    )
+    # Separate NEO tangent. Compare the -rho*Vpar*Btheta2 contribution to
+    # the negative derivative of the residual, dropping common multipliers.
+    eps, h = 1e-3, 1e-9
+    for b in (1e-4, 0.25):
+        def rhs(x):
+            return -x / (x + eps)**2
+
+        fd = (rhs(b - h) - rhs(b + h)) / (2 * h)
+        quotient = -2 * b / (b + eps)**3
+        assert isclose(fd, quotient + 1 / (b + eps)**2, rel_tol=1e-7)
+        assert (fd * (quotient - 1 / (b + eps)**2) < 0) == (b < eps)
+    return f"Electron-pressure term reference / coded for Ar {ratios[0]:.4f}, Ne {ratios[1]:.4f}, pure D {ratios[2]:g}."
 
 
 # ---------------------------------------------------------------------------
@@ -4342,29 +4511,46 @@ def verify_rmhd_031():
 
 
 def verify_rmhd_032():
-    """RMHD-032: model333 unrenormalized tauIC (1.54e6x), Clairaut-asymmetric d2(R^2*Omega)/dsdt, & ps0_x/abs(ps0_x)=0/0."""
-    # 1. model333 tauIC renorm factor for deuterium n0=1e20 m^-3, m_i=2 u
-    mu0 = 4.0e-7 * math.pi
-    AMU = 1.66053906660e-27
-    rho_norm = 1.0e20 * 2.0 * AMU
-    renorm_factor = 1.0 / math.sqrt(mu0 * rho_norm)
-    assert 1.50e6 < renorm_factor < 1.60e6
+    """RMHD-032 counts distinct model199 fixed-boundary diagonal entries."""
+    from math import pi, sqrt
 
-    # 2. Mixed partial d2(R^2*Omega)/dsdt for rigid-body Omega=1 with orthogonal flux grid R_s=1, R_t=0, R_st=0:
-    #    exact = 2*R_s*R_t*Omega = 0.0; buggy = 2*R_s^2*Omega = 2.0!
-    R_s, R_t, Omega = 1.0, 0.0, 1.0
-    f_st_exact = 2.0 * R_s * R_t * Omega
-    f_st_bug = 2.0 * (R_s ** 2) * Omega
-    assert f_st_exact == 0.0 and f_st_bug == 2.0
+    def penalties(tag, free=frozenset(), extended=False):
+        # Bicubic (value, s, t, st). The two original loops both visit
+        # the value at corners, so count occupied slots, not insertions.
+        s_tags, t_tags = {1, 3}, {2, 3}
+        if extended:  # reference directions from mod_poiss.f90 L668-700
+            s_tags.update((4, 9, 11, 12, 19, 20, 21))
+            t_tags.update((5, 9, 15, 19, 20, 21))
+        slots = [set() for _ in range(4)]
+        for harmonic in range(1, 4):
+            for field in range(1, 7):
+                key = harmonic, field
+                if key in free:
+                    continue
+                for tags, derivative in ((s_tags, 1), (t_tags, 2)):
+                    if tag in tags:
+                        slots[0].add(key)
+                        slots[derivative].add(key)
+        return tuple(map(len, slots))
 
-    # 3. target ps0_x / abs(ps0_x) at vertical field (ps0_x = 0) -> ZeroDivisionError (NaN)
-    div0 = False
-    try:
-        _ = 0.0 / abs(0.0)
-    except ZeroDivisionError:
-        div0 = True
-    assert div0
-    return f"model333 tauIC renorm missing {renorm_factor:.2e}x; rigid d2(R^2*Om)/dsdt={f_st_bug:.1f} vs {f_st_exact:.1f}; ps0_x=0 div0={div0}"
+    empty = (0, 0, 0, 0)
+    assert penalties(0) == empty
+    assert penalties(1) == (18, 18, 0, 0)
+    assert penalties(2) == (18, 0, 18, 0)
+    assert penalties(3) == (18, 18, 18, 0)
+    assert penalties(3, {(1, 1)}) == (17, 17, 17, 0)
+    for tag in (4, 5, 9, 11, 12, 15, 19, 20, 21):
+        assert penalties(tag) == empty
+        counterpart = 1 if tag in (4, 11, 12) else 2 if tag in (5, 15) else 3
+        assert penalties(tag, extended=True) == penalties(counterpart)
+
+    # Independent initialization checks. Model333's conversion is conditional
+    # on renormalise. R = 3 + s and constant Omega give zero mixed derivative.
+    factor = 1 / sqrt(4e-7 * pi * 1e20 * 2 * 1.66053906660e-27)
+    assert 1.54e6 < factor < 1.55e6
+    rs, rt, omega = 1, 0, 1
+    assert 2 * rs**2 * omega == 2 and 2 * rs * rt * omega == 0
+    return "199 value penalties per fixed node across six fields and three harmonics are 18 on tags 1–3 and zero on nine extended tags."
 
 
 def verify_rmhd_033():

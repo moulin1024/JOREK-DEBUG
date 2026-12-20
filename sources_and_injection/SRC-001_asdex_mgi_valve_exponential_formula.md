@@ -1,99 +1,99 @@
-# SRC-001: ASDEX Upgrade DMV MGI Valve Exponential Formula `exp(-dt_open/(2*gam))` Discontinuity & Reservoir Conservation Violation
+# SRC-001: The ASDEX MGI valve rate jumps at full opening and exceeds the reservoir inventory
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `SRC-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Critical — T0** *(re-graded from T2 on 2026-12-20)*. A silent error in the MGI gas source of the equations model600 and model750 solve (`var_rhon`/`var_rhoimp`, reached through `total_neutral_source`/`total_imp_source`); MGI in model600/750 is a flagship workflow even though it is opt-in. With the default valve parameters (the JET DMV-2 `A_Dmv`/`V_Dmv` in `preset_parameters.f90` L814–L815) an `ASDEX_MGI` run injects 1.8–2.0× the reservoir inventory; with the ASDEX valve size quoted in the code comments (L226–L227) the excess is +16% to +42%. The 3D integrals call the same routines, so nothing flags it. |
-| **Category** | Massive Gas Injection (MGI) Source Term (`models/`) |
-| **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L235-L247) (`dt_open = 1.0d-3`) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L134-L142) (`dt_open = 1.5d-3`) |
-| **Affected Models** | `model500` (L776), `model501` (L931/L957), `model502` (L1053/L1071), `model600` (L1379/L1381/L1452), `model712` (L1276), `model750` (L4946/L4990). `model401` only `use`s the module; `model002`–`004` read the switch but never call the source routines. |
-| **Trigger Conditions** | `ASDEX_MGI = .true.` (default `.false.`, `preset_parameters.f90` L781) in a non-SPI run: SPI together with `ASDEX_MGI` stops at start-up (`pellet_module.f90` L620–L624). No regression test or shipped namelist sets `ASDEX_MGI`. Unaffected: `JET_MGI` and constant-rate `ns_amplitude`. |
-| **Git Provenance** | Origin [`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) (2015-03-18, `models/model500/mgi_source.f90`, with `dt_open = 1.5d-3` and `mnum = 20.2`). Copied into `model502/mod_injection_source.f90` by [`d9bf9c39b`](https://github.com/iterorganization/JOREK/commit/d9bf9c39b1d0a84376049bd06846428b2349f93f) (2020-01-21) and moved to `models/mod_injection_source.f90` by [`dc5a0127e`](https://github.com/iterorganization/JOREK/commit/dc5a0127e9ab38d739cc9dd339b437d5e38d1713) (2021-04-30); copied into `model712/mod_neutral_source.f90` by [`0ead5e868`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) (2020-10-10) and moved to `models/mod_neutral_source.f90` by [`2a9a043e3`](https://github.com/iterorganization/JOREK/commit/2a9a043e310adbddd94894af261594e7f7ac91d9) (2021-04-30). [`78ac64053`](https://github.com/iterorganization/JOREK/commit/78ac6405370631b5a57387e8afbe4277c72458cf) (2022-05-12) set `dt_open = 1.0d-3` and `mnum = A_gas` in `mod_injection_source`; the per-species figures below date from it (before it, every species gave +43.9% / +30.5%). |
-
-**Audit corrections (2026-12-20):**
-- Neon in `mod_injection_source` uses `mnum = A_gas` = 20 (L116, L223): $\gamma = 487.6\,\text{s}^{-1}$, +27.6% rate jump and +21.6% extra particles (originally given as $m = 20.2$, 485.2, +27.5%, +21.5%).
-- The figures in §2.2 assume the ASDEX valve area and volume in the comments at L226–L227. The defaults are the JET DMV-2 values (`A_Dmv` = $1.77\times10^{-2}\,\text{m}^2$, `V_Dmv` = $9.75\times10^{-4}\,\text{m}^3$, `preset_parameters.f90` L814–L815; $A/V$ 9.4× larger). With them the rate jump is ×5.1 (argon) to ≈×171 (D₂) and the extra particles are +80% to +99%.
-- The only reference for the formula is the comment "formulae given by G. Pautasso (ASDEX-U)" (L251); the intended form follows from continuity and dimensions.
-- The publication list in §4 was not checked against the papers.
+| **Severity** | **Critical — T0** (regraded from T2 on 2026-12-20). Both implementations of the ASDEX massive gas injection (MGI) valve supply a discontinuous rate directly to the density equations. With the preset geometry, complete Ar and Ne pulses exceed nominal inventory by about 80% and 90% respectively. |
+| **Category** | Massive gas injection and reservoir conservation |
+| **Affected File(s)** | [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L218-L256) (`inj_source`, 1 ms opening) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L123-L147) (`neutral_source`, 1.5 ms opening) |
+| **Affected Models** | `model600` and `model750`. Additional assembly callers include [model500](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_elt_matrix_fft.f90#L776), [model501](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model501/mod_elt_matrix_fft.f90#L957), [model502](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_elt_matrix_fft.f90#L1071) and [model712](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/mod_elt_matrix_fft.f90#L1276). |
+| **Trigger Conditions** | `using_spi=.false.`, `ASDEX_MGI=.true.`, `JET_MGI=.false.`, positive `P_Dmv`, an active neutral or impurity source and a run reaching the fully open part of the pulse. |
+| **Git Provenance** | [`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) (2015-03-18) introduced the exponential. [`78ac64053`](https://github.com/iterorganization/JOREK/commit/78ac6405370631b5a57387e8afbe4277c72458cf) (2022-05-12) gave the injection branch its current gas dependence and 1 ms opening. |
 
 ---
 
 ## 1. Detailed Bug Description
 
-In both [models/mod_injection_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L235-L247) and [models/mod_neutral_source.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L136-L142), the ASDEX Upgrade Disruption Mitigation Valve (DMV) outflow rate is modeled in two phases: linear valve opening ($0 \le t < \Delta t_{\text{open}}$) and fully open exponential reservoir depletion ($t \ge \Delta t_{\text{open}}$):
+The valve opens linearly, then empties at a constant fractional rate `gam`. Both implementations calculate the opening profile with `gam` multiplying time. At full opening they switch to a different remaining inventory.
 
 ```fortran
-! models/mod_injection_source.f90:235-247 (BUGGY on L243; identical bug at mod_neutral_source.f90:140)
-if (t_loc .lt. dt_open) then
-  prof_temp   = - exp(-t_loc*t_loc/2.d0/dt_open*gam)
-  ns_dNinj_dt = - prof_temp*t_loc*V_Dmv*1.d3*gam*P_Dmv*N_barlitre/dt_open
-else
-  prof_temp   = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open/(2*gam))  ! BUG: divided by gam instead of multiplied!
-  ns_dNinj_dt = - prof_temp*gam*V_Dmv*1.d3*P_Dmv*N_barlitre
-endif
+prof_temp = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open/(2*gam))
 ```
+
+The error enters the assembled equations through these paths.
+
+- In model600, [neutral assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1376-L1387) calls `total_neutral_source` for neutrals alone. With impurities, [`total_imp_source`](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L400-L434) routes non-SPI MGI into the impurity array, including [when neutrals are disabled](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1451-L1459). The [density equations](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2156-L2194) use `source_neutral_drift` and `source_imp_drift`.
+- In model750, [the neutral and impurity calls](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1516-L1572) have separate switches. The [source routines](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4942-L4994) feed [both density equations](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2043-L2065) when both are enabled. The controls below measure one routine at a time.
+
+The [JET branch takes precedence](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L165-L168), and [SPI initialization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L620-L624) rejects either valve flag. The constant `ns_amplitude` source also bypasses this exponential. The [presets](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L780-L816) disable both valves and specify JET DMV-2 area and volume. Supply [reservoir pressure in bar](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/phys_module.f90#L467-L470) explicitly.
 
 ---
 
 ## 2. Mathematical Derivation & Proof
 
-### 2.1 Exact Reservoir Depletion ODE
-Let $N(t)$ be the number of gas atoms remaining in the DMV reservoir (initial inventory $N_0 = P_{\text{DMV}} V_{\text{DMV}} \cdot 10^3 N_{\text{barlitre}}$), with choked-flow rate constant $\gamma_{\text{DMV}} = \frac{A_{\text{DMV}}}{V_{\text{DMV}}} y$ (units $\text{s}^{-1}$). The effective valve aperture ramps linearly over $[0, \Delta t_{\text{open}}]$:
-$$\frac{dN}{dt} = -\gamma_{\text{eff}}(t)\, N(t), \qquad \gamma_{\text{eff}}(t) = \begin{cases} \gamma_{\text{DMV}}\,\dfrac{t}{\Delta t_{\text{open}}}, & 0 \le t < \Delta t_{\text{open}}, \\[8pt] \gamma_{\text{DMV}}, & t \ge \Delta t_{\text{open}}. \end{cases}$$
+Let $t$ be local time in seconds, $d$ the opening duration and $\gamma$ the full-opening rate in $\mathrm{s}^{-1}$. The routine defines nominal gas inventory $N_0=10^3 P_{\rm Dmv} V_{\rm Dmv} N_{\rm barlitre}$, using volume in cubic metres. The rate constant is
 
-Integrating $\frac{d\ln N}{dt} = -\gamma_{\text{eff}}(t)$ with $N(0) = N_0$:
-1. For $0 \le t < \Delta t_{\text{open}}$:
-   $$N(t) = N_0 \exp\!\left(-\frac{\gamma_{\text{DMV}} t^2}{2\,\Delta t_{\text{open}}}\right), \qquad \dot{N}_{\text{inj}}(t) = -\frac{dN}{dt} = N_0 \gamma_{\text{DMV}}\frac{t}{\Delta t_{\text{open}}}\exp\!\left(-\frac{\gamma_{\text{DMV}} t^2}{2\,\Delta t_{\text{open}}}\right).$$
-   Evaluating at $t = \Delta t_{\text{open}}^-$ gives:
-   $$N(\Delta t_{\text{open}}^-) = N_0 \exp\!\left(-\frac{\gamma_{\text{DMV}}\,\Delta t_{\text{open}}}{2}\right).$$
-2. For $t \ge \Delta t_{\text{open}}$, continuity of $N(t)$ and $\dot{N}_{\text{inj}}(t)$ requires:
-   $$N(t) = N(\Delta t_{\text{open}}^-) \exp\!\left(-\gamma_{\text{DMV}}(t - \Delta t_{\text{open}})\right) = N_0 \exp\!\left(-\gamma_{\text{DMV}}(t - \Delta t_{\text{open}})\right)\exp\!\left(\mathbf{-\frac{\gamma_{\text{DMV}}\,\Delta t_{\text{open}}}{2}}\right).$$
-3. Exact total particles injected over $[0, \infty)$:
-   $$\int_0^\infty \dot{N}_{\text{inj}}(t)\,dt = N_0\left(1 - e^{-\gamma_{\text{DMV}}\Delta t_{\text{open}}/2}\right) + N_0 e^{-\gamma_{\text{DMV}}\Delta t_{\text{open}}/2} = N_0.$$
+$$
+\gamma=\frac{A_{\rm Dmv}}{V_{\rm Dmv}}
+\left(\frac{2}{1+k}\right)^{1/(k-1)}
+\sqrt{\frac{2k}{k+1}\frac{8314.4\times293}{m}},\qquad k=1.666.
+$$
 
-### 2.2 Dimensional & Conservation Error in Buggy `exp(-dt_open/(2*gam))`
-- **Units:** $[\Delta t_{\text{open}} / (2\gamma_{\text{DMV}})] = [\text{s}^2]$ — **dimensionally invalid inside `exp(...)`**!
-- **Jump discontinuity at $t = \Delta t_{\text{open}}$:**
-  $$\frac{\dot{N}_{\text{inj}}(\Delta t_{\text{open}}^+)}{\dot{N}_{\text{inj}}(\Delta t_{\text{open}}^-)} = \frac{\exp(-\Delta t_{\text{open}} / (2\gamma_{\text{DMV}}))}{\exp(-\gamma_{\text{DMV}}\Delta t_{\text{open}}/2)} \approx \exp\!\left(+\frac{\gamma_{\text{DMV}}\Delta t_{\text{open}}}{2}\right).$$
-- **Total injected particle overshoot:**
-  $$\frac{N_{\text{inj,tot}}^{\text{bug}}}{N_0} = 1 - e^{-\gamma_{\text{DMV}}\Delta t_{\text{open}}/2} + e^{-\Delta t_{\text{open}}/(2\gamma_{\text{DMV}})} \approx 2 - e^{-\gamma_{\text{DMV}}\Delta t_{\text{open}}/2}.$$
-- **Concrete AUG DMV numbers** (using the exact choked-flow formula in `mod_injection_source.f90:222-231` with $R_{\text{Asdex}} = 8314.4$, $T = 293\,\text{K}$, $A_{\text{DMV}} = \pi(0.7\,\text{cm})^2 = 1.539\times 10^{-4}\,\text{m}^2$, $V_{\text{DMV}} = 8.0\times 10^{-5}\,\text{m}^3$):
-  - **Argon** ($m = 40.0$, $k = 1.666$, $\gamma_{\text{DMV}} = 344.8\,\text{s}^{-1}$):
-    - $\Delta t_{\text{open}} = 1.0\,\text{ms}$ (`mod_injection_source`): $e^{-\gamma\Delta t/2} = 0.8416 \implies$ **$+18.8\%$ rate jump** and **$+15.8\%$ extra particles**!
-  - **Neon** ($k = 1.666$; $m = 20$ = `A_gas` in `mod_injection_source`, $\gamma_{\text{DMV}} = 487.6\,\text{s}^{-1}$; $m = 20.2$ hardcoded in `mod_neutral_source`, $\gamma_{\text{DMV}} = 485.2\,\text{s}^{-1}$):
-    - $\Delta t_{\text{open}} = 1.0\,\text{ms}$ (`mod_injection_source`): $e^{-\gamma\Delta t/2} = 0.7837$ vs $e^{-\Delta t/(2\gamma)} = 1.000 \implies$ **$+27.6\%$ rate jump** and **$+21.6\%$ extra particles** injected!
-    - $\Delta t_{\text{open}} = 1.5\,\text{ms}$ (`mod_neutral_source`, which also hardcodes `mnum = 20.2, kst = 1.666` at `L127-L128` even for Deuterium neutrals): $e^{-\gamma\Delta t/2} = 0.6950 \implies$ **$+43.9\%$ rate jump** and **$+30.5\%$ extra particles**!
-  - **Deuterium** ($m = 4.0$):
-    - In `mod_injection_source` (hardcoded `kst = 1.666`, $\gamma_{\text{DMV}} = 1090.4\,\text{s}^{-1}$, $\Delta t_{\text{open}} = 1.0\,\text{ms}$): $e^{-\gamma\Delta t/2} = 0.5797 \implies$ **$+72.5\%$ rate jump** and **$+42.0\%$ extra particles**!
-    - *(Hypothetical if physical diatomic `kst = 1.4` were used instead of hardcoded `1.666`: $+67.2\%$ jump / $+40.2\%$ extra at $1.0\,\text{ms}$, and $+116.2\%$ jump / $+53.8\%$ extra at $1.5\,\text{ms}$; note `mod_neutral_source.f90` hardcodes both `mnum = 20.2` and `kst = 1.666`.)*
-- **With the default JET DMV-2 valve** (`A_Dmv` $= 1.77\times10^{-2}\,\text{m}^2$, `V_Dmv` $= 9.75\times10^{-4}\,\text{m}^3$, `preset_parameters.f90` L814–L815; $\gamma_{\text{DMV}}$ 9.4× larger): rate jump ×5.1 (Ar) to ≈×171 (D₂), extra particles **+80% to +99%**.
+While opening, $\dot N=-\gamma(t/d)N$ gives $N(t)/N_0=\exp[-\gamma t^2/(2d)]$. The remaining fraction at full opening is $f=\exp(-\gamma d/2)$. The subsequent injection rate must therefore be $N_0\gamma f\exp[-\gamma(t-d)]$.
+
+The implementation uses $b=\exp[-d/(2\gamma)]$. Its exponent has units of seconds squared. The rate jumps by a factor $b/f$, and integrating the two phases gives
+
+$$
+\frac{N_{\rm injected}}{N_0}=\underbrace{1-f}_{\rm opening}+\underbrace{b}_{\rm tail}.
+$$
+
+Replacing $b$ with $f$ restores continuity and unit inventory for a complete pulse.
 
 ---
 
 ## 3. Minimal Reproduction
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_src_001`).
+Run `python3 verification/verify_all_derivations.py` and inspect `verify_src_001`. The test numerically integrates the two phases separately and checks their sum against the closed form and isolated Fortran results.
+
+For the routine control, call `inj_source` or `neutral_source` at the source center with unit shape and volume normalization, `P_Dmv=1` bar, `L_tube=0`, `t_ns=0`, zero drift and `ns_delta_minor_rad=0`. Undo time and number-density normalization. Sample immediately before and after full opening and integrate the entire opening plus 0.12 s of the tail. The [preset JET geometry](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L812-L816) uses $A=0.0177$ m² and $V=0.000975$ m³. The [commented ASDEX geometry](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L222-L233) uses $A=\pi(0.007)^2$ m² and $V=0.000080$ m³.
+
+| Routine | $m$ | Opening | JET rate ratio | JET inventory ratio | ASDEX rate ratio | ASDEX inventory ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| `inj_source`, Ar | 40 | 1 ms | 5.08592 | **1.80338** | 1.18815 | **1.15836** |
+| `inj_source`, Ne | 20 | 1 ms | 9.97602 | **1.89976** | 1.27610 | **1.21636** |
+| `inj_source`, mass-4 control | 4 | 1 ms | 171.29189 | 1.99416 | 1.72491 | 1.42026 |
+| `neutral_source`, fixed mass | 20.2 | 1.5 ms | 30.97417 | 1.96771 | 1.43893 | 1.30504 |
+
+The rate ratio compares the right and left limits. The inventory ratio compares the integrated **temporal source** with $N_0$. With the corrected exponent, the isolated Fortran checks returned both ratios within about $10^{-8}$ of one across all eight cases.
 
 ---
 
 ## 4. Impact Analysis
 
-- **Potentially affected publications (`2015–2026`, not checked against the papers):** ASDEX Upgrade MGI disruption simulations that selected `ASDEX_MGI = .true.` (e.g., AUG MGI sections of A. Fil's PhD thesis 2015, E. Nardon et al. *PPCF* 2017, M. Hoelzl et al. *Nucl. Fusion* 2021 & 2024 — only where `ASDEX_MGI = .true.` was used rather than prescribed `ns_amplitude`). JET MGI runs (`JET_MGI`) are **unaffected**.
+Ar and Ne establish the excess on the impurity path. The mass-4 case tests the [gas selector](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L101-L128) directly. [ADAS initialization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_impurity.f90#L39-L65) accepts `D` and rejects literal `D2`. The `D` label reaches the mass-4 fallback in `inj_source`. The neutral routine hardcodes 20.2 for this valve.
+
+The ratios exclude spatial losses, molecular conversion and the separate timing and drift effects in [SRC-004](SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md). A partial pulse can deliver less. The [3D diagnostics](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D.f90#L1465-L1506) reuse the source routines, so agreement with those diagnostics provides no independent reservoir check. No input in `reg_tests` or `namelist` selects this valve. Quantifying an effect on a particular discharge requires its revision, input settings and a paired rerun.
+
+The original model500 law in [`08043628c`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) used 1.5 ms and mass 20.2. [`d9bf9c39b`](https://github.com/iterorganization/JOREK/commit/d9bf9c39b1d0a84376049bd06846428b2349f93f) and [`0ead5e868`](https://github.com/iterorganization/JOREK/commit/0ead5e8683adf15d201e328fed0f4ff4974759c2) copied it into model502 injection and model712 neutral sources. [`dc5a0127e`](https://github.com/iterorganization/JOREK/commit/dc5a0127e9ab38d739cc9dd339b437d5e38d1713) and [`2a9a043e3`](https://github.com/iterorganization/JOREK/commit/2a9a043e310adbddd94894af261594e7f7ac91d9) moved them into shared modules on 2021-04-30. The current per-gas injection figures apply after [`78ac64053`](https://github.com/iterorganization/JOREK/commit/78ac6405370631b5a57387e8afbe4277c72458cf).
 
 ---
 
 ## 5. Fix Proposal
 
+Use the opening solution as the initial condition for both tails.
+
 ```diff
 --- a/models/mod_injection_source.f90
 +++ b/models/mod_injection_source.f90
-@@ -240,7 +240,7 @@
-         else
- 
+@@ -243 +243 @@
 -          prof_temp = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open/(2*gam))
 +          prof_temp = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open*gam/2.d0)
- 
-           ns_dNinj_dt = - prof_temp*gam*V_Dmv*1.d3*P_Dmv*N_barlitre
+--- a/models/mod_neutral_source.f90
++++ b/models/mod_neutral_source.f90
+@@ -140 +140 @@
+-          prof_temp    = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open/(2*gam))
++          prof_temp    = - exp(-(t_loc-dt_open)*gam)*exp(-dt_open*gam/2.d0)
 ```
-Apply the identical fix to [models/mod_neutral_source.f90:L140](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_neutral_source.f90#L140).
+
+Check zero pre-pulse rate, continuity, and integrated inventory for both geometries and opening times. In a model600 regression, exercise Ar or Ne injection and a separate neutral-only pulse. Compare the source integral with the supplied reservoir inventory after accounting for the spatial normalization and simulated time interval.
