@@ -337,7 +337,6 @@
     const root = document.getElementById("app-root");
     const meta = state.portal.meta;
     const filtered = getFilteredBugs();
-    const papers = publicationReport()?.summary?.studies;
     const critCount = meta.severity_counts.critical || 0;
     const sevCount = meta.severity_counts.severe || 0;
     const highCount = meta.severity_counts.high || 0;
@@ -374,7 +373,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="export-csv-btn">Export CSV (${filtered.length})</button>
-          <a href="#/publication-impact" class="btn">Publication Impact${papers ? ` (${papers} studies)` : ""}</a>
+          <a href="#/publication-impact" class="btn">Publication Impact</a>
           <a href="#/ledger" class="btn">Verification Ledger (${meta.math_passed}/${meta.math_total})</a>
         </div>
       </section>
@@ -981,11 +980,10 @@
       return;
     }
 
-    const counts = report.summary;
     const sections = [
       ["", "Article"],
-      ["evidence", `${counts.comparisons} comparisons`],
-      ["figures", `${counts.figures} figures`],
+      ["evidence", "Study evidence"],
+      ["figures", "Figures"],
     ];
     if (!sections.some(([key]) => key === section)) section = "";
     const active = section ? report.supplements[section] : report;
@@ -998,6 +996,7 @@
                 <a href="#/publication-impact${key ? "/" + key : ""}"
                   ${key === section ? 'aria-current="page"' : ""}>${title}</a>
               `).join("")}
+              <a href="reports/jorek-publication-impact.pdf" target="_blank" rel="noopener">Article (PDF)</a>
               <a href="reports/publication_bibliography.csv" download>Bibliography (CSV)</a>
             </nav>
             <a href="${escapeHtml(active.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
@@ -1046,7 +1045,7 @@
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> article assesses how numerical errors could influence published JOREK simulations.</p>
+          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> article examines the reliability of JOREK predictions of plasma cooling and wall erosion.</p>
         </div>
       </section>
 

@@ -19,6 +19,8 @@ The 17 papers were selected for their relevance to the mechanisms under study. T
 
 ## Evidence by study
 
+The 17 studies yielded 27 comparisons involving 11 mechanisms. Four link a modelled process to a published quantity that could be tested by changing one term. For eight, the paper leaves a required model choice unspecified. In the other 15, the assumptions of the reported calculation exclude the mechanism. Each classification applies only to that calculation. The selection favours relevant studies and cannot estimate the prevalence of errors in the literature.
+
 **Table S2.** Each row pairs a reported calculation with one mechanism. Study links identify the publication. Mechanism links give the equations, source locations and numerical tests. The same paper can support a test of one mechanism and exclude another. Page numbers refer to the reviewed documents, including cover pages, except where marked as printed pages.
 
 ### Controlled simulation proposed
@@ -63,7 +65,16 @@ The 17 papers were selected for their relevance to the mechanisms under study. T
 | [Xia et al. (2025)](https://doi.org/10.1088/1741-4326/adcacf) | [Gas valve flow](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | Page 6. A prescribed 5 ms Gaussian neon source bypasses the valve model. |
 | [H. Zhang et al. (2025)](https://doi.org/10.1088/1741-4326/adcfb4) | [Heat exchange in a mixture](../full_mhd/FMHD-022_model750_impurity_thermalization.md) | Printed p. 4, Eq. 4. The authors omitted electron–ion energy exchange from the reported simulations. |
 
-## Interpretation of the local calculations
+## Local calculations
+
+**Table S3.** Comparison of the [JOREK implementation](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be) with the physical prescription at fixed plasma conditions. The values describe isolated terms. They do not measure changes in the original simulations.
+
+| Physical quantity | JOREK | Physical prescription |
+|---|---:|---:|
+| Minimum heat flux as a fraction of its prescribed value, single temperature and zero normal flow | 0.394 | 1 |
+| Deuterium ionization energy with both contributions active | 27.31 eV | 13.60 eV |
+| Incident deuterium ion energy at electron temperature $T_e$ in eV | $8T_e$ | $5T_e$ |
+| Probability of charge exchange in 0.5 μs at 10 eV in the mixture specified below | 58.57% | 35.64% |
 
 For the single-temperature sheath model the calculated fraction of the specified minimum heat loss is $(11-20/3)/11=13/33$. This comparison holds the angle fixed. The published angle scan changes two flux conditions simultaneously.
 
@@ -71,11 +82,15 @@ The deuterium energy comparison uses 13.6 eV of atomic potential energy and a se
 
 The incident ion energy in the sputtering calculation is $(2+3q)T_e$, where $q$ is charge in elementary units and $T_e$ is the electron temperature in eV. Substituting two for one raises the calculated energy by 60%. A threshold in the yield curve prevents a proportional inference about erosion.
 
-The impurity fraction reported by Y. C. Liang et al. counts impurity ions, whereas the contribution to electron density depends on their charge states. The [earlier thesis, Fig. 4.10](https://pure.mpg.de/pubman/item/item_3628051_2/component/file_3628052/IPP%202025-01.pdf#page=34) describes the same radiator height before the [reviewed particle routine](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) entered the available source history. The calculation in Table 1 uses the [1996 hydrogen charge-exchange data](https://open.adas.ac.uk/element/detail/adf11/ccd96/ccd96_h.dat). The original probability expression and atomic data remain unverified.
+The impurity fraction reported by Y. C. Liang et al. counts impurity ions, whereas the contribution to electron density depends on their charge states. The [earlier thesis, Fig. 4.10](https://pure.mpg.de/pubman/item/item_3628051_2/component/file_3628052/IPP%202025-01.pdf#page=34) describes the same radiator height before the [reviewed particle routine](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) entered the available source history. The probability expression and atomic data used in the published simulation remain unverified.
 
-Two additional calculations illustrate the limitations of conservation tests.
+The charge-exchange probability in Table S3 is $1-\exp(-K n\Delta t)$, where $K$ is the rate coefficient, $n$ is the density of collision partners and $\Delta t$ is the time interval. At 10 eV and an electron density of $10^{20}$ m⁻³, the [hydrogen atomic data](https://open.adas.ac.uk/element/detail/adf11/ccd96/ccd96_h.dat) give $K=1.76250\times10^{-14}$ m³ s⁻¹. Holding this coefficient fixed and using the deuterium ion density of $5\times10^{19}$ m⁻³ in place of the electron density for $n$ reduces the event probability by 23 percentage points. The expressions agree in pure deuterium.
 
-- At a total mass density normalized to unity, neon mass fraction 0.8, normalized neutral deuterium density 0.028 and electron temperature 1.5 eV, the net deuterium ion source was +2.45 × 10¹⁹ m⁻³ s⁻¹ using normalized mass density in the atomic tables. Using the local electron density gave −1.23 × 10¹⁹ m⁻³ s⁻¹. The reference number density was 10²⁰ m⁻³. Fitted rates and tables evaluated at a fixed density showed no difference.
-- At an electron temperature of 1 keV and ion temperature of 1.5 keV, treating all mass as deuterium inflated the calculated electron heating by 35.7% for equal deuterium and argon mass fractions. The two formulations agree for pure deuterium and give zero transfer at equal temperatures.
+## Energy and particle conservation in mixtures
 
-[Main article](./publication_impact_report.md) · [Supplementary figures](./publication_figures.md)
+Conserving the total energy or the number of nuclei can conceal errors in rates of transfer between populations. The following [calculations in mixed plasmas](../verification/mixed_species/README.md) illustrate why agreement in those totals gives limited information about local cooling.
+
+- At a total mass density normalized to unity, neon mass fraction 0.8, normalized neutral deuterium density 0.028 and electron temperature 1.5 eV, the net deuterium ion source was +2.45 × 10¹⁹ m⁻³ s⁻¹ using normalized mass density in the atomic tables. Using the local electron density gave −1.23 × 10¹⁹ m⁻³ s⁻¹. The reference number density was 10²⁰ m⁻³. Both calculations conserve deuterium nuclei even though the balance changes from net ionization to net recombination. Fitted rates and tables evaluated at a fixed density showed no difference. Bandaru et al. (2024) do not specify whether they used density-dependent deuterium rates.
+- At an electron temperature of 1 keV and ion temperature of 1.5 keV, treating all mass as deuterium inflated the calculated electron heating by 35.7% for equal deuterium and argon mass fractions. The comparison held the Coulomb logarithm fixed. The electrons still gained exactly the energy that the ions lost. The two formulations agree for pure deuterium and give zero transfer at equal temperatures. H. Zhang et al. (2025) omitted this exchange. Their 2026 study included it, but whether the simulation evolved the impurity mass is unclear.
+
+[Numerical derivations](../verification/verify_all_derivations.py) · [Main article](./publication_impact_report.md) · [Supplementary figures](./publication_figures.md)

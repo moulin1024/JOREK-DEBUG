@@ -116,7 +116,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Physical mechanisms, evidence from published JOREK simulations and limits on causal interpretation.",
+        "How numerical errors could affect published predictions of plasma cooling and wall erosion.",
         "reports/publication_impact_report.md",
     ),
     (
@@ -742,6 +742,11 @@ def build_site(repo_root, out_dir):
 
     os.makedirs(os.path.join(out_dir, "reports"), exist_ok=True)
     shutil.copy2(os.path.join(repo_root, BIBLIOGRAPHY), os.path.join(out_dir, BIBLIOGRAPHY))
+
+    shutil.copy2(
+        os.path.join(repo_root, "output", "pdf", "jorek-publication-impact.pdf"),
+        os.path.join(out_dir, "reports"),
+    )
 
     # Unlinked figures must not remain accessible at their old public URLs.
     if figure_names:
