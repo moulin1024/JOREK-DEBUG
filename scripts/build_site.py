@@ -102,8 +102,8 @@ STATUS_LABELS = {
 REPORT_SPECS = [
     (
         "t1_review",
-        "Interim T1 Review",
-        "Completed rounds, evidence for severity decisions and the remaining T1 records awaiting review.",
+        "T1 Review",
+        "Evidence, severity recommendations and findings from the review of all 104 original T1 records.",
         "reports/t1_review.md",
     ),
     (

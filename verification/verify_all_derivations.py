@@ -3935,23 +3935,33 @@ def verify_solv_011():
 
 
 def verify_num_006():
-    """NUM-006: POSIX BRE sed [^ !\\t]* in util/config.sh truncates '.true.' to '.' (dropping all -DWITH_* macros)."""
-    import re as _re
+    """Model the observed literal-t delimiter, model600 defaults and a parallel flux control."""
+    keys = ("Vpar", "TiTe", "Neutrals", "Rho", "Impurities", "REFluid")
+    settings = {key: ".true." if key in ("Vpar", "Rho") else ".false." for key in keys}
 
-    # In POSIX BRE (IEEE Std 1003.1), backslash inside [...] is literal: [^ !\t] excludes ' ', '!', '\\', and 't'!
-    posix_bre_charclass = r"[^ !\\t]*"
-    line = "  logical, parameter :: with_vpar = .true. ! enable parallel velocity"
-    m_posix = _re.match(r"^.*:: *with_vpar *= *(" + posix_bre_charclass + r").*$", line)
-    captured_posix = m_posix.group(1)
-    assert captured_posix == "."  # truncated at 't' in '.true.'!
+    def split_at_delimiter(value, delimiters):
+        cut = next((i for i, c in enumerate(value) if c in delimiters), len(value))
+        return value[:cut], value[cut:]
 
-    # POSIX-safe character class [^ ![:space:]]* captures full '.true.'
-    m_fixed = _re.match(r"^.*:: *with_vpar *= *([^ !\t\r\n]*).*$", line)
-    assert m_fixed.group(1) == ".true."
+    def enabled(delimiters):
+        return {key for key, value in settings.items()
+                if split_at_delimiter(value, delimiters)[0] == ".true."}
 
-    macros_dropped = sum(1 for _ in ("WITH_Vpar", "WITH_Rho", "WITH_T", "WITH_TiTe", "WITH_Neutrals", "WITH_Impurities") if captured_posix != ".true.")
-    assert macros_dropped == 6
-    return f"POSIX BRE [^ !\\t]* truncates '.true.' -> '{captured_posix}' (drops {macros_dropped}/6 -DWITH_* physics macros); defaults.mk:80 '+:'"
+    literal_t = " !\\t"
+    whitespace = " !\t\r\n"
+    assert split_at_delimiter(".true.", literal_t) == (".", "true.")
+    assert split_at_delimiter(".false.", literal_t) == (".false.", "")
+    assert ".false." + split_at_delimiter(".true.", literal_t)[1] == ".false.true."
+    assert enabled(literal_t) == set()
+    assert enabled(whitespace) == {"Vpar", "Rho"}
+
+    def parallel_particle_flow(flags, velocity):
+        vpar = velocity if "Vpar" in flags else 0.0
+        return -2.0 * vpar * 0.25 * 1.0
+
+    assert parallel_particle_flow(enabled(literal_t), 3.0) == 0.0
+    assert parallel_particle_flow(enabled(whitespace), 3.0) == -1.5
+    return "Literal-t control loses two model600 flags and changes a parallel particle flux from -1.5 to 0"
 
 
 def verify_vac_005():
@@ -4205,28 +4215,37 @@ def verify_fem_014():
 
 
 def verify_num_007():
-    """NUM-007: tr_module I4.4 overflow, int32 product wrap, int64 -4*nnz drift, & mod_gnu_rng interval(2)+1 OOB."""
-    # 1. trace_file I4.4 overflows at rank 10000 -> "****"
-    assert len(str(10_000)) == 5 > 4
+    """Model the trace branch, rank filenames, byte counts and RNG endpoint."""
+    import math
 
-    # 2. 32-bit signed product wrap in 2D-4D allocators: 50000 * 50000 = 2.5e9 -> wraps negative in int32!
-    prod_exact = 50_000 * 50_000
-    prod_i32 = ((prod_exact + (1 << 31)) % (1 << 32)) - (1 << 31)
-    assert prod_exact == 2_500_000_000 and prod_i32 < 0
+    # A missing /proc entry gives -1 KiB in the macOS probe. One completed
+    # int64 allocation/free cycle adds 4 bytes and removes 8 per element.
+    def residual(n, rss_kib=-1, charged=4):
+        return 1024 * rss_kib - (charged - 8) * n
 
-    # 3. int64 allocators add 4*nnz vs deallocators subtracting 8*nnz -> -4*nnz drift per cycle
-    nnz = 10_000_000
-    cycles = 10
-    drift_mb = cycles * (4 * nnz - 8 * nnz) / 1e6
-    assert drift_mb == -400.0
+    lengths = (0, 255, 256, 512, 513)
+    assert [residual(n) for n in lengths] == [-1024, -4, 0, 1024, 1028]
+    assert [n for n in lengths if 0 <= residual(n) <= 1024] == [256, 512]
+    assert all(residual(n, charged=8) == -1024 for n in lengths)
+    assert residual(0, rss_kib=0) == 0
+    assert 10 * residual(10_000_000, rss_kib=0) == 400_000_000
 
-    # 4. mod_gnu_rng IEEE-754 rounding: floor(10 + 2 * nextafter(1.0, 0.0)) == 12 > 11 (OOB!)
-    r_max = math.nextafter(1.0, 0.0)
-    a, b = 10, 11
-    draw_bug = math.floor(a + (b - a + 1) * r_max)
-    draw_fix = min(b, draw_bug)
-    assert draw_bug == 12 > b and draw_fix == 11
-    return f"int32 50000^2->{prod_i32}; int64 10-cycle drift={drift_mb:.0f} MB; gnu_rng floor(10+2*nextafter(1,0))={draw_bug}>{b} OOB"
+    def trace_slot(rank):
+        return f"{rank:04d}" if rank < 10_000 else "****"
+
+    def collisions(nranks):
+        return nranks - len({trace_slot(rank) for rank in range(nranks)})
+
+    assert trace_slot(9999) == "9999" and trace_slot(10_000) == "****"
+    assert [collisions(n) for n in (10_000, 10_001, 10_002)] == [0, 0, 1]
+
+    # A narrow product risks overflow regardless of how a compiler handles it.
+    assert 46_340**2 <= 2**31 - 1 < 46_341**2
+    assert 50_000**2 * 8 == 20_000_000_000
+    r = math.nextafter(1.0, 0.0)
+    assert math.floor(10 + 2 * r) == 12
+    assert 10 + math.floor(2 * r) == 11
+    return "Trace byte branch at N=256 and 512, first rank collision at 10002 processes, RNG endpoint 12 > 11"
 
 
 def verify_core_015():
@@ -4830,27 +4849,29 @@ def verify_num_011():
 
 
 def verify_num_012():
-    """NUM-012: util/ shell suite 5-10-35 modulo drop, octal 00010->8 mismatch, & BSD sed 'true'->'tfalse'."""
-    # 1. convert2*.sh is_selected: range 5-10-35 expects {5, 15, 25, 35}, but buggy (step % 10 == 0) matches 0 of them!
-    expected_steps = [5, 15, 25, 35]
-    bug_matches = [s for s in expected_steps if (s % 10) == 0]
-    assert len(bug_matches) == 0
-
-    # 2. Octal interpretation of zero-padded step "00010" -> 8 != 10
-    octal_val = int("00010", 8)
-    assert octal_val == 8 and octal_val != 10
-
-    # 3. BSD sed [ \t]* consumes leading 't' in "foo = true" -> replaces "rue" with "false" -> "foo = tfalse"
-    line = "foo = true"
-    idx = line.index("=") + 1
-    while idx < len(line) and line[idx] in " t":
-        idx += 1
-    bsd_corrupted = line[:idx] + "false"
-    assert bsd_corrupted == "foo = tfalse"
-    return (
-        f"is_selected 5-10-35 matches {len(bug_matches)}/{len(expected_steps)} steps; "
-        f"octal 00010->{octal_val}; BSD sed 'foo = true'->'{bsd_corrupted}'"
-    )
+    """NUM-012 models same-file cleanup, two-stage selection and padded range tokens."""
+    from pathlib import PurePosixPath
+    for ext in (".rst", ".h5"):
+        local = PurePosixPath("jorek%05d%s" % (89,ext))
+        assert PurePosixPath(".") / local == local
+        assert PurePosixPath("results") / local != local
+        assert local != PurePosixPath("jorek_restart" + ext)
+    def selection(start, stride, stop):
+        offered = set(range(start,stop+1,stride))
+        filtered = {step for step in offered if step % stride == 0}
+        corrected = {step for step in offered if (step-start) % stride == 0}
+        return filtered, corrected
+    assert selection(5,10,35) == (set(), {5,15,25,35})
+    assert selection(10,10,30) == ({10,20,30}, {10,20,30})
+    # File numbers lose leading zeros, range tokens enter Bash arithmetic unchanged.
+    assert int("00010",8) == 8 and int("00010",10) == 10
+    # Model the literal 't' consumed on the tested Darwin sed.
+    def substitute(prefix, old, new, delimiters):
+        leading = old[:len(old)-len(old.lstrip(delimiters))]
+        return prefix + leading + new
+    assert substitute("foo =", " true", "false", " t") == "foo = tfalse"
+    assert substitute("foo =", " true", "false", " \t") == "foo = false"
+    return "Local staging aliases source. 5-10-35 keeps 0 of 4, aligned range keeps 3 of 3. Padded token 00010 evaluates to 8."
 
 
 def verify_rmhd_034():
@@ -6500,18 +6521,42 @@ def verify_fem_021():
 
 
 def verify_num_014():
-    """NUM-014: mod_rootfinding stationary-root NaN with ierr=0, interp_bilinear yq==y(ny) OOB, & gcd(6,0) mod-by-zero."""
-    # 1. Live-reproduced Newton sequence on f(x) = x^3 at x0 = 0: y = 0, df = 0 -> dx = 0/0 = NaN -> x = NaN -> abs(y)<=tol returns ierr=0!
-    y0, df0, tol = 0.0, 0.0, 1.0e-12
-    x_returned = float("nan") if df0 == 0.0 else 0.0 - y0 / df0
-    converged_after_div = (abs(y0) <= tol)
-    ierr_returned = 0 if converged_after_div else 1
-    # 2. interp_bilinear on ny = 3 knots [0, 1, 2] at valid upper boundary yq = 2.0: unclamped iy = 3 accesses y(iy+1) = y(4) > 3!
-    ny = 3
-    iy_unclamped = ny
-    oob_index = iy_unclamped + 1
-    assert math.isnan(x_returned) and ierr_returned == 0 and oob_index == 4 and oob_index > ny
-    return f"newtons_method at z^3=0 returns x={x_returned} with ierr={ierr_returned}; interp_bilinear yq=y({ny}) reads y({oob_index}) OOB"
+    """NUM-014 checks stationary Newton ordering, both cell endpoints and the zero GCD divisor."""
+    from decimal import Decimal, InvalidOperation, localcontext
+    import math
+
+    def first_step(x, test_first):
+        y = x ** 3
+        converged = abs(y) <= Decimal("1e-10")
+        if test_first and converged:
+            return x, 0
+        return x - y / (3 * x ** 2), 0 if converged else 1
+
+    with localcontext() as ctx:
+        ctx.traps[InvalidOperation] = False
+        x, code = first_step(Decimal(0), False)
+        assert x.is_nan() and code == 0
+        assert first_step(Decimal(0), True) == (0, 0)
+        assert first_step(Decimal(3), False) == (2, 1)
+
+    def upper_index(axis, query, clamp):
+        left = math.floor((query - axis[0]) / (axis[1] - axis[0])) + 1
+        if clamp:
+            left = max(1, min(len(axis) - 1, left))
+        return left + 1
+
+    for axis in ((0.0, 1.0, 2.0), (-3.0, -2.0, -1.0)):
+        assert upper_index(axis, axis[-1], False) == 4
+        assert upper_index(axis, axis[-1], True) == 3
+        assert upper_index(axis, axis[0], False) == 2
+
+    def guarded_gcd(a, b):
+        while b:
+            a, b = b, a % b
+        return abs(a)
+
+    assert guarded_gcd(6, 0) == 6 and guarded_gcd(6, 4) == 2
+    return "Newton at zero produces NaN with status 0. Endpoint index 4 exceeds 3 on either axis. Guarded gcd(6,0) is 6."
 
 
 def verify_num_015():

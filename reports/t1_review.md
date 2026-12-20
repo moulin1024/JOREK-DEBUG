@@ -1,14 +1,14 @@
-# Interim review of T1 findings
+# Review of the original T1 findings
 
-**20 December 2026 · Partial review.** We reviewed **100 of the original 104 T1 records (96.2%)** in 20 rounds of five. **4 remain pending**, starting with [NUM-006](../tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md). Only completed rounds count toward these totals.
+**20 December 2026 · T1 review complete.** We reviewed **all 104 original T1 records** in 20 parallel rounds of five and a final round of four.
 
 The review follows the [original manifest at `455571e`](https://github.com/moulin1024/JOREK-DEBUG/blob/455571e8c6123e9865344387340d0f8c8aa40cce/jorek_baseline.json) in order. The linked records contain the evidence for each decision, checked against [JOREK `963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be). The original list stays fixed when a record changes tier.
 
 ## Severity decisions
 
-Our recommendations for the 100 reviewed records are **77** at T1, **18** at T2, **4** at T3, **1** at T4. Only **[RMHD-014](../rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md)** has changed in the [registry](../README.md), from T1 to T2. Charge curvature and conditional Jacobian errors are confirmed. The model502 division requires an exactly zero second charge moment, and the review found no evidence of a default cold-plasma crash.
+Our recommendations for the 104 reviewed records are **81** at T1, **18** at T2, **4** at T3 and **1** at T4. Only **[RMHD-014](../rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md)** has changed in the [registry](../README.md), from T1 to T2. Charge curvature and conditional Jacobian errors are confirmed. The model502 division requires an exactly zero second charge moment, and the review found no evidence of a default cold-plasma crash.
 
-The registry therefore contains **103 T1 records**. Of these, 77 have a T1 recommendation and 22 have a proposed grade change. The other 4 await review.
+The registry still lists **103 records at T1**. We recommend retaining 81 of those grades and changing 22. Of the proposed changes, 17 are to T2, four to T3 and one to T4.
 
 ### Proposed changes still listed as T1
 
@@ -37,9 +37,11 @@ The registry therefore contains **103 T1 records**. Of these, 77 have a T1 recom
 | [DIAG-026](../fem_vacuum_and_diagnostics/DIAG-026_determine_boundary_flux_inward_normal_divzero_and_jorek_to_helena_double_mu0_and_spline_crash.md) | T3 | Orientation reverses signed flux for a positive Jacobian but preserves absolute measures. The profile scaling problem is in a standalone converter. |
 | [SOLV-016](../solvers_and_timestepping/SOLV-016_update_deltas_heap_underflow_and_treat_axis_untransformed_dofs.md) | T3 | The final axis wedge changes a repacked diagnostic vector. No supported zero-index example or feedback from that vector into the physical state was established. |
 
-## Evidence from the completed rounds
+## Evidence from all 21 rounds
 
-For each record we checked the cited code and Git history, then traced which builds, inputs and execution paths could reach it. A record can retain T1 even when one of its original claims fails. The examples below distinguish local measurements from effects on a full simulation.
+For each record we checked the cited code and Git history, then traced which builds, inputs and execution paths could reach it. A record can retain T1 even when one of its original claims fails. We applied the [registry severity criteria](../README.md) to the strongest supported finding in each record. We used parent diffs to separate introductions from merges and later edits. We also checked callers, defaults and regression inputs. The examples distinguish local measurements from effects on a full simulation.
+
+Across the original 104 records, all 550 distinct linked JOREK commits are in the pinned history, including the pin itself. We checked 2,953 source references against the files at that revision. All 233 repository checks passed, and the documentation and portal builds passed. These checks cover focused examples. We did not rerun every model or reproduce the published simulations.
 
 | Round | Records reviewed | Selected finding |
 |---|---|---|
@@ -63,15 +65,96 @@ For each record we checked the cited code and Git history, then traced which bui
 | 18 | [DIAG-020](../fem_vacuum_and_diagnostics/DIAG-020_live_flux_surface_add_line_sigfpe_find_flux_surfaces_snan_cocos_and_find_axis_saddle.md), [DIAG-021](../fem_vacuum_and_diagnostics/DIAG-021_live_plot_grid_3d_stale_inode_p_and_temp_jeccd_oob_missing_bigr.md), [DIAG-025](../fem_vacuum_and_diagnostics/DIAG-025_hdf5_io_module_empty_rank_duplication_subslice_write_corruption_h5close_teardown_and_char_overflow.md), [DIAG-026](../fem_vacuum_and_diagnostics/DIAG-026_determine_boundary_flux_inward_normal_divzero_and_jorek_to_helena_double_mu0_and_spline_crash.md), [DIAG-032](../fem_vacuum_and_diagnostics/DIAG-032_find_flux_surfaces_xpoint_false_snan_xneigh_export_helena_and_import_restart_segv.md) | DIAG-020 reproduced a division by zero for an aligned contour and Newton acceptance of a saddle. DIAG-032 found a four-crossing pairing change even with the actual limiter heights of −99 and 99. |
 | 19 | [SOLV-002](../solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md), [SOLV-003](../solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md), [SOLV-006](../solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md), [SOLV-008](../solvers_and_timestepping/SOLV-008_preconditioner_distribution_direct_construction_and_mpi_tools.md), [SOLV-010](../solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md) | SOLV-006 reproduced GMRES rejecting an exact solution at the iteration limit. SOLV-002 confirmed the 250,000,000-entry chunk and shifted upper X-point history in a serial HDF5 test. |
 | 20 | [SOLV-012](../solvers_and_timestepping/SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md), [SOLV-013](../solvers_and_timestepping/SOLV-013_mumps_unchecked_infog1_silently_broadcasts_raw_rhs.md), [SOLV-014](../solvers_and_timestepping/SOLV-014_model307_variable_dt_gears_lost_fb_fact_kinetic_psibnd_and_rmp_restart.md), [SOLV-015](../solvers_and_timestepping/SOLV-015_keep_n0_const_frozen_n0_deltas_bdf2_wall_and_particle_corruption.md), [SOLV-016](../solvers_and_timestepping/SOLV-016_update_deltas_heap_underflow_and_treat_axis_untransformed_dofs.md) | SOLV-013 returned a relative residual of 1 after MUMPS reported errors −10 and −3. The nonsingular control solved to below 1e−15. SOLV-014 confirmed the variable-step error and ruled out the predicted pole. |
+| 21 | [NUM-006](../tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md), [NUM-007](../tools_and_numerics/NUM-007_tr_module_format_crash_int32_overflow_int64_drift_r3_info_and_cla_bugs.md), [NUM-012](../tools_and_numerics/NUM-012_util_shell_workflow_scripts_restart_deletion_infinite_loops_swallowed_ci_and_octal_bugs.md), [NUM-014](../tools_and_numerics/NUM-014_mod_rootfinding_nan_ierr0_interp_bilinear_upper_oob_gcd_zero_and_bessel_kernel_bugs.md) | NUM-012 reproduced a successful exit after a namelist edit emptied a scratch file. NUM-014 reproduced a zero random draw followed by NaN with a success code. |
 
 Git history also changes the exposure window. For example, [CORE-005](../core_physics/CORE-005_loop_voltage_bc_missing_2pi.md) traces the missing angular conversion to [`29f7a92e18`](https://github.com/iterorganization/JOREK/commit/29f7a92e18756d10744672de62250472e7de6654) on 1 February 2024. The model183 branch arrived later, in [`90415cdd6c`](https://github.com/iterorganization/JOREK/commit/90415cdd6c7495c3fd570e540e034fa078408ef9) on 7 May 2026. A date for one model cannot establish exposure in another.
 
 The [publication assessment](./publication_impact_report.md) uses these findings to identify configurations worth checking. Establishing an effect on an individual study requires its source revision, build and inputs, together with a comparison run. Passing the [analytical and numerical checks](../verification/verify_all_derivations.py) does not establish that every reported failure occurred in production.
 
-## Pending review
+## Why we recommend retaining T1
 
-The following 4 records carry their existing grades. This review has reached no decision on them.
+Each row gives a reason for keeping the grade. Follow the record link for the exact triggers, Git history, controls and limits of the evidence.
 
-| Round | Pending records in original manifest order |
+| Record | Reason to retain T1 |
 |---|---|
-| 21 | [NUM-006](../tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md), [NUM-007](../tools_and_numerics/NUM-007_tr_module_format_crash_int32_overflow_int64_drift_r3_info_and_cla_bugs.md), [NUM-012](../tools_and_numerics/NUM-012_util_shell_workflow_scripts_restart_deletion_infinite_loops_swallowed_ci_and_octal_bugs.md), [NUM-014](../tools_and_numerics/NUM-014_mod_rootfinding_nan_ierr0_interp_bilinear_upper_oob_gcd_zero_and_bessel_kernel_bugs.md) |
+| [RMHD-015](../rmhd_core/RMHD-015_open_bc_and_mach1_bugs_model500_501_502_307_333.md) | Model501 puts boundary contributions in the wrong rows. Model502 omits an electron contribution to the sound speed. |
+| [RMHD-017](../rmhd_core/RMHD-017_model401_2t_temp_floor_inflation_diamag_init_and_namelist.md) | Model401 applies a total-temperature cutoff to each species and can impose the wrong RMP harmonic pair. |
+| [RMHD-018](../rmhd_core/RMHD-018_model303_401_open_bc_neo_nan_ohmic_cap_and_tg_bugs.md) | A Mach constraint reaches closed edges. Model303 can also generate a nonfinite value at zero poloidal field. |
+| [RMHD-019](../rmhd_core/RMHD-019_model305_306_mach1_var_jec_nan_build_breaks_and_vt0.md) | Models 305 and 306 fail to build at the pin. After build repairs, a fresh start can overwrite ECCD current with a velocity constraint. |
+| [RMHD-023](../rmhd_core/RMHD-023_3d_sources_psi_phi0_symmetry_breaking_and_rotation_overflow.md) | Rotating an otherwise identical perturbation changes the axisymmetric heat source. |
+| [RMHD-024](../rmhd_core/RMHD-024_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md) | Model600 ignores the Mach opt-out. A cold boundary test measured 16.96% excess density loss. |
+| [RMHD-026](../rmhd_core/RMHD-026_model600_open_bc_missing_rhoimp_and_mass_density_sheath_heatflux.md) | The grazing sheath removes total density without the corresponding impurity loss. |
+| [RMHD-027](../rmhd_core/RMHD-027_model199_ohmic_energy_nonconservation_omp_gamma_race_and_abs_temp.md) | At normalized density 0.05, model199 produced only 5% of the reference Ohmic heating response. |
+| [RMHD-028](../rmhd_core/RMHD-028_model305_306_fft_missing_eccd_equations_and_model501_502_rotation_decay.md) | Once the build errors are resolved, FFT assembly omits interior ECCD equations and unknowns. |
+| [RMHD-029](../rmhd_core/RMHD-029_slab_models_001_004_periodic_singular_matrix_zero_radial_hermite_and_fft_stub.md) | The supplied periodic model004 grid leaves 352 unused scalar indices and a singular system. |
+| [RMHD-030](../rmhd_core/RMHD-030_model333_3d_singular_precond_and_model306_333_open_bc_nan_and_sign.md) | After build repairs, duplicate mode assembly can make the preconditioner singular and the sheath can lose its inflow sign. |
+| [RMHD-031](../rmhd_core/RMHD-031_model501_502_var_rhon_aliases_var_rhoimp_and_model500_worker_uninit_crash.md) | The 501 and 502 export path can select the wrong species and density scale. Invalid injection indices can exceed array bounds. |
+| [RMHD-033](../rmhd_core/RMHD-033_slab_model001_004_equil_default_oob_crash_and_model003_uninit_live_data.md) | Default model003 output reached an undefined value and trapped in a checked routine test. |
+| [RMHD-035](../rmhd_core/RMHD-035_model501_502_imp1_clamp_dn0p_metric_and_model333_mach1_d2visco.md) | A charge bound taken from the wrong species can suppress most of the resistivity enhancement. |
+| [RMHD-037](../rmhd_core/RMHD-037_model501_mach1_bcsr_slot_clobber_corner_double_ve_upper_xpoint_inflow_and_rmp_spectrum.md) | Model501 can couple the velocity constraint to impurity density or double the penalty, depending on matrix layout. |
+| [RMHD-038](../rmhd_core/RMHD-038_model002_003_uninit_2d_deltas_missing_bigr_hypervisco_missing_jacobians_and_zxpoint2_fpe.md) | Higher-order fresh starts in models 002 and 003 can read field zero. A separate perturbation solve reuses harmonic one. |
+| [CORE-002](../core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md) | The bootstrap closure loses the sign of a reversed source contribution. |
+| [CORE-003](../core_physics/CORE-003_deuterium_atomic_lowT_recomb_heating_and_scd.md) | The fitted continuum contribution changes from 1.58 to 13.71 eV per recombination across the 0.2 eV threshold. |
+| [CORE-005](../core_physics/CORE-005_loop_voltage_bc_missing_2pi.md) | A full-turn loop-voltage target is too large by a factor of 2π in the standard potential convention. |
+| [CORE-009](../core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md) | Restarted ranks can disagree on normalized flux. Empty contours can separately invalidate shape diagnostics. |
+| [CORE-010](../core_physics/CORE-010_jorek2_main_export_race_equilibrium_2t_z_and_kinetic_driver.md) | Competing MPI writers can replace a valid equilibrium grid with an empty one. |
+| [CORE-012](../core_physics/CORE-012_plasma_functions_raw_t_min_transport_explosion_and_coulomb_log.md) | Switching between raw and corrected temperature at a floor can abruptly change transport coefficients. |
+| [CORE-014](../core_physics/CORE-014_data_structure_uninit_node_omp_dynamic_startup_live_data3_and_grid_bugs.md) | Invalid parent indices and undersized work arrays can fail in grid or threaded assembly paths. |
+| [CORE-015](../core_physics/CORE-015_sigterm_called_c_char_fortran_logical_abi_mismatch_and_check_grid_mpi_deadlock.md) | A sign change can stop only the root rank, and the check can accept a zero Jacobian. |
+| [CORE-017](../core_physics/CORE-017_missing_pprime_fact_in_current_source_and_equil_init.md) | A nonunit pressure multiplier can leave the solved equilibrium inconsistent with initialization and the resistive source. |
+| [CORE-019](../core_physics/CORE-019_d_perp_imp_validation_bypass_missing_600_750_namelist_init_race_and_unbroadcast_params.md) | An absent or single-row impurity profile can reach interpolation without the required data. |
+| [FMHD-001](../full_mhd/FMHD-001_model750_hyperresistivity_antidiffusion_sign.md) | Positive numerical resistivity in model750 can amplify modes and overcome ordinary damping. |
+| [FMHD-002](../full_mhd/FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md) | At 5 eV the affected ionization coefficient is only 4.49% of the electron-temperature reference. |
+| [FMHD-004](../full_mhd/FMHD-004_diamagnetic_hall_neo_halved_tau_IC.md) | Several optional species-gradient drives use half their documented coefficient. |
+| [FMHD-006](../full_mhd/FMHD-006_neutral_antidrag_vms_openbc_and_precond_bugs.md) | The enabled stabilization can access invalid storage, and recombination can increase kinetic energy. |
+| [FMHD-008](../full_mhd/FMHD-008_fullmhd_centrifugal_ohmic_hall_eta_araz_and_bc_bugs.md) | Negative flow reverses a centrifugal derivative. Constant resistivity can also lose toroidal diffusion. |
+| [FMHD-011](../full_mhd/FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md) | Overlapping model750 terms can charge 27.31 eV for a deuterium ionization at preset coefficients. |
+| [FMHD-017](../full_mhd/FMHD-017_model750_uninit_phi_sc_sigill_and_vms_elm_corruptions.md) | The impurity source can deposit at the wrong toroidal position when neutrals are disabled. |
+| [STEL-002](../stellarator/STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md) | An omitted curl contribution can change the projected boundary current and the subsequent equilibrium. |
+| [STEL-003](../stellarator/STEL-003_model183_openbc_Psi0xy_3D_area_mod_chi_and_gears.md) | Errors in mixed derivatives, sheath weights and prior-step gradients reach active stellarator physics. |
+| [STEL-005](../stellarator/STEL-005_model183_ndotb_mpi_skewed_average_sbc_divzero_and_model180_rtree_eq_bugs.md) | With unequal element sharing the target Mach condition can depend on the MPI partition. |
+| [STEL-007](../stellarator/STEL-007_model183_cn_dae_theta_instability_mach1_slope_and_live_int3d_bugs.md) | The live two-temperature diagnostic can use undefined beta and omit finite parallel enthalpy flux. |
+| [STEL-008](../stellarator/STEL-008_mod_chi_uninit_axis_nan_and_model183_2t_bc_bypass.md) | The zero-cutoff Dommaschk case reproduced an invalid access, and model183 can retain unwanted wall penalties. |
+| [STEL-010](../stellarator/STEL-010_model183_openbc_jpar_metric_sheath_enthalpy_and_gvec_maintain_profiles.md) | A missing radial divisor changes the open-boundary current constraint. An analytical profile gradient can also be singular. |
+| [STEL-012](../stellarator/STEL-012_model180_183_missing_hermite_size_scaling_odd_mpol_deadlock_ignored_ierr_and_biquintic_bcs.md) | The odd preset gives a zero pivot on fresh Dommaschk initialization. The supplied even-count examples avoid it. |
+| [PART-006](../particles_and_rng/PART-006_homma_sign_folding_and_takizuka_abe_collisions.md) | Two regression inputs enable a sampler whose clipping biases scattering directions. |
+| [PART-007](../particles_and_rng/PART-007_eckstein_sputtering_energy_missing_div_Y_and_wall_bugs.md) | Grouped yields and two-temperature incident energies can give incorrect particle emission weights. |
+| [PART-008](../particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md) | A scheduled neutral action can multiply mixed-group feedback by the batch count. |
+| [PART-009](../particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md) | The charged Maxwellian initializer can place markers at the wrong toroidal angle. |
+| [PART-010](../particles_and_rng/PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md) | The stellarator drift can reverse. Neutral coupling can separately read the wrong background field. |
+| [PART-011](../particles_and_rng/PART-011_group_config_misindexing_restart_wipe_and_puffing_mass_loss.md) | An enlarged restart lost a complete group in a serial control. Idle ranks can also reduce gas injection. |
+| [PART-012](../particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md) | Fresh initialization can stall or generate invalid markers, and recombination can exceed available storage. |
+| [PART-019](../particles_and_rng/PART-019_project_particles_mpi_rank_crash_swapped_rhs_dims_and_empty_rank_io_oob.md) | Uneven harmonic groups can break projection setup or exceed the gather capacity. |
+| [PART-022](../particles_and_rng/PART-022_fast_camera_near_field_drop_exposure_pixel_scaling_and_heap_oob_bugs.md) | Particle camera processing can index beyond the image or light arrays even when a group is excluded. |
+| [PART-025](../particles_and_rng/PART-025_epf_charge1_phi_collapse_edge_elements_oob_and_omp_projection_race.md) | Fresh energetic ions can receive unit charge when their orbit calculation requires a different charge. |
+| [PART-037](../particles_and_rng/PART-037_kinetic_main_init_imp_adas_restart_history_wipeout_heap_overflow_and_neutrals_segv.md) | With the affected fluid options, history setup can discard recorded diagnostics and lead to invalid accesses. |
+| [SRC-003](../sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md) | The isolated ablation update requested more material than the initial pellet inventory. |
+| [SRC-004](../sources_and_injection/SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md) | Equivalent JET inputs gave local deuterium source rates differing by a factor of two. |
+| [FEM-004](../fem_vacuum_and_diagnostics/FEM-004_rz_minmax_root_and_element_rtree_bugs.md) | A valid point can lose its containing element before inversion, including in the cubic build. |
+| [FEM-005](../fem_vacuum_and_diagnostics/FEM-005_xpoint_hessian_crz_half_and_xpoint_wall_builders.md) | A saddle can give an invalid tangent, and valid long-leg dimensions can exceed midpoint storage. |
+| [FEM-006](../fem_vacuum_and_diagnostics/FEM-006_polar_flux_and_square_polar_grid_builder_bugs.md) | A rectangular square-polar grid can access negative indices. Quintic remeshing can store wrong geometric curvature. |
+| [FEM-015](../fem_vacuum_and_diagnostics/FEM-015_xpoint_grid_unchecked_k_cross_zero_oob_crash.md) | A checked node-placement test with regression dimensions attempted to read segment zero. |
+| [FEM-018](../fem_vacuum_and_diagnostics/FEM-018_regrid_from_rz_and_regrid_flux_grid_node_list_heap_overflow_and_multirank_import_race.md) | A grid reset can overrun retained storage even when the new mesh is smaller. |
+| [VAC-001](../fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md) | Ideal-wall initialization can abort, and saturation can give an imposed current of opposite sign. |
+| [VAC-003](../fem_vacuum_and_diagnostics/VAC-003_resistive_wall_timestepping_harmonic_map_and_3d_fields.md) | The wall update and plasma solve can disagree on time history or which harmonic response to use. |
+| [VAC-005](../fem_vacuum_and_diagnostics/VAC-005_vacuum_equil_gauss8_heap_overflow_vfb_coil_offset_eof_and_uninit.md) | Eight-point cubic quadrature can exceed sparse storage. Reading the coil field twice can also abort. |
+| [DIAG-002](../fem_vacuum_and_diagnostics/DIAG-002_live_integrals3d_2t_nperiod_energy_oob_and_fmhd_q.md) | Modal energy can use temperature as density, and moving-pellet loss can disagree with the fluid source. |
+| [DIAG-006](../fem_vacuum_and_diagnostics/DIAG-006_live_boundary_orientation_limiter_and_find_strike.md) | An asymmetric edge flips the limiter screening test and can change the selected boundary flux. |
+| [DIAG-010](../fem_vacuum_and_diagnostics/DIAG-010_hdf5_io_module_stack_overflow_mpio_clobber_leaks_and_matio.md) | Particle checkpoint buffers grow with global group size. The Qin example exceeds 8 MiB if stack-resident, and unequal string widths can exceed local storage. |
+| [DIAG-011](../fem_vacuum_and_diagnostics/DIAG-011_live_psi_minmax_integral_current_flux_surface_add_point_and_jorek2help_bugs.md) | A six-root example exceeds four crossing slots in grid construction. |
+| [DIAG-019](../fem_vacuum_and_diagnostics/DIAG-019_integrals3d_stellarator_energy_ohmic_zero_current_sigfpe_and_omp_race.md) | A supported live stellarator integral can give regional kinetic energies inconsistent with the total. |
+| [DIAG-020](../fem_vacuum_and_diagnostics/DIAG-020_live_flux_surface_add_line_sigfpe_find_flux_surfaces_snan_cocos_and_find_axis_saddle.md) | A regular aligned contour triggered division by zero. The axis search also accepted a saddle. |
+| [DIAG-032](../fem_vacuum_and_diagnostics/DIAG-032_find_flux_surfaces_xpoint_false_snan_xneigh_export_helena_and_import_restart_segv.md) | Missing X-point state can alter four-crossing connections. Failed restart opens can still reach equilibrium reconstruction. |
+| [SOLV-002](../solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md) | Startup passes a four-byte scalar as 20 eight-byte entries on the tested widths. Restart continuation can also shift upper X-point history. |
+| [SOLV-003](../solvers_and_timestepping/SOLV-003_mumps_uninit_precond_row_factor_and_num_rhon_crash.md) | Non-projection MUMPS can enable unintended compression in a supported model600 equilibrium solve. |
+| [SOLV-006](../solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md) | The default 3D GMRES path can reject a converged step and end time evolution. |
+| [SOLV-008](../solvers_and_timestepping/SOLV-008_preconditioner_distribution_direct_construction_and_mpi_tools.md) | A family without a rank can invalidate the MPI group. Reordered rows can also violate STRUMPACK ownership. |
+| [SOLV-010](../solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md) | Continuing a positive history can export more samples than the allocated capacity. |
+| [SOLV-012](../solvers_and_timestepping/SOLV-012_mnewtax_fallback_singular_hessian_pastix_dangling_and_matrix_structure_oob.md) | Newton can accept a nonstationary point. Checked sparse assembly exceeded row capacity. |
+| [SOLV-013](../solvers_and_timestepping/SOLV-013_mumps_unchecked_infog1_silently_broadcasts_raw_rhs.md) | The direct solver can accept an invalid vector after MUMPS reports failed jobs. |
+| [SOLV-014](../solvers_and_timestepping/SOLV-014_model307_variable_dt_gears_lost_fb_fact_kinetic_psibnd_and_rmp_restart.md) | Model307 Gears has a nonvanishing error under step changes. A missing sidecar can also restart an active RMP ramp. |
+| [SOLV-015](../solvers_and_timestepping/SOLV-015_keep_n0_const_frozen_n0_deltas_bdf2_wall_and_particle_corruption.md) | Nonzero increments retained for frozen modes can repeatedly drive other harmonics under Gears. |
+| [NUM-006](../tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md) | The tested macOS build lost two enabled model600 macros, selecting zero parallel velocity in a live boundary diagnostic. |
+| [NUM-007](../tools_and_numerics/NUM-007_tr_module_format_crash_int32_overflow_int64_drift_r3_info_and_cla_bugs.md) | The main loop calls a memory reporter that aborted in isolated tests at residuals of 0 and 1,024 bytes. |
+| [NUM-012](../tools_and_numerics/NUM-012_util_shell_workflow_scripts_restart_deletion_infinite_loops_swallowed_ci_and_octal_bugs.md) | Same-directory conversion can remove the original checkpoint, and a failed namelist edit can leave an empty file. |
+| [NUM-014](../tools_and_numerics/NUM-014_mod_rootfinding_nan_ierr0_interp_bilinear_upper_oob_gcd_zero_and_bessel_kernel_bugs.md) | A zero draw from the production generator reached a sampler returning NaN with a success code. |
