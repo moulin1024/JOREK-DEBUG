@@ -237,21 +237,37 @@
     },
     "RMHD-004": {
       "doc": "rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch uses the full magnetic field squared in model600 parallel inertia, including Gears history and the velocity and density Jacobian blocks. Other reduced models retain the approximation.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/d807aa0b2818a53942012ed5e26771c95f30e44b",
+          "Finding 6": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L360",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-005": {
       "doc": "rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md",
-      "status": "open",
+      "status": "fixed_in_pr",
       "severity": "critical",
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": "5fbf26a7d5b9820ad0f0081333fa4955dabbc55e",
+      "upstream": {
+        "summary": "The model600 patch uses impurity density rimp0 in place of neutral density rn0 in the single-temperature parallel convection residual. Only the verifier report has merged. The change to the converged heat balance is still pending.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/5fbf26a7d5b9820ad0f0081333fa4955dabbc55e",
+          "Finding 16": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L805",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-006": {
       "doc": "rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md",
@@ -291,21 +307,36 @@
     },
     "RMHD-010": {
       "doc": "rmhd_core/RMHD-010_vpar_inward_pinch_missing_BB2.md",
-      "status": "open",
+      "status": "documented",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "Finding 9 identifies both reversed Jacobian signs in the model600 parallel pinch term. PR #44 explicitly defers them. The missing BB2 factor in the residual is a separate open defect.",
+        "links": {
+          "Finding 9": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L478-L501",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-011": {
       "doc": "rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch halves the single-temperature diamagnetic viscosity tangent. The residual still needs checks of the radial weight and viscosity gradient.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/a1fffe02133a8cb65760bfe19896416d1866a0d8",
+          "Finding 3": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L222",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-012": {
       "doc": "rmhd_core/RMHD-012_mach1_bc_ExB_spurious_Btot.md",
@@ -318,12 +349,20 @@
     },
     "RMHD-013": {
       "doc": "rmhd_core/RMHD-013_rhoimp_toroidal_sc_diffusivity_missing.md",
-      "status": "open",
+      "status": "fixed_in_pr",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": "67b5f2e6442d9e0742b81f5db0298d61400c581b",
+      "upstream": {
+        "summary": "The model600 patch restores shock-capturing parallel impurity diffusion in the toroidal residual. The merged verifier report leaves the numerical term unchanged.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/67b5f2e6442d9e0742b81f5db0298d61400c581b",
+          "Finding 10": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L516",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-014": {
       "doc": "rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md",
@@ -381,12 +420,20 @@
     },
     "RMHD-020": {
       "doc": "rmhd_core/RMHD-020_diffusive_ionization_energy_flux_jacobian_missing_theta.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The model600 patch restores the time-centering factor θ in the diffusive ionization-energy Jacobian. Models 501 and 502 still omit it.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/1b1e2346b4f1c72c73f070efe4a7559bd46bf2d7",
+          "Finding 13": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L666",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-021": {
       "doc": "rmhd_core/RMHD-021_model600_viscous_heating_second_law_violation.md",
@@ -417,21 +464,36 @@
     },
     "RMHD-024": {
       "doc": "rmhd_core/RMHD-024_model600_303_open_bc_2t_floor_corner_mach1_rmp_and_no_mach1.md",
-      "status": "open",
+      "status": "draft_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/76",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The draft applies f(2Tₛ)/2 to each species in the model600 two-temperature sheath, consistent with the bulk floor. It leaves the Mach switch and other boundary conditions unchanged.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/76/commits/f8a261d6b09b804f81cdfec925a0b2e3dec40d08",
+          "Review in #32": "https://github.com/iterorganization/JOREK/pull/32#discussion_r4349759646"
+        }
+      }
     },
     "RMHD-025": {
       "doc": "rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch restores R³ weighting in the Taylor–Galerkin energy derivatives. It leaves the mass-density denominator in the parallel electron-pressure term unchanged.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/a4b50fec9f8baabb3f47e2d87e5a7fecbef842e1",
+          "Finding 11": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L562",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "RMHD-026": {
       "doc": "rmhd_core/RMHD-026_model600_open_bc_missing_rhoimp_and_mass_density_sheath_heatflux.md",
@@ -480,21 +542,33 @@
     },
     "RMHD-031": {
       "doc": "rmhd_core/RMHD-031_model501_502_var_rhon_aliases_var_rhoimp_and_model500_worker_uninit_crash.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/79",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch removes duplicate fix_axis_nodes entries in the model500, 501 and 502 namelists. Variable aliasing and missing physical controls remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/79/commits/83519654eeb565515b6cbc197a2f37bfe8ad22bd"
+        }
+      }
     },
     "RMHD-032": {
       "doc": "rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/79",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch removes duplicate fix_axis_nodes entries in models 303 and 307 and exposes treat_axis in 307. Other initialization and boundary errors remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/79/commits/83519654eeb565515b6cbc197a2f37bfe8ad22bd"
+        }
+      }
     },
     "RMHD-033": {
       "doc": "rmhd_core/RMHD-033_slab_model001_004_equil_default_oob_crash_and_model003_uninit_live_data.md",
@@ -561,12 +635,20 @@
     },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "low",
       "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch restores the toroidal velocity derivative in both parallel-viscosity matrix channels. It covers only item 3 of section 5.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/5deba1f996338f9818055a2309c96f3ddb325744",
+          "Finding 8": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L446",
+          "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
+        }
+      }
     },
     "CORE-001": {
       "doc": "core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md",
@@ -633,12 +715,19 @@
     },
     "CORE-008": {
       "doc": "core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/86",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "An optional integrator uses current_FB_fact when reconstructing F², addressing the field and FF′ inconsistency for non-unit current adjustment. It defaults off. The legacy path still omits this factor.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/86/commits/324ec1b5414599abed41e52127eb31d53af9ddb1",
+          "Files changed": "https://github.com/iterorganization/JOREK/pull/86/files"
+        }
+      }
     },
     "CORE-009": {
       "doc": "core_physics/CORE-009_equil_info_lcfs_mpi_split_inf_fmhd_divzero_and_xpoint.md",
@@ -849,12 +938,18 @@
     },
     "FMHD-013": {
       "doc": "full_mhd/FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/79",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch exposes force_central_node in model711. It leaves the live output and other missing input options unchanged.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/79/commits/83519654eeb565515b6cbc197a2f37bfe8ad22bd"
+        }
+      }
     },
     "FMHD-014": {
       "doc": "full_mhd/FMHD-014_all_fullmhd_uninit_psi_norm_bootstrap_wipeout_and_model750_norder5_oob.md",
@@ -1002,12 +1097,19 @@
     },
     "STEL-008": {
       "doc": "stellarator/STEL-008_mod_chi_uninit_axis_nan_and_model183_2t_bc_bypass.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/22",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "Reviewers flagged missing two-temperature support in the model183 sheath. The merged guard still misses species-only natural flux requests. The Ti and Te Dirichlet switches also remain unresolved.",
+        "links": {
+          "Sheath review": "https://github.com/iterorganization/JOREK/pull/22#discussion_r4643408505",
+          "Merged guard": "https://github.com/iterorganization/JOREK/pull/22/commits/7ff32e62fd93a7c234ba8472a67c2e01e828d489"
+        }
+      }
     },
     "STEL-009": {
       "doc": "stellarator/STEL-009_biquintic_silent_hermite_truncation_chi_energy3d_poiss_gvec.md",
@@ -1029,12 +1131,18 @@
     },
     "STEL-011": {
       "doc": "stellarator/STEL-011_model180_183_mpi_stop_deadlocks_dropped_aux_nodes_intent_in_velocity_and_live_data.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/66",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch exposes CARIDDI_mode in the model183 namelist. The model180 entry, vacuum_min and other missing controls remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/66/commits/1d37f295d21c3a4a45278e98800f64148f5cbbd1"
+        }
+      }
     },
     "STEL-012": {
       "doc": "stellarator/STEL-012_model180_183_missing_hermite_size_scaling_odd_mpol_deadlock_ignored_ierr_and_biquintic_bcs.md",
@@ -1053,7 +1161,13 @@
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "branch": "bugfix/pcg32-jump-ahead",
       "pr": "https://github.com/iterorganization/JOREK/pull/90",
-      "fix_sha": "0facf48fbdeeeea68489a1ee39aa705044e4245e"
+      "fix_sha": "0facf48fbdeeeea68489a1ee39aa705044e4245e",
+      "upstream": {
+        "summary": "The PR corrects the PCG32 jump direction, scales vector jumps by n_dims and guards the optional error argument. It covers all three operations. The baseline still uses the old implementation.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/90/commits/0facf48fbdeeeea68489a1ee39aa705044e4245e"
+        }
+      }
     },
     "PART-002": {
       "doc": "particles_and_rng/PART-002_vhs_neutral_collision_missing_sqrt.md",
@@ -1111,21 +1225,34 @@
     },
     "PART-008": {
       "doc": "particles_and_rng/PART-008_coupled_projection_filter_and_rep_epf_overcounting.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/57",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "Review item 3 flags Dirichlet penalties applied only to the first two harmonic slots. The follow-up also mentions Fourier factors in the parallel filter. Both are deferred. The feedback averaging error is separate.",
+        "links": {
+          "Review": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7278656394",
+          "Follow-up": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7409161096"
+        }
+      }
     },
     "PART-009": {
       "doc": "particles_and_rng/PART-009_kinetic_gc_conversion_missing_1_over_R_and_pusher_bugs.md",
-      "status": "open",
+      "status": "draft_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/72",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The draft converts physical toroidal displacement to an angle in six kinetic and guiding-centre conversions, including relativistic paths. The pusher, interpolation and metadata defects remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/72/commits/cc7f72878a840acbcc68e32cb6f65f63be442c55"
+        }
+      }
     },
     "PART-010": {
       "doc": "particles_and_rng/PART-010_stellarator_reversed_E_es_and_mod_fields_bugs.md",
@@ -1147,12 +1274,19 @@
     },
     "PART-012": {
       "doc": "particles_and_rng/PART-012_initializer_pdf_inversion_maxwell_hang_and_recomb_energy.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/33",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The author acknowledges that the revised element bounds can miss the extrema of J/R. The PR merged with this limitation. Sampling still reverses the magnitude preference for negative currents.",
+        "links": {
+          "Signed current": "https://github.com/iterorganization/JOREK/pull/33#discussion_r4196026572",
+          "Bounds review": "https://github.com/iterorganization/JOREK/pull/33#discussion_r4518193864"
+        }
+      }
     },
     "PART-013": {
       "doc": "particles_and_rng/PART-013_wall_collision_grazing_drops_and_particle_diag_bugs.md",
@@ -1210,12 +1344,19 @@
     },
     "PART-019": {
       "doc": "particles_and_rng/PART-019_project_particles_mpi_rank_crash_swapped_rhs_dims_and_empty_rank_io_oob.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/57",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "Review item 5 flags swapped degree and vertex dimensions in rhs_f and my_rhs. Cubic elements can hide the mismatch. The review defers a fix and leaves the MPI rank-selection error open.",
+        "links": {
+          "Review": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7278656394",
+          "Follow-up": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7409161096"
+        }
+      }
     },
     "PART-020": {
       "doc": "particles_and_rng/PART-020_fieldline_euler_uninit_b_stellarator_phi_phase_space_and_particle_diag_bugs.md",
@@ -1264,12 +1405,19 @@
     },
     "PART-025": {
       "doc": "particles_and_rng/PART-025_epf_charge1_phi_collapse_edge_elements_oob_and_omp_projection_race.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/57",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "Review item 2 identifies concurrent writes to shared n = 0 projection weights. A reviewer reports an atomic update on a separate fork. The PR lacks that change.",
+        "links": {
+          "Review": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7278656394",
+          "Follow-up": "https://github.com/iterorganization/JOREK/pull/57#issuecomment-7409161096"
+        }
+      }
     },
     "PART-026": {
       "doc": "particles_and_rng/PART-026_coupled_slot_overwrite_rel_pusher_uninit_bcast_oob_and_clogee.md",
@@ -1678,12 +1826,19 @@
     },
     "VAC-001": {
       "doc": "fem_vacuum_and_diagnostics/VAC-001_ideal_wall_segfault_and_pf_coil_clamp.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/65",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch allocates response_m_e and response_m_j for the ideal-wall response. PR #66 carries the same change. Coil saturation and MPI type errors remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/65/commits/fd97f32c62e163a5df36e74da442f78a1b2c6e69",
+          "Same patch in #66": "https://github.com/iterorganization/JOREK/pull/66/commits/fd97f32c62e163a5df36e74da442f78a1b2c6e69"
+        }
+      }
     },
     "VAC-002": {
       "doc": "fem_vacuum_and_diagnostics/VAC-002_vacuum_matmul_mpi_row_offset.md",
@@ -1733,12 +1888,19 @@
     },
     "VAC-007": {
       "doc": "fem_vacuum_and_diagnostics/VAC-007_cariddi_mode_and_vacuum_min_ncoil0_crashes_zeroed_coils_and_biquintic_vacuum_truncation.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "high",
       "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/65",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch guards the empty buffer access and zero divisor in read_array_par for ranks with empty slices. The zero-coil path can still fail earlier when creating an MPI subarray of length zero.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/65/commits/fd97f32c62e163a5df36e74da442f78a1b2c6e69",
+          "Same patch in #66": "https://github.com/iterorganization/JOREK/pull/66/commits/fd97f32c62e163a5df36e74da442f78a1b2c6e69"
+        }
+      }
     },
     "VAC-008": {
       "doc": "fem_vacuum_and_diagnostics/VAC-008_plasma_response_pf_coils_bounds_crash_fullmhd_az_as_jphi_jet_truncation_and_greens_nan.md",
@@ -1778,12 +1940,19 @@
     },
     "DIAG-004": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-004_vtk_3d_helicity_flip_solcurrent_spitzer_and_q_tracers.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "high",
       "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/55",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "A reviewer questions the loss of the sign of rotational transform in q_stel. The patch changes fractional turns. The whole-turn counter still increments for negative winding, so the signed safety factor remains unresolved.",
+        "links": {
+          "Sign discussion": "https://github.com/iterorganization/JOREK/pull/55#discussion_r4494246516",
+          "Fractional turns": "https://github.com/iterorganization/JOREK/pull/55/commits/21fdc6feec162734175c0cf26c5254bde80d48b5"
+        }
+      }
     },
     "DIAG-005": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-005_imas_ids_filename_psi_sign_and_species_bugs.md",
@@ -1805,12 +1974,18 @@
     },
     "DIAG-007": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-007_divertor_strikes_ordered_target2vtk_and_wallload.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/64",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch allocates heatflux_par and dens_norm before the ordered strike-point diagnostic reads them. Missing flux derivatives, MPI buffer types and other target diagnostics remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/64/commits/e8407c8badeef1a185a0be19ca0c34fe1beecfbc"
+        }
+      }
     },
     "DIAG-008": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-008_fieldline_connection_postprocessors_bugs.md",
@@ -1868,12 +2043,19 @@
     },
     "DIAG-014": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-014_povray_cos_sin_swap_flux_surface_ring_stride_and_recalc_egr_bugs.md",
-      "status": "open",
+      "status": "documented",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "issue": "https://github.com/iterorganization/JOREK/issues/70",
+      "upstream": {
+        "summary": "The issue documents n_tht − 1 elements per single-null ring. The flux_surface diagnostic still uses a stride of n_tht. The proposal leaves existing grids and the double-null stride of n_tht − 2 unresolved.",
+        "links": {
+          "Grid compatibility": "https://github.com/iterorganization/JOREK/issues/70#issuecomment-6581522472"
+        }
+      }
     },
     "DIAG-015": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-015_imas2jorek_cross_ids_grid_mismatch_and_live_plots_suite_bugs.md",
@@ -2012,12 +2194,18 @@
     },
     "DIAG-030": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-030_elements_nodes_uninit_ptr_gridwriter_none_crash_hdf5_plist_leaks_imas_slice_leaks_and_postproc_aux.md",
-      "status": "open",
+      "status": "discussed",
       "severity": "medium",
       "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/64",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The PR reports a crash when eval_expr uses aux_node_list. Its new guard calls ASSOCIATED on the same pointer without initializing its association status. The declaration still needs explicit initialization.",
+        "links": {
+          "Proposed guard": "https://github.com/iterorganization/JOREK/pull/64/commits/0d883df72b6ba66b322e7cc5d479f282fa2a0479"
+        }
+      }
     },
     "DIAG-031": {
       "doc": "fem_vacuum_and_diagnostics/DIAG-031_ppplib_log_axis_999_rounding_divzero_escape_buffer_overflow_and_jorek2_main_postscript_leaks.md",
@@ -2039,12 +2227,19 @@
     },
     "SOLV-001": {
       "doc": "solvers_and_timestepping/SOLV-001_newton_strumpack_pastix_and_gears_timestepping.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "high",
       "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/91",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The patch preserves the previous time step on restart and uses a consistent first step for Gears. It covers section 1.3 only. Newton and sparse-solver errors remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/91/commits/31e576df7e7b3f4e90aeb0c5bd76575b64c78063",
+          "Follow-up": "https://github.com/iterorganization/JOREK/pull/91/commits/91429638125c088d30842b5b5ba53847d9496058"
+        }
+      }
     },
     "SOLV-002": {
       "doc": "solvers_and_timestepping/SOLV-002_mpi_broadcast_bss_overflow_restart_xpoint_and_intsize64.md",
@@ -2075,21 +2270,34 @@
     },
     "SOLV-005": {
       "doc": "solvers_and_timestepping/SOLV-005_convert2csr_mkl_intsize64_pastix_coicsr_and_block_csr.md",
-      "status": "open",
+      "status": "documented",
       "severity": "high",
       "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/69",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The PR reports a local matrix count above the signed 32-bit limit in global_matrix_structure_vacuum. Redistributing rows mitigates the trigger. The report does not establish that narrowing sparsepos caused the crash, and the 32-bit assignment remains.",
+        "links": {
+          "Row redistribution": "https://github.com/iterorganization/JOREK/pull/69/commits/0ba653bb2061f8ba9ec1b812163109fa88db5cf7"
+        }
+      }
     },
     "SOLV-006": {
       "doc": "solvers_and_timestepping/SOLV-006_gmres2_false_abort_scaling_deadlock_int64_and_pastix6.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/10",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The PR separates GMRES convergence from the iteration count, guards a vanishing Arnoldi norm and revises residual scaling. The 64-bit interface, MPI agreement and PaStiX 6 issues remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/10/commits/a525640cbec255a2e4641a969cacf5a4a445fcef",
+          "Follow-up": "https://github.com/iterorganization/JOREK/pull/10/commits/3a819633191069c34dbc2e09a4b363e6b263b5ee"
+        }
+      }
     },
     "SOLV-007": {
       "doc": "solvers_and_timestepping/SOLV-007_strumpack_abi_matv_int64_bicgstab_and_latent_solvers.md",
@@ -2234,12 +2442,20 @@
     },
     "NUM-006": {
       "doc": "tools_and_numerics/NUM-006_config_sh_posix_sed_drops_with_macros_and_defaults_mk_ifx_build_breaks.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "severe",
       "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/95",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The compiler patch addresses issue #94 by removing an Intel heap flag from GNU Fortran builds of models 180 and 183. Issue #74 reports a separate stale visco2 input in kink_circ_710 that remains at the baseline.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/95/commits/73f7d5a9fbd9435bbf95688414c2c2d55f322dc7",
+          "Issue #74": "https://github.com/iterorganization/JOREK/issues/74",
+          "Issue #94": "https://github.com/iterorganization/JOREK/issues/94"
+        }
+      }
     },
     "NUM-007": {
       "doc": "tools_and_numerics/NUM-007_tr_module_format_crash_int32_overflow_int64_drift_r3_info_and_cla_bugs.md",
@@ -2261,12 +2477,18 @@
     },
     "NUM-009": {
       "doc": "tools_and_numerics/NUM-009_equation_codegen_vpar_double_dt_b2_metric_zero_frozen_prec_and_neo_wipe.md",
-      "status": "open",
+      "status": "partial_pr",
       "severity": "high",
       "tier": 2,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
-      "pr": null,
-      "fix_sha": null
+      "pr": "https://github.com/iterorganization/JOREK/pull/44",
+      "fix_sha": null,
+      "upstream": {
+        "summary": "The generator patch freezes the magnetic factor in the conservative parallel time term and adds half the variation of the squared poloidal field. Other generator and parser errors remain open.",
+        "links": {
+          "Patch": "https://github.com/iterorganization/JOREK/pull/44/commits/d807aa0b2818a53942012ed5e26771c95f30e44b"
+        }
+      }
     },
     "NUM-010": {
       "doc": "tools_and_numerics/NUM-010_neoclass_nan_19850x_chand_norder7_6digit_gauss_diff_40pct_and_dcoef_bugs.md",

@@ -748,7 +748,8 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 .sev-low-medium, .sev-low { color: var(--sev-low); background: var(--sev-low-bg); border-color: var(--sev-low-border); }
 
 .st-open { color: var(--status-open); background: var(--status-open-bg); }
-.st-fixed_in_pr { color: var(--status-pr); background: var(--status-pr-bg); }
+.st-discussed, .st-documented { color: var(--text-secondary); background: var(--surface-alt); border-color: var(--border); }
+.st-fixed_in_pr, .st-partial_pr, .st-draft_pr { color: var(--status-pr); background: var(--status-pr-bg); }
 .st-branched { color: var(--status-branched); background: var(--status-branched-bg); }
 .st-fixed_in_develop { color: var(--status-fixed); background: var(--status-fixed-bg); }
 .st-needs_reverify { color: var(--sev-medhigh); background: var(--sev-medhigh-bg); }
@@ -907,6 +908,7 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 }
 
 .bug-hero-title .bug-id-prefix {
+  white-space: nowrap;
   font-family: var(--font-mono);
   color: var(--accent);
   margin-right: 8px;
@@ -918,6 +920,36 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
   gap: 8px;
   align-items: center;
   margin-bottom: 18px;
+}
+
+.thread-link {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bug-table .thread-link { margin: 4px 0 0 5px; }
+
+.upstream-note {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-left: 3px solid var(--status-pr);
+  background: var(--status-pr-bg);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.upstream-note p { margin: 4px 0 8px; }
+
+.upstream-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .meta-grid {

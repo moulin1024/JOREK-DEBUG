@@ -21,9 +21,11 @@ import sys
 
 if __package__:
     from . import publication_data
+    from .bug_status import STATUS_GROUPS, STATUS_LABELS
     from .publication_reader import build_reader
 else:
     import publication_data
+    from bug_status import STATUS_GROUPS, STATUS_LABELS
     from publication_reader import build_reader
 
 CATEGORY_META = [
@@ -95,15 +97,6 @@ SEVERITY_ORDER = {
     "high": (2, "High"),
     "medium": (3, "Medium"),
     "low": (4, "Low"),
-}
-
-STATUS_LABELS = {
-    "open": "Open",
-    "fixed_in_pr": "Open PR",
-    "branched": "Branched",
-    "fixed_in_develop": "Fixed (Merged)",
-    "needs_reverify": "Needs Reverify",
-    "wontfix": "Won't Fix",
 }
 
 REPORT_SPECS = [
@@ -537,6 +530,8 @@ def build_site(repo_root, out_dir):
                 "verified_sha": info.get("verified_sha", manifest["baseline_sha"]),
                 "branch": info.get("branch"),
                 "pr": info.get("pr"),
+                "issue": info.get("issue"),
+                "upstream": info.get("upstream"),
                 "fix_sha": info.get("fix_sha"),
                 "merge_sha": info.get("merge_sha"),
                 "affected_md": reg.get("affected_md") or affected_models_md,
@@ -651,6 +646,8 @@ def build_site(repo_root, out_dir):
             "math_passed": sum(1 for r in math_results.values() if r["passed"]),
             "math_total": len(math_results),
             "status_counts": status_counts,
+            "status_groups": STATUS_GROUPS,
+            "status_labels": STATUS_LABELS,
             "severity_counts": severity_counts,
             "tier_counts": {str(k): v for k, v in tier_counts.items()},
         },

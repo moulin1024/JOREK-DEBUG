@@ -243,28 +243,60 @@
   }
 
   /* ---------- Filtering & Sorting ---------- */
+  const groupLabels = {
+    all: "All Statuses",
+    tracked_fix: "PR / Branched Fixes",
+    proposed: "All proposed patches",
+    noted: "Discussion / docs only",
+  };
+
+  function filterLabel(key) {
+    return groupLabels[key] || state.portal.meta.status_labels[key];
+  }
+
+  function matchesStatus(bug, filter) {
+    const group = state.portal.meta.status_groups[filter];
+    return filter === "all" || (group ? group.includes(bug.status) : bug.status === filter);
+  }
+
+  // A single record can cite multiple PRs or issues, including in review links.
+  function threadRefs(bug) {
+    const urls = [bug.pr, bug.issue, ...Object.values(bug.upstream?.links || {})];
+    const refs = new Set();
+    for (const url of urls) {
+      const match = url?.match(/\/(pull|issues)\/(\d+)\b/);
+      if (match) refs.add(`${match[1] === "pull" ? "PR" : "Issue"} #${match[2]}`);
+    }
+    return [...refs];
+  }
+
+  function searchTerms(query) {
+    // Treat "PR #44" and "issue #70" as single terms in both search boxes.
+    return query.trim().toLowerCase().replace(/\b(pr|issue)\s+(?=#\d+)/g, "$1").split(/\s+/).filter(Boolean);
+  }
+
+  function matchesQuery(bug, terms) {
+    return terms.every((term) => {
+      const match = term.match(/^(pr|issue)?(#\d+)$/);
+      if (!match) return bug.search_blob.includes(term);
+      const [, type, number] = match;
+      return bug.refs.some((ref) => type
+        ? ref.toLowerCase() === `${type} ${number}`
+        : ref.endsWith(number));
+    });
+  }
+
   function getFilteredBugs() {
     const f = state.filters;
-    const qTerms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const qTerms = searchTerms(f.q);
 
     let list = state.portal.bugs.filter((b) => {
       if (f.category !== "all" && b.category !== f.category) return false;
       if (f.severity !== "all" && b.severity !== f.severity) return false;
-      if (f.status !== "all") {
-        if (f.status === "tracked_fix") {
-          if (b.status !== "fixed_in_pr" && b.status !== "branched") return false;
-        } else if (b.status !== f.status) {
-          return false;
-        }
-      }
+      if (!matchesStatus(b, f.status)) return false;
       if (f.tier !== "all" && String(b.tier) !== f.tier) return false;
       if (f.model !== "all" && !b.model_tags.includes(f.model)) return false;
-      if (qTerms.length > 0) {
-        for (const term of qTerms) {
-          if (!b.search_blob.includes(term)) return false;
-        }
-      }
-      return true;
+      return matchesQuery(b, qTerms);
     });
 
     const { col, dir } = state.sort;
@@ -302,12 +334,14 @@
 
   function exportFilteredCsv() {
     const rows = getFilteredBugs();
-    const header = ["ID", "Title", "Severity", "Tier", "Status", "Category", "Models", "GitHub URL"];
+    const header = ["ID", "Title", "Severity", "Tier", "Status", "Category", "Models", "GitHub URL",
+      "Upstream thread", "Coverage", "Evidence", "Branch"];
     const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const lines = [
       header.map(csvCell).join(","),
       ...rows.map((b) =>
-        [b.id, b.title, b.severity_label, `T${b.tier}`, b.status_label, b.category_label, b.model_tags.join("; "), b.github_doc_url]
+        [b.id, b.title, b.severity_label, `T${b.tier}`, b.status_label, b.category_label, b.model_tags.join("; "), b.github_doc_url,
+         b.pr || b.issue, b.upstream?.summary, Object.values(b.upstream?.links || {}).join(" "), b.branch]
           .map(csvCell)
           .join(",")
       ),
@@ -341,18 +375,16 @@
     const sevCount = meta.severity_counts.severe || 0;
     const highCount = meta.severity_counts.high || 0;
     const openCount = meta.status_counts.open || 0;
-    const openPrCount = meta.status_counts.fixed_in_pr || 0;
-    const branchedCount = meta.status_counts.branched || 0;
-    const prBranchCount = openPrCount + branchedCount;
+    const countStatus = (key) => state.portal.bugs.filter((b) => matchesStatus(b, key)).length;
+    const prBranchCount = countStatus("tracked_fix");
     const fixedCount = meta.status_counts.fixed_in_develop || 0;
-
-    const openPrNums = state.portal.bugs
-      .filter((b) => b.status === "fixed_in_pr" && b.pr)
-      .map((b) => `#${b.pr.split("/").pop()}`);
+    const statusOptions = [
+      "all", "open", "tracked_fix", "proposed", ...meta.status_groups.proposed,
+      "noted", ...meta.status_groups.noted, "branched", "fixed_in_develop",
+    ];
     const mergedPrNums = state.portal.bugs
       .filter((b) => b.status === "fixed_in_develop" && b.pr)
       .map((b) => `#${b.pr.split("/").pop()}`);
-    const prSub = `${openPrCount} Open PR${openPrCount === 1 ? "" : "s"}${openPrNums.length ? ` (${openPrNums.join(", ")})` : ""} · ${branchedCount} bugfix ${branchedCount === 1 ? "branch" : "branches"}`;
     const fixedSub = `Archived in fixed/${mergedPrNums.length ? ` (PR ${mergedPrNums.join(", ")})` : ""}`;
     const mathSub =
       meta.math_passed === meta.math_total
@@ -400,9 +432,12 @@
           <div class="kpi-sub">Scoped physics, grids &amp; solvers</div>
         </button>
         <button type="button" class="kpi-card kpi-pr ${f.status === "tracked_fix" ? "active-kpi" : ""}" data-kpi="tracked_fix">
-          <div class="kpi-label">PR / Branched Fixes</div>
+          <div class="kpi-label">${groupLabels.tracked_fix}</div>
           <div class="kpi-value">${prBranchCount}</div>
-          <div class="kpi-sub">${escapeHtml(prSub)}</div>
+          <div class="kpi-sub">
+            ${countStatus("proposed")} proposed · ${countStatus("branched")} branched<br>
+            ${countStatus("noted")} mentioned only
+          </div>
         </button>
         <button type="button" class="kpi-card kpi-fixed ${f.status === "fixed_in_develop" ? "active-kpi" : ""}" data-kpi="fixed">
           <div class="kpi-label">Merged Upstream</div>
@@ -437,7 +472,7 @@
               <circle cx="11" cy="11" r="7"></circle>
               <path d="M20 20l-3.5-3.5"></path>
             </svg>
-            <input id="filter-search" type="search" value="${escapeHtml(f.q)}" placeholder="Full-text search: bug ID, Fortran file, equation, model, keyword…" autocomplete="off">
+            <input id="filter-search" type="search" value="${escapeHtml(f.q)}" placeholder="Search by bug ID, PR or issue #, file, model…" autocomplete="off">
           </div>
 
           <select id="filter-severity" class="filter-select" aria-label="Filter by severity">
@@ -450,12 +485,9 @@
           </select>
 
           <select id="filter-status" class="filter-select" aria-label="Filter by status">
-            <option value="all" ${f.status === "all" ? "selected" : ""}>All Statuses</option>
-            <option value="open" ${f.status === "open" ? "selected" : ""}>Open</option>
-            <option value="tracked_fix" ${f.status === "tracked_fix" ? "selected" : ""}>Open PR / Branched</option>
-            <option value="fixed_in_pr" ${f.status === "fixed_in_pr" ? "selected" : ""}>Open PR</option>
-            <option value="branched" ${f.status === "branched" ? "selected" : ""}>Branched Fix</option>
-            <option value="fixed_in_develop" ${f.status === "fixed_in_develop" ? "selected" : ""}>Fixed (Merged)</option>
+            ${statusOptions.map((key) => `
+              <option value="${key}" ${f.status === key ? "selected" : ""}>${escapeHtml(filterLabel(key))}</option>`
+            ).join("")}
           </select>
 
           <select id="filter-model" class="filter-select" aria-label="Filter by JOREK model or subsystem">
@@ -494,6 +526,25 @@
     `;
 
     bindExplorerEvents(root);
+  }
+
+  function threadLink(bug) {
+    const url = bug.pr || bug.issue;
+    if (!url) return "";
+    const label = `${bug.pr ? "PR" : "Issue"} #${url.split("/").pop()}`;
+    return `<a class="thread-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
+  }
+
+  function upstreamNote(bug) {
+    if (!bug.upstream) return "";
+    const links = Object.entries(bug.upstream.links).map(([label, url]) =>
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`
+    );
+    return `<section class="upstream-note" aria-label="Upstream coverage">
+      <strong>Upstream coverage</strong>
+      <p>${escapeHtml(bug.upstream.summary)}</p>
+      <div class="upstream-links">${links.join("")}</div>
+    </section>`;
   }
 
   function renderBugTableHtml(list) {
@@ -541,6 +592,7 @@
             </td>
             <td>
               <span class="badge st-${escapeHtml(b.status)}">${escapeHtml(b.status_label)}</span>
+              ${threadLink(b)}
             </td>
             <td class="trigger-cell">${renderInline(b.trigger_md)}</td>
             <td class="impact-cell">${renderInline(b.impact_md)}</td>
@@ -652,7 +704,7 @@
       chips.push({ key: "category", label: `Category: ${cat ? cat.short : f.category}` });
     }
     if (f.severity !== "all") chips.push({ key: "severity", label: `Severity: ${f.severity}` });
-    if (f.status !== "all") chips.push({ key: "status", label: `Status: ${f.status}` });
+    if (f.status !== "all") chips.push({ key: "status", label: `Status: ${filterLabel(f.status)}` });
     if (f.model !== "all") chips.push({ key: "model", label: `Model: ${f.model}` });
     if (f.tier !== "all") chips.push({ key: "tier", label: `Tier ${f.tier}` });
     if (f.q.trim()) chips.push({ key: "q", label: `Search: "${f.q.trim()}"` });
@@ -729,14 +781,7 @@
     // Build sidebar HTML grouped by category
     const sidebarHtml = buildSidebarHtml(bug.id);
 
-    // Build extra badges (PR / branch / fix SHA / merge SHA)
-    const extraBadges = [];
-    if (bug.pr) {
-      const prNum = bug.pr.split("/").pop();
-      extraBadges.push(
-        `<a class="badge st-fixed_in_pr" href="${escapeHtml(bug.pr)}" target="_blank" rel="noopener">JOREK PR #${escapeHtml(prNum)} ↗</a>`
-      );
-    }
+    const extraBadges = [threadLink(bug)];
     if (bug.branch) {
       extraBadges.push(
         `<span class="badge st-branched" style="font-family:var(--font-mono)">branch: ${escapeHtml(bug.branch)}</span>`
@@ -815,6 +860,7 @@
             ${extraBadges.join("")}
           </div>
 
+          ${upstreamNote(bug)}
           ${displayRows.length ? `<div class="meta-grid">${metaGridHtml}</div>` : ""}
 
           ${proofBannerHtml}
@@ -1169,9 +1215,9 @@
   }
 
   function renderCmdResults(query) {
-    const q = query.trim().toLowerCase();
+    const terms = searchTerms(query);
     const matches = state.portal.bugs
-      .filter((b) => !q || b.search_blob.includes(q))
+      .filter((b) => matchesQuery(b, terms))
       .slice(0, 14);
 
     const wrap = document.getElementById("cmd-results");
@@ -1297,7 +1343,12 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.portal = await resp.json();
       state.portal.bugs.forEach((b) => {
+        b.refs = threadRefs(b);
         b.search_blob = [
+          ...b.refs,
+          b.upstream?.summary,
+          ...Object.keys(b.upstream?.links || {}),
+          b.branch,
           b.id,
           b.title,
           b.category_label,

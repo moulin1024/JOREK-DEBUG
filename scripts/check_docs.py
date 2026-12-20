@@ -28,8 +28,10 @@ import sys
 
 if __package__:
     from . import publication_data
+    from .bug_status import NOTED, PROPOSED, STATUS_LABELS
 else:
     import publication_data
+    from bug_status import NOTED, PROPOSED, STATUS_LABELS
 
 CATEGORIES = (
     "rmhd_core",
@@ -49,14 +51,6 @@ GH_JOREK_RE = re.compile(
     r"^https://github\.com/(iterorganization|moulin1024)/JOREK/blob/([0-9a-f]+)/([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$"
 )
 LINE_FRAG_RE = re.compile(r"^([^#]+)(?:#L(\d+)(?:-L(\d+))?)?$")
-VALID_STATUSES = {
-    "open",
-    "branched",
-    "fixed_in_pr",
-    "fixed_in_develop",
-    "needs_reverify",
-    "wontfix",
-}
 VALID_SEVERITY_TIER = {
     "critical": 0,
     "severe": 1,
@@ -64,6 +58,38 @@ VALID_SEVERITY_TIER = {
     "medium": 3,
     "low": 4,
 }
+
+
+def check_upstream(bug_id, meta, readme_text, errors):
+    """Distinguish evidence about an open defect from a complete fix."""
+    status = meta.get("status")
+    if status not in PROPOSED + NOTED:
+        return
+    prefix = "https://github.com/iterorganization/JOREK/"
+    thread = meta.get("pr") or meta.get("issue") or ""
+    kind = "pull" if meta.get("pr") else "issues"
+    if (not re.fullmatch(re.escape(prefix) + kind + r"/[1-9]\d*", thread)
+            or (status in PROPOSED and not meta.get("pr"))):
+        errors.append(f"INVALID UPSTREAM THREAD ({bug_id}): {thread}")
+        return
+    evidence = meta.get("upstream") or {}
+    links = evidence.get("links") or {}
+    if not evidence.get("summary", "").strip() or not links:
+        errors.append(f"MISSING UPSTREAM SCOPE OR EVIDENCE ({bug_id})")
+    for title, url in links.items():
+        if not title.strip() or not url.startswith(prefix):
+            errors.append(f"INVALID UPSTREAM EVIDENCE ({bug_id}): {url}")
+    if status in PROPOSED and not any(
+        re.fullmatch(re.escape(thread) + r"/commits/[0-9a-f]{40}", url)
+        for url in links.values()
+    ):
+        errors.append(f"MISSING PROPOSED PATCH ({bug_id})")
+    if meta.get("merge_sha") or (status != "fixed_in_pr" and meta.get("fix_sha")):
+        errors.append(f"UNSUPPORTED FIX OR MERGE ({bug_id}): {status}")
+    label = f"[{STATUS_LABELS[status]} #{thread.rsplit('/', 1)[1]}]({thread})"
+    if not any(line.startswith(f"| **`{bug_id}`** |") and label in line
+               for line in readme_text.splitlines()):
+        errors.append(f"README STATUS MISMATCH ({bug_id}): expected {label}")
 
 
 def detect_jorek_root(repo_root, cli_root):
@@ -157,8 +183,9 @@ def main():
         if not os.path.exists(os.path.join(repo_root, doc_rel)):
             errors.append(f"MISSING DOC in jorek_baseline.json ({bug_id}): {doc_rel}")
         status = meta.get("status")
-        if status not in VALID_STATUSES:
+        if status not in STATUS_LABELS:
             errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {status}")
+        check_upstream(bug_id, meta, readme_text, errors)
         sev = meta.get("severity")
         tier = meta.get("tier")
         if sev not in VALID_SEVERITY_TIER:
