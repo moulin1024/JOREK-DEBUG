@@ -5264,20 +5264,36 @@ def verify_part_026():
 
 
 def verify_part_027():
-    """PART-027: mod_wall_collision group-2 double-alloc, 5th domain bin dropped, & mod_initialiser_functions H/B bugs."""
-    # Domain bin count: DOMAIN_PLASMA=1 .. DOMAIN_LOWER_PRIVATE=5 -> 5 bins, MPI_Reduce sends 5-1=4
-    n_bins_exact = 5 - 1 + 1
-    n_bins_sent = 5 - 1
-    assert n_bins_exact == 5 and n_bins_sent == 4
-    # Kinetic energy H = 0.5*m*norm2(v) missing **2 at v = 1e6 m/s (1e6x error!)
-    v_mag = 1.0e6
-    H_ratio = (v_mag ** 2) / v_mag
-    assert abs(H_ratio - 1.0e6) < 1e-6
-    # set_velocity_from_T broadcasts scalar v_out(1) to all 3 components
-    v_out = [1.0e5, -2.0e5, 3.0e5]
-    v_bug = [v_out[0], v_out[0], v_out[0]]
-    assert v_bug != v_out
-    return f"MPI_Reduce sends {n_bins_sent}/{n_bins_exact} bins (drops LOWER_PRIVATE); H off by {H_ratio:.0e}x; v_out(2:3) overwritten by v_out(1)"
+    """PART-027 model per-group cleanup, the region reduction and conditional weighting."""
+    import math
+    def retained(root, maxid):
+        gather = {"wall_id_all", "weight_all", "energy_all", "iangle_all"}
+        if root:
+            if maxid == 0:
+                return set()
+            gather.add("iangle_mean")
+            gather -= {"wall_id_all", "weight_all", "energy_all"}
+        return gather
+    assert retained(True, 1) == {"iangle_all", "iangle_mean"}
+    assert not retained(True, 0)
+    assert len(retained(False, 0)) == 4
+    first, last = 0, 4
+    root, worker = [1, 0, 2, 0, 2], [3, 0, 1, 1, 3]
+    counts = root.copy()
+    for i in range(last - first):
+        counts[i] += worker[i]
+    assert counts == [4, 0, 3, 1, 2] and root[last] + worker[last] == 5
+    speed = math.hypot(6e5, 8e5, 0)
+    factor = 0.5 * 2 * 1.660539040e-27 / 1.602176565e-19
+    def weights(alpha):
+        return tuple(math.exp(-alpha * factor * speed**p / 1000) for p in (1, 2))
+    assert weights(0) == (1, 1)
+    actual, corrected = weights(1)
+    assert 0.99998 < actual < 1 and 3.15e-5 < corrected < 3.16e-5
+    # Mixed list with one coordinate. The explicit dummy takes only two entries.
+    variables = [-1, 1, 5]
+    assert variables[:2] == [-1, 1] and variables[1:] == [1, 5]
+    return f"Retained angle buffers depend on maxid, last bin 2 vs 5, weights {actual:.6f} vs {corrected:.6g}"
 
 
 def verify_part_028():
@@ -5330,20 +5346,23 @@ def verify_part_029():
 
 
 def verify_part_030():
-    """PART-030: Bi-quintic (n_order=5) kinetic_main rhs(6,4,...) vs n_degrees=9 heap over-read & HH(4,4) stack overflow."""
-    n_order = 5
-    n_degrees = ((n_order + 1) // 2) ** 2  # 9
-    n_bug = n_order + 1                     # 6
-    n_vertex = 4
-    assert n_degrees == 9 and n_bug == 6
-    # Column-major block per element has size 6 * 4 = 24 doubles; reading j=9 at i=4 accesses offset (4-1)*6 + 9 = 27 > 24!
-    block_len = n_bug * n_vertex
-    max_read_offset = (n_vertex - 1) * n_bug + n_degrees
-    assert block_len == 24 and max_read_offset == 27 > block_len
-    # HH(4,4), HH_s(4,4), HH_t(4,4): basisfunctions writes 4*9=36 doubles (288 B) into 4*4=16 doubles (128 B) -> 480 B overflow
-    overflow_bytes = 3 * (n_vertex * n_degrees - 4 * 4) * 8
-    assert overflow_bytes == 480
-    return f"n_order=5 rhs read offset {max_read_offset}>{block_len} (heap OOB past element); HH/HH_s/HH_t stack overflow={overflow_bytes} B"
+    """PART-030 checks tensor-product input requirements and the omitted quintic basis."""
+    for order, expected in ((3, 4), (5, 9), (7, 16)):
+        degree = ((order + 1) // 2)**2
+        assert degree == expected
+        assert (order + 1 == degree == 4) == (order == 3)
+        assert degree - (order + 1) == {3: 0, 5: 3, 7: 8}[order]
+    # Quintic Bezier endpoint derivative and curvature basis magnitudes.
+    def derivatives(x):
+        return (5*x*(1-x)**3*(1+3*x), 10*x*x*(1-x)**3)
+    print_sum = 0.0
+    for s in (0.3, 0.7):
+        for t in (0.4, 0.6):
+            ds, dss = derivatives(s)
+            dt, dtt = derivatives(t)
+            print_sum += dss*dt + ds*dtt + dss*dtt
+    assert_close(print_sum, 1.642032)
+    return "Feedback extents 4/4, 6/9, 8/16. Quintic omitted basis norm 1.642032"
 
 
 def verify_stel_009():
@@ -5604,33 +5623,45 @@ def verify_stel_011():
 
 
 def verify_part_031():
-    """PART-031: mod_radreactforce B=0 0/0 NaN, mod_particle_create supers_weight=0 div-zero, mod_rng intent(in) Bcast, & mod_simpson."""
-    # 1. Live-matched adaptive Simpson helper with local-relative `abs(S2 - S) <= eps * abs(S)` vs exact integral
-    def simpson_bug(f, a, b, eps, max_depth=20):
-        calls = [3]
-        fa, fb, fc = f(a), f(b), f(0.5 * (a + b))
-        s0 = ((b - a) / 6.0) * (fa + 4.0 * fc + fb)
-        def helper(a, b, s, fa, fb, fc, bottom):
-            c = 0.5 * (a + b)
-            h = b - a
-            d, e = 0.5 * (a + c), 0.5 * (c + b)
-            fd, fe = f(d), f(e)
-            calls[0] += 2
-            sl = (h / 12.0) * (fa + 4.0 * fd + fc)
-            sr = (h / 12.0) * (fc + 4.0 * fe + fb)
-            s2 = sl + sr
-            if bottom < 0 or abs(s2 - s) <= eps * abs(s):
-                return s2 + (s2 - s) / 15.0
-            return helper(a, c, sl, fa, fc, fd, bottom - 1) + helper(c, b, sr, fc, fb, fe, bottom - 1)
-        return helper(a, b, s0, fa, fb, fc, max_depth), calls[0]
-
-    f_peak = lambda x: 1000.0 * math.exp(-50.0 * (x - 0.17) ** 2)
-    val, ncalls_peak = simpson_bug(f_peak, 0.0, 1.0, 0.1, 20)
-    exact = 1000.0 * math.sqrt(math.pi / 200.0) * (math.erf(math.sqrt(50.0) * 0.83) + math.erf(math.sqrt(50.0) * 0.17))
-    abs_err = abs(val - exact)  # 0.776963 (7.77x above requested eps=0.1, matching live gfortran-15 binary!)
-    _, ncalls_tail = simpson_bug(lambda x: math.exp(-x * x), 6.0, 20.0, 1.0e-6, 20)
-    assert abs(abs_err - 0.776963) < 1e-4 and ncalls_peak == 33 and ncalls_tail == 8997
-    return f"mod_simpson abs_err={abs_err:.4f} ({abs_err/0.1:.2f}x > eps=0.1), tail_calls={ncalls_tail}; B=0 0/0 & supers_weight=0 verified"
+    """PART-031 controls for absolute tolerance, L0 reach, creation selection and clock wrap."""
+    def integrate(f, a, b, tol, depth):
+        def split(a, b, fa, fc, fb, coarse, left):
+            c = (a + b) / 2
+            fd, fe = f((a + c) / 2), f((c + b) / 2)
+            sl = (b-a) / 12 * (fa + 4*fd + fc)
+            sr = (b-a) / 12 * (fc + 4*fe + fb)
+            delta = sl + sr - coarse
+            if left < 0 or abs(delta) <= tol * abs(coarse):
+                return sl + sr + delta / 15
+            return split(a, c, fa, fd, fc, sl, left-1) + split(c, b, fc, fe, fb, sr, left-1)
+        fa, fc, fb = f(a), f((a+b)/2), f(b)
+        return split(a, b, fa, fc, fb, (b-a)/6 * (fa + 4*fc + fb), depth)
+    val = integrate(lambda x: 1000*math.exp(-50*(x-0.17)**2), 0, 1, 0.1, 20)
+    ref = 1000*math.sqrt(math.pi/200)*sum(math.erf(math.sqrt(50)*x) for x in (0.17, 0.83))
+    err = abs(val-ref)
+    assert 0.7769 < err < 0.7770
+    def l0(u, theta, eps, cutoff):
+        def f(x):
+            gamma = math.sqrt(1+x*x)
+            return math.exp((1-gamma)/theta)/gamma
+        edge = min(u, math.sqrt((1-theta*math.log(cutoff))**2-1))
+        tol = 0.5*eps*edge
+        head = integrate(f, 0, edge, tol, 10)
+        return head + (integrate(f, edge, u, tol, 20) if edge < u else 0)
+    # Independent composite Simpson reference for u=50, theta=2.
+    n = 16384
+    g = [math.hypot(1, 50*i/n) for i in range(n+1)]
+    y = [math.exp((1-v)/2)/v for v in g]
+    reference = 50/(3*n)*(y[0]+y[-1]+4*sum(y[1::2])+2*sum(y[2:-1:2]))
+    custom = l0(50, 2, 1e-3, 1e-12)
+    standard_cut = l0(50, 2, 1e-3, 1e-7)
+    assert abs(custom-reference) > 0.08 and abs(standard_cut-reference) < 0.0001
+    assert abs(l0(1, 0.001, 1e-8, 1e-7)-0.03962832160075422) < 1e-13
+    accepted = lambda w: w != -1 and not (w < 0)
+    assert accepted(0) and not accepted(-1)
+    first, last, maximum = 98, 1, 99
+    assert last - first + maximum == 2 and (last-first) % (maximum+1) == 3
+    return f"Gaussian absolute error {err:.6f}, L0 custom/default cutoff {custom:.6f}/{standard_cut:.6f}, zero target accepted, one tick lost"
 
 
 def verify_part_032():
@@ -6012,29 +6043,49 @@ def verify_vac_008():
 
 
 def verify_part_037():
-    """PART-037: kinetic_main calls init_imp_adas after import_restart, shrinking 1:(index_start+nstep) history to 1:nstep."""
-    index_start, nstep = 200, 20
-    size_after_import = index_start + nstep  # 220
-    size_after_init_imp = nstep              # shrunk to 20 and wiped!
-    setup_solvers_read_idx = index_start - 1 # 199 > 20 -> immediate 179-slot heap over-read!
-    step1_write_idx = index_start + 1        # 201 > 20 -> 1,448-byte heap buffer overflow on every step!
-    overflow_bytes = (step1_write_idx - size_after_init_imp) * 8
-    assert size_after_import == 220 and setup_solvers_read_idx > size_after_init_imp and overflow_bytes == 1448
-    return f"init_imp_adas shrinks xtime_radiation {size_after_import}->{size_after_init_imp}; idx {step1_write_idx} overflows heap by {overflow_bytes} B"
+    """PART-037 checks guarded history allocation, replay and absolute step indices."""
+    def history(start, steps, impurities=False, neutrals=False, background=False):
+        data = None
+        if start > 0 and (impurities or neutrals):
+            data = [7.0]*start + [0.0]*steps
+        if impurities or background:
+            data = [0.0]*steps
+        return data
+
+    steps = 20
+    saved = history(200, steps, neutrals=True)
+    late = history(200, steps, impurities=True)
+    assert len(saved) == 220 and saved[199] == 7.0
+    assert len(late) == 20 and not any(late)
+    replay = [i-1 for i in range(2, 201) if i-1 > len(late)]
+    assert replay[0] == 21 and replay[-1] == 199
+    assert history(0, steps, neutrals=True) is None
+    assert len(history(0, steps, neutrals=True, background=True)) == steps
+    late_small = history(2, steps, impurities=True)
+    invalid = [i for i in range(3, 23) if i > len(late_small)]
+    assert invalid == [21, 22]
+    return f"220 entries reset to {len(late)} zeros, last replay index {replay[-1]}, two-step offset invalidates {invalid}"
 
 
 def verify_part_038():
-    """PART-038: mod_particle_io zero-group import & generate_particle_restart_from_SOFT 99x weight, Z=+1, & MPI_Scatter OOB."""
-    # 1. N=100 uniform grid on [0, 1]: mesh(2)-mesh(1) = 1/99 vs domain span (mesh(100)-mesh(1)) = 1.0 -> 99x weight underestimate
-    n_mesh = 100
-    dx_buggy = 1.0 / (n_mesh - 1)
-    span_exact = 1.0
-    weight_underestimate = span_exact / dx_buggy
-    # 2. phi_interval = [0, pi] vs [0, 2*pi] -> 0.5x torus coverage; ceiling MPI_Scatter over-read for dims=100, n_mpis=8
-    dims1, n_mpis = 100, 8
-    scatter_sent = math.ceil(dims1 / n_mpis) * n_mpis  # 13 * 8 = 104 > 100 (4-element Rank-0 heap over-read)
-    assert abs(weight_underestimate - 99.0) < 1e-12 and scatter_sent == 104 and scatter_sent > dims1
-    return f"SOFT restart weight off by {weight_underestimate:.0f}x (dx vs span) + 2x phi=[0,pi] + Z=+1; MPI_Scatter reads {scatter_sent}>{dims1}"
+    """PART-038 partition, explicit group selection and quadrature controls."""
+    def partition(points, ranks):
+        q, r = divmod(points, ranks)
+        counts = [q + int(i < r) for i in range(ranks)]
+        assert sum(counts) == points
+        return ranks * max(counts) - points, counts
+    assert partition(5, 2) == (1, [3, 2])
+    assert partition(6, 2) == (0, [3, 3])
+    assert partition(2, 4) == (2, [1, 1, 0, 0])
+    def selected(n, saved):
+        return [s for i in range(1, n+1) for s in saved if s == f"{i:03d}"]
+    assert selected(0, ["001"]) == [] and selected(1, ["abc", "001"]) == ["001"]
+    assert selected(1, ["abc"]) == []
+    # Constant integrand over 99 intervals. The endpoint convention is explicit.
+    dx = 1 / 99
+    assert math.isclose(sum(dx for _ in range(99)), 1.0)
+    assert math.isclose(sum(math.pi/10 for _ in range(10)), math.pi)
+    return "5 points on 2 ranks require 3+2, ceiling blocks request 6. Legacy ID and half-turn controls passed."
 
 
 def verify_part_039():

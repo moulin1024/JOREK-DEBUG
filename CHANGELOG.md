@@ -4,6 +4,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — T1 review, round 13. Reviewed PART-027, PART-030, PART-031, PART-037 and PART-038. Retain T1 for PART-037 and recommend T2 for the other four. Verified conditional radiation history loss, wall export, higher-order compilation, quadrature tolerances and SOFT partitioning. Withdrew the universal weight deficit and charge reversal claims. Registry grades unchanged.
 - **2026-12-19** — [Interim T1 review](reports/t1_review.md) through round 12. Reviewed 60 of 104 original T1 records, with 44 pending. Retain T1 for 50. RMHD-014 moved to T2. Eight additional T2 recommendations and one T4 recommendation await decisions.
 
 - **2026-12-19** — T1 review, round 12. Reviewed PART-012, PART-019, PART-021, PART-022 and PART-025. Recommend T2 for PART-021 under the major postprocessor criterion. The two alleged coefficient transcription errors do not hold. Retain T1 for the other four. Checked birth velocities, MPI partitioning, empty output, camera indexing, charged orbits and projection reach. Registry grades unchanged.
