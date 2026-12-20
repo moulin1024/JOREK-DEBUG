@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Static site generator for the JOREK-DEBUG Interactive Bug Portal (GitHub Pages).
+Static site generator for the JOREK-DEBUG software risk assessment (GitHub Pages).
 
 Reads jorek_baseline.json, README.md, CHANGELOG.md, all tracked bug documents,
 companion reports under reports/, and runs verification/verify_all_derivations.py
@@ -532,6 +532,7 @@ def build_site(repo_root, out_dir):
                 "pr": info.get("pr"),
                 "issue": info.get("issue"),
                 "upstream": info.get("upstream"),
+                "brief": info.get("brief"),
                 "fix_sha": info.get("fix_sha"),
                 "merge_sha": info.get("merge_sha"),
                 "affected_md": reg.get("affected_md") or affected_models_md,
@@ -638,6 +639,7 @@ def build_site(repo_root, out_dir):
             "baseline_sha": manifest["baseline_sha"],
             "baseline_short": manifest["baseline_sha"][:9],
             "baseline_date": manifest["baseline_date"],
+            "upstream_review_date": manifest["upstream_review_date"],
             "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime(
                 "%Y-%m-%d %H:%M UTC"
             ),
@@ -696,14 +698,14 @@ def build_site(repo_root, out_dir):
         for name in sorted(figure_names):
             shutil.copy2(os.path.join(repo_root, "reports", "figures", name), dest)
 
-    # Stamp live bug & proof counts into built index.html meta description
+    # Describe the same inventory and evidence scope as the report.
     built_index = os.path.join(out_dir, "index.html")
     if os.path.exists(built_index):
         with open(built_index, "r", encoding="utf-8") as fh:
             idx_html = fh.read()
         idx_html = idx_html.replace(
-            "(verified bug records, mathematical derivations, and patch proposals)",
-            f"({len(bugs_data)} verified bug records, {len(math_table)} analytical proofs, mathematical derivations, and patch proposals)",
+            "Review findings by severity",
+            f"Review {len(bugs_data)} findings by severity",
         )
         with open(built_index, "w", encoding="utf-8") as fh:
             fh.write(idx_html)
@@ -723,7 +725,7 @@ def build_site(repo_root, out_dir):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Redirecting — JOREK-DEBUG Bug Portal</title>
+  <title>Redirecting — JOREK software risk assessment</title>
   <meta http-equiv="refresh" content="0; url=/JOREK-DEBUG/">
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0d1117; color: #e6edf3; }
@@ -731,7 +733,7 @@ def build_site(repo_root, out_dir):
   </style>
 </head>
 <body>
-  <p>Redirecting to <a href="/JOREK-DEBUG/">JOREK-DEBUG Bug Portal</a>…</p>
+  <p>Redirecting to <a href="/JOREK-DEBUG/">JOREK software risk assessment</a>…</p>
 </body>
 </html>
 """
@@ -742,7 +744,7 @@ def build_site(repo_root, out_dir):
     print(
         f"Built JOREK-DEBUG portal into {out_dir}: "
         f"{len(bugs_data)} bugs, {len(categories_out)} categories, "
-        f"{len(reports_out)} reports, {len(math_table)} math proofs "
+        f"{len(reports_out)} reports, {len(math_table)} standalone checks "
         f"(portal.json: {size_kb:.1f} KiB)."
     )
 

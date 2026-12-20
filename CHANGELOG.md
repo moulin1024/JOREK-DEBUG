@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Reorganized the portal as a software risk assessment. The executive brief and component matrix lead into the findings register. Individual advisories distinguish the trigger, impact, proposed changes and verification evidence. Upstream coverage includes partial fixes and documented concerns. Only a verified upstream correction closes a finding.
+
 - **2026-12-20** — Linked 16 errors to 59 testable comparisons in the [publication impact report](reports/publication_impact_report.md). The reader describes the underlying calculation for each of the 318 comparisons, including parallel inertia in the JET pellet plume of Bonfiglio et al. (2026).
 
 - **2026-12-20** — Expanded the [publication assessment](reports/publication_impact_report.md) to all 131 works available in the local JOREK collection. The [study assessments](reports/publication_assessments.csv) cite the pages behind 317 comparisons and explain 13 cases without a specific link. The portal supports searches by author, result and bug.

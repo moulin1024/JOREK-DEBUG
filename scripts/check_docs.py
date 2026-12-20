@@ -19,6 +19,7 @@ Usage:
 """
 
 import argparse
+from datetime import date
 import glob
 import json
 import os
@@ -164,6 +165,10 @@ def main():
 
     errors = []
     try:
+        date.fromisoformat(manifest["upstream_review_date"])
+    except (KeyError, TypeError, ValueError):
+        errors.append("INVALID REVIEW DATE in jorek_baseline.json")
+    try:
         counts = publication_data.summary(repo_root, manifest["bugs"])
         figures = publication_data.figure_highlights(repo_root)
         print(f"Checked highlight coordinates and study links for {len(figures)} supplementary figures.")
@@ -186,6 +191,13 @@ def main():
         if status not in STATUS_LABELS:
             errors.append(f"INVALID STATUS in jorek_baseline.json ({bug_id}): {status}")
         check_upstream(bug_id, meta, readme_text, errors)
+        brief = meta.get("brief")
+        if brief is not None and (
+            not isinstance(brief, dict)
+            or not all(isinstance(brief.get(k), str) and brief[k].strip()
+                       for k in ("title", "impact", "validation"))
+        ):
+            errors.append(f"INCOMPLETE FINDING BRIEF ({bug_id})")
         sev = meta.get("severity")
         tier = meta.get("tier")
         if sev not in VALID_SEVERITY_TIER:

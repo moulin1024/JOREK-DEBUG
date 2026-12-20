@@ -10,7 +10,7 @@ This repository tracks physics, mathematical, numerical and software findings in
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
-- **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
+- [Software risk assessment](https://moulin1024.github.io/JOREK-DEBUG/) and [findings register](https://moulin1024.github.io/JOREK-DEBUG/#/findings). Select a severity or component to review the conditions, potential impact, source evidence and remediation for each finding. Print the executive brief or export the filtered register as CSV.
 - **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **238** tracked bug records (**200** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
 - **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**236/236 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`

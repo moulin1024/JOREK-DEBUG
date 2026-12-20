@@ -4,6 +4,7 @@
   "jorek_branch": "develop",
   "baseline_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
   "baseline_date": "2026-12-18",
+  "upstream_review_date": "2026-12-20",
   "core_watch_files": [
     "models/model600/mod_elt_matrix_fft.f90",
     "models/model600/mod_boundary_matrix_open.f90",
@@ -215,7 +216,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model600 overestimates electron-ion heat exchange",
+        "impact": "An omitted density factor and an incorrect Coulomb logarithm make the rate 53.5 times too high in the low-density test.",
+        "validation": "Compare heat exchange against the density-dependent rate in both the core and the scrape-off layer. Test both Coulomb logarithm branches."
+      }
     },
     "RMHD-002": {
       "doc": "rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md",
@@ -224,7 +230,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Neutral reactions distort momentum in models 500 and 600",
+        "impact": "Model600 counts ionization drag twice. In its recombination test, flow speed quadruples and kinetic energy rises eightfold.",
+        "validation": "Isolate ionization and recombination in separate uniform cells. Check momentum and kinetic energy as the charged density changes."
+      }
     },
     "RMHD-003": {
       "doc": "rmhd_core/RMHD-003_grazing_sheath_ion_heating.md",
@@ -233,7 +244,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "The grazing sheath condition adds ion pressure in model600",
+        "impact": "The two-temperature minimum adds 1.111 units of ion pressure at zero parallel flux. The total pressure decreases, concealing the ion gain.",
+        "validation": "Measure ion and electron losses separately at grazing incidence. Compare the total with the single-temperature case using equivalent sheath coefficients."
+      }
     },
     "RMHD-004": {
       "doc": "rmhd_core/RMHD-004_vpar_inertia_missing_Bpol2.md",
@@ -267,6 +283,11 @@
           "Finding 16": "https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/util/equation_codegen/JOREK_FINDINGS.md#L805",
           "Verifier PR #41": "https://github.com/iterorganization/JOREK/pull/41"
         }
+      },
+      "brief": {
+        "title": "Model600 substitutes neutral density for impurity density",
+        "impact": "The convection term produces a spurious temperature residual even when the temperature is constant along the magnetic field.",
+        "validation": "Run the single-temperature test with unequal impurity and neutral densities. Require zero parallel residual for a field-aligned equilibrium, then compare SPI_600 before updating its reference."
       }
     },
     "RMHD-006": {
@@ -276,7 +297,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model600 understates the impurity pressure gradient",
+        "impact": "The single-temperature derivative loses half the charge-state contribution. The pressure-gradient error reaches 33.2% in the test case.",
+        "validation": "Compare the implemented pressure gradient with a finite difference of the pressure across the charge-state transition. Include a constant-charge control."
+      }
     },
     "RMHD-007": {
       "doc": "rmhd_core/RMHD-007_double_counted_D_ionization_energy.md",
@@ -285,7 +311,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model600 charges twice for deuterium ionization",
+        "impact": "The default cost reaches 27.31 eV per ionization. At 5 eV, the recombination contribution changes from cooling to heating.",
+        "validation": "Separate the ionization potential from other energy losses. Compare the default and pellet settings with a single 13.6 eV contribution."
+      }
     },
     "RMHD-008": {
       "doc": "rmhd_core/RMHD-008_shock_capturing_uninitialized_test_function_v.md",
@@ -631,7 +662,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model600 uses mass density for a deuterium rate lookup",
+        "impact": "The density substitution reverses the sign of the net deuterium ion source in a 1.5 eV deuterium-neon test.",
+        "validation": "Use the same atomic data with the physical electron density. Compare the net source in pure deuterium and deuterium-neon for both temperature models."
+      }
     },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
@@ -657,7 +693,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Radiation loses its density dependence outside the ADAS table",
+        "impact": "Above the upper table boundary, power stops increasing with electron density. The high-density test falls short of coronal scaling by a factor of 100.",
+        "validation": "Sweep electron density across both table boundaries. Check the coefficient interpolation inside the table and the explicit density scaling outside it."
+      }
     },
     "CORE-002": {
       "doc": "core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md",
@@ -702,7 +743,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "The resistivity gradient omits density terms in model750",
+        "impact": "An overwritten derivative also distorts the effective-charge contribution. The test amplifies that term by a factor of 6.5.",
+        "validation": "Compare resistivity derivatives with separate temperature, plasma density and impurity density perturbations. Check their contributions to the induction equation."
+      }
     },
     "CORE-007": {
       "doc": "core_physics/CORE-007_mod_poiss_perturbation_overwrite_amix_and_iharm1.md",
@@ -853,7 +899,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model750 miscalculates ionization and impurity radiation losses",
+        "impact": "The temperature derivative removes latent heat in two-temperature runs and doubles it in single-temperature runs. A separate assignment erases background radiation.",
+        "validation": "Check both temperature modes with a fixed impurity mixture. Track latent heat, electron density, effective charge and background radiation separately."
+      }
     },
     "FMHD-004": {
       "doc": "full_mhd/FMHD-004_diamagnetic_hall_neo_halved_tau_IC.md",
@@ -967,7 +1018,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Ionization energy enters the wrong mass matrix in model750",
+        "impact": "An ion-temperature matrix entry reverses sign and grows sixfold in the test. Explicit treatment of stiff thermalization can also destabilize the update.",
+        "validation": "Check the ion and electron mass matrices independently by perturbing impurity density. Test stiff thermal relaxation as the time step decreases."
+      }
     },
     "FMHD-016": {
       "doc": "full_mhd/FMHD-016_fullmhd_uninit_fprof_eq_q_crash_rhon_wipe_and_norder5_psieq.md",
@@ -1003,7 +1059,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model750 duplicates species in the injection source",
+        "impact": "Pure impurity injection also adds deuterium neutrals. In the molecular deuterium test the injected mass doubles.",
+        "validation": "Integrate each species source and compare it with the requested inventory. Exercise both gas and pellet injection with and without neutral evolution."
+      }
     },
     "FMHD-020": {
       "doc": "full_mhd/FMHD-020_fullmhd_default_mach1_zero_3d_rhs_and_freeboundary_rmp_drop.md",
@@ -1030,7 +1091,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Model750 ignores impurity composition in thermal relaxation",
+        "impact": "At 50% argon by mass, electron heating exceeds the species sum by 35.7% while total heat remains conserved.",
+        "validation": "Compare species-resolved heat transfer at a common Coulomb logarithm. Repeat in pure deuterium to check the unaffected limit."
+      }
     },
     "STEL-001": {
       "doc": "stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md",
@@ -1039,7 +1105,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Generated model183 equations lose the squared vacuum field",
+        "impact": "The missing factor reduces advection by 82.1% in the W7-A test and removes the mirror force in the reference calculation.",
+        "validation": "Regenerate the velocity terms after grouping the field factor correctly. Check advection and mirror force independently across magnetic field strengths."
+      }
     },
     "STEL-002": {
       "doc": "stellarator/STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md",
@@ -1426,7 +1497,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Diagnostic writes overwrite active particle feedback channels",
+        "impact": "Fixed slots can replace impurity and pressure data passed to the fluid solver. A separate unit error changes the wall momentum scale.",
+        "validation": "Trace the channel map with multiple impurity states and anisotropic pressure enabled. Check wall momentum in physical units independently."
+      }
     },
     "PART-027": {
       "doc": "particles_and_rng/PART-027_wall_collision_double_alloc_octree_ub_diag_bin_and_initialiser_bugs.md",
@@ -1444,7 +1520,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Particle collisions omit the shared electric drift",
+        "impact": "The test produces a spurious radial impurity drift and 47.8 kW/m³ of ion heating. Charge exchange can also reverse the energy transfer.",
+        "validation": "Apply the same drift to both collision partners. Compare relative velocities, thermal energy and flow energy before and after the frame change."
+      }
     },
     "PART-029": {
       "doc": "particles_and_rng/PART-029_model307_710_hardcoded_epf_pressure_tensor_slot_scramble.md",
@@ -1579,7 +1660,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Charge exchange counts impurity electrons as hydrogen ions",
+        "impact": "In a mixed cell at 10 eV, the probability per 0.5 μs step rises from 35.64% to 58.57%. Pure deuterium masks the error.",
+        "validation": "Use hydrogenic partner density in the rate. Repeat the mixed-cell test and verify agreement in pure deuterium."
+      }
     },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
@@ -1588,7 +1674,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "The gas valve model releases more than its inventory",
+        "impact": "The source rate jumps at full opening. With the JET preset, integrated argon and neon releases reach 1.80 and 1.90 times the inventory before spatial losses.",
+        "validation": "Check continuity at full opening and integrate the entire source pulse. Compare with the reservoir inventory before applying spatial losses."
+      }
     },
     "SRC-002": {
       "doc": "sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md",
@@ -1624,7 +1715,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Core sources reach the upper private flux region",
+        "impact": "Missing reflection across the upper X-point places core heat and particle sources in the divertor. The test at normalized flux 0.70 gives a 403-fold excess.",
+        "validation": "Compare mirrored upper and lower divertor points on single-null and double-null grids. Check both heat and particle deposition."
+      }
     },
     "SRC-006": {
       "doc": "sources_and_injection/SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md",
@@ -2324,7 +2420,12 @@
       "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
-      "fix_sha": null
+      "fix_sha": null,
+      "brief": {
+        "title": "Full-MHD ranks reconstruct inconsistent magnetic profiles",
+        "impact": "Worker ranks use a different profile option from rank zero. For negative reference field, the profile derivative can reverse sign.",
+        "validation": "Compare the profile flag, reconstructed field and flux derivative across ranks. Repeat with both signs of the reference field and a single-rank control."
+      }
     },
     "SOLV-010": {
       "doc": "solvers_and_timestepping/SOLV-010_restart_xtime_pei_overread_binary_segfault_hdf52bin_and_aux_overflow.md",
