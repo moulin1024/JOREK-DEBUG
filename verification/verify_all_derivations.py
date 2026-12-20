@@ -1764,74 +1764,86 @@ def verify_solv_001():
 # =============================================================================
 
 def verify_src_003():
-    """SRC-003: SPI explicit-Euler radius mass creation, multi-injector rotation & 2T pellet."""
-    # Exact spherical mass creation per step: dN_removed = N_k*(1 - (1-eps)^3) vs dN_inj = 3*eps*N_k
-    eps = 0.5  # dN_inj = 1.5 * N_k -> shard STILL survives at r = 0.5*r_k!
-    dN_inj_ratio = 3.0 * eps
-    dN_rem_ratio = 1.0 - (1.0 - eps) ** 3
-    assert_close(dN_inj_ratio, 1.5, rel_tol=1e-12, msg="eps=0.5 injects 150% mass")
-    assert_close(dN_rem_ratio, 0.875, rel_tol=1e-12, msg="Only 87.5% removed; shard survives at 0.5*r!")
+    """SRC-003 compares cumulative SPI requests with a volume-conserving control."""
+    from math import pi, sin, cos, exp
 
-    # Exact Parks D2 NGS ablation rate from models/pellet_module.f90:527-528, 560-561:
-    # spi_abl [atoms/s] = 39.0023 * 2 * N_A * ((r*1e2 / 0.2)**(4/3)) * ((ne*1e-20)**(1/3)) * ((Te_eV/2e3)**(5/3)) / 4.0282
-    n_p = 5.958e28  # atoms/m^3 solid D2 (spi_density_tmp = 5.958e8 * 1e20)
-    N_A = 6.02214076e23
-    ne, dt = 1.0e20, 5.0e-6
+    n = 5.958e28
+    dt = 5e-6
 
-    def sim_burnout(r0_m, Te_eV):
-        N0 = (4.0 / 3.0) * PI * (r0_m ** 3) * n_p
-        r = r0_m
-        N_inj = 0.0
-        for _ in range(10000):
-            if r <= 0.0:
-                break
-            abl = (39.0023 * 2.0 * N_A * ((r * 1.0e2 / 0.2) ** (4.0 / 3.0))
-                   * ((ne * 1.0e-20) ** (1.0 / 3.0)) * ((Te_eV / 2.0e3) ** (5.0 / 3.0)) / 4.0282)
-            N_inj += abl * dt
-            r = max(r - dt * abl / (4.0 * PI * r * r * n_p), 0.0)
-        return (N_inj / N0 - 1.0) * 100.0
+    def burn(radius, temperature, capped):
+        initial = 4*pi*radius**3*n/3
+        requested = 0.0
+        for _ in range(500):
+            if radius <= 0:
+                return requested/initial
+            count = 4*pi*radius**3*n/3
+            delta = dt*39.0023*2*6.02214076e23*(radius*100/0.2)**(4/3)*(temperature/2000)**(5/3)/4.0282
+            if capped:
+                delta = min(count, delta)
+                radius = ((count-delta)*3/(4*pi*n))**(1/3)
+            else:
+                radius -= delta/(4*pi*radius**2*n)
+            requested += delta
+        raise AssertionError("SPI example did not burn out")
 
-    ex_1mm_2k = sim_burnout(1.0e-3, 2000.0)
-    ex_1mm_5k = sim_burnout(1.0e-3, 5000.0)
-    ex_05mm_5k = sim_burnout(0.5e-3, 5000.0)
-    ex_05mm_10k = sim_burnout(0.5e-3, 10000.0)
-    assert_close(ex_1mm_2k, 6.84, rel_tol=2e-2, msg="1.0mm, 2keV: +6.84% excess")
-    assert_close(ex_1mm_5k, 30.41, rel_tol=2e-2, msg="1.0mm, 5keV: +30.41% excess")
-    assert_close(ex_05mm_5k, 96.37, rel_tol=2e-2, msg="0.5mm, 5keV: +96.37% excess")
-    assert_close(ex_05mm_10k, 330.36, rel_tol=2e-2, msg="0.5mm, 10keV: +330.36% excess (4.30x)")
+    cases = [(1e-3, 2000), (1e-3, 5000), (5e-4, 5000), (5e-4, 10000)]
+    raw = [burn(r, t, False) for r, t in cases]
+    assert all(abs(q-v) < 1e-5 for q, v in zip(raw, [1.068444, 1.304059, 1.963665, 4.303623]))
+    assert all(abs(burn(r, t, True)-1) < 1e-12 for r, t in cases)
 
-    # Single-wrap mod_source_shape seam bug for ns_phi = -5.5, phi = 6.0
-    phi, ns_phi = 6.0, -5.5
-    dphi_bug = abs(phi - ns_phi)
-    if dphi_bug > PI:
-        dphi_bug = 2.0 * PI - dphi_bug
-    dphi_fix = abs(((phi - ns_phi + PI) % (2.0 * PI)) - PI)
-    assert_close(dphi_fix, 1.0663706, rel_tol=1e-4, msg="Exact wrapped dphi ~ 1.066 rad")
-    assert dphi_bug < -5.0, f"Buggy single-wrap gives negative dphi={dphi_bug}"
+    # Track the first purely radial shard, allowing its toroidal coordinate to evolve.
+    def radial_speed(injectors):
+        r, phi, offset = 3.0, 0.0, 0.0
+        angle = 2*pi*1000*dt
+        for _ in range(100):
+            delta = phi-offset
+            phi += dt*200*sin(delta)/r + angle
+            r -= dt*200*cos(delta)
+            offset += injectors*angle
+        return -200*cos(phi-offset)
 
-    return f"eps=0.5: 150% injected; 1mm/2keV +{ex_1mm_2k:.2f}%, 0.5mm/10keV +{ex_05mm_10k:.2f}% (4.30x); dphi_bug={dphi_bug:.2f}"
+    speed = radial_speed(2)
+    assert radial_speed(1) == -200 and abs(speed-199.955) < 0.001
+    assert abs((0.5**1.64)-0.320856) < 0.00001
+    raw_angle = 2*pi-11.5
+    wrapped = abs((11.5+pi) % (2*pi)-pi)
+    assert exp(-(raw_angle/0.5)**2) < 1e-47 < 0.01 < exp(-(wrapped/0.5)**2)
+    return f"uncapped SPI requests {raw[0]:.4f} to {raw[-1]:.4f} inventories, two-injector radial speed {speed:.3f} m/s"
 
 
 def verify_src_004():
-    """SRC-004: 50% D2 MGI mass loss (mol_atom) & Neon molar mass in mod_neutral_source (2.11x slow)."""
-    # 1. D2 mol_atom = 2 omission: (A_bg / 4) / (A_bg / 2) = 0.50 exact
-    A_bg, A_D2, A_D = 2.0, 4.0, 2.0
-    ratio_bug = (A_bg / A_D2) / (A_bg / A_D)
-    assert_close(ratio_bug, 0.50, rel_tol=1e-14, msg="D2 MGI exact 50% mass loss")
+    """SRC-004 checks local molecular conversion, gas speeds and the MGI onset."""
+    from math import sqrt, comb
 
-    # 2. Choked speed yy for Neon (m=20.2, k=1.666) vs D2 (m=4.0282, k=1.4)
-    R_gas = 8314.4
-    def yy(mnum, kst):
-        return ((2.0 / (1.0 + kst)) ** (1.0 / (kst - 1.0))) * math.sqrt(2.0 * kst / (kst + 1.0) * R_gas * 293.0 / mnum)
+    def source(molecules, gas_mass, atomic_mass, background):
+        scaled_mass = molecules*gas_mass/background
+        return scaled_mass*(background/gas_mass)/(background/atomic_mass)
 
-    yy_ne = yy(20.2, 1.666)
-    yy_d2 = yy(4.0282, 1.4)
-    slow_factor = yy_d2 / yy_ne
-    assert_close(yy_ne, 252.15, rel_tol=1e-3, msg="Neon yy = 252.15 m/s")
-    assert_close(yy_d2, 532.49, rel_tol=1e-3, msg="D2 yy = 532.49 m/s")
-    assert_close(slow_factor, 2.112, rel_tol=1e-2, msg="mod_neutral_source 2.11x too slow")
+    for gas_mass, atomic_mass, atoms in ((4, 2, 2), (20, 20, 1)):
+        emitted = source(3, gas_mass, atomic_mass, 2)
+        expected = 3*atoms*atomic_mass/2
+        assert emitted/expected == 1/atoms
 
-    return f"D2 MGI mass={ratio_bug:.2f}x (-50%); neutral ASDEX_MGI yy={yy_ne:.1f} vs {yy_d2:.1f} m/s ({slow_factor:.2f}x slow)"
+    def speed(mass, k):
+        return (2/(1+k))**(1/(k-1))*sqrt(2*k/(k+1)*8314.4*293/mass)
+
+    ne, d2, mixed = speed(20.2, 1.666), speed(4.0282, 1.4), speed(4, 1.666)
+    assert abs(ne-252.153) < 0.001 and abs(d2-532.493) < 0.001
+    assert abs(mixed-566.642) < 0.001
+    c = sqrt(8.3145*293/0.004*1.4)
+    offset = 4/(3*c)
+    assert abs(offset*1000-1.443952) < 1e-6
+    assert -0.001 + offset > 0
+
+    # Derivative of the actual binomial series apart from positive scales.
+    def derivative(x):
+        return sum((-1)**k*comb(6,k)*(1-k)*x**(-k) for k in range(7))
+
+    assert derivative(1) == 0 and derivative(5/3) > 0
+    assert derivative(0.9) < 0
+    assert derivative(5*c*(offset-0.0005)/4) > 0
+    assert abs(1000*(offset-4/(5*c))-0.577581) < 1e-6
+    return f"D2 local coefficient 1/2, ASDEX speeds {ne:.2f} vs {d2:.2f} m/s, impurity offset {offset*1000:.3f} ms"
 
 
 def verify_core_007():
@@ -2771,39 +2783,29 @@ def verify_fem_005():
 
 
 def verify_fem_006():
-    """FEM-006: grid_polar_bezier *drm zeroing, grid_flux_surface dpsi_dss/RTT, square_polar OOB, square trunc."""
-    # 1. grid_polar_bezier: circular boundary -> drm = 0 zeroes ALL m>=2 dpsi/dr
-    r = 0.8
-    fpsi_m2 = 0.5
-    drm_circ = 0.0
-    dpsi_dr_exact = 8.0 * (r ** 7) * fpsi_m2
-    dpsi_dr_bug = 8.0 * (r ** 7) * drm_circ * fpsi_m2
-    assert dpsi_dr_bug == 0.0 and dpsi_dr_exact > 0.0
-
-    # 2. grid_flux_surface: uniform s(rho)=rho -> s'=1, s''=0 -> exact d2psi/drho2 = 2*(psi_b-psi_a), bug = 0
-    s_val, s_p, s_pp, dpsi_tot = 0.5, 1.0, 0.0, 1.2
-    dpsi_dss_exact = 2.0 * (s_p * s_p + s_val * s_pp) * dpsi_tot
-    dpsi_dss_bug = 2.0 * (s_val * s_pp) * dpsi_tot
-    assert dpsi_dss_bug == 0.0 and assert_close(dpsi_dss_exact, 2.4, rel_tol=1e-14) is None
-
-    # Unit circle R=r, Z=s, psi=r^2+s^2=1 at theta=0 (r=1, s=0, r_t=0, s_t=1, r_tt=-1, s_tt=0)
-    dR_dr, dR_ds, r_tt, s_tt = 1.0, 0.0, -1.0, 0.0
-    DR_dtt_exact = +dR_dr * r_tt + dR_ds * s_tt   # = -1 (curves inward)
-    DR_dtt_bug = -dR_dr * r_tt - dR_ds * s_tt     # = +1 (curves outward!)
-    assert DR_dtt_exact == -1.0 and DR_dtt_bug == +1.0
-
-    # 3. grid_bezier_square_polar:358 west glue negative OOB when nZ > nR
-    nR, nZ = 5, 7
-    west_idx_last = (nR - 1) * (nZ - 1) - (nZ - 1) * (nZ - 1) + 1  # i = nZ-1 -> 24 - 36 + 1 = -11
-    west_idx_i5 = (nR - 1) * (nZ - 1) - 5 * (nZ - 1) + 1           # i = 5 -> 24 - 30 + 1 = -5
-    assert west_idx_i5 == -5 and west_idx_last == -11
-
-    # 4. grid_bezier_square: skipping s_tmp(1)=0 on nR=11 uniform truncates 1/11 = 9.09%
-    nR_sq = 11
-    s_tmp = [k / float(nR_sq) for k in range(nR_sq + 1)]
-    trunc_frac = s_tmp[1]  # starts at s_tmp(2) in 1-based Fortran -> 1/11
-    assert_close(trunc_frac, 1.0 / 11.0, rel_tol=1e-14, msg="grid_bezier_square 9.1% truncation")
-    return f"polar drm=0 zeroes m>=2; DR_dtt={DR_dtt_bug:+.0f} vs {DR_dtt_exact:+.0f}; west OOB={west_idx_i5},{west_idx_last}; sq trunc={trunc_frac*100:.1f}%"
+    """FEM-006 checks harmonic derivatives, quintic curvature, indexing and spacing controls."""
+    from math import cos, isclose
+    assert list(range(2, 2 // 2 + 1)) == []
+    r, h = 0.8, 1.e-4
+    flux = lambda x: 0.5 * x**8
+    slope = (flux(r+h)-flux(r-h))/(2*h)
+    assert isclose(slope, 8*r**7*0.5, rel_tol=2.e-7)
+    assert 8*r**7 * 0.0 * 0.5 == 0
+    psi = lambda s: 1.2*s*s
+    assert isclose((psi(0.5+h)-2*psi(0.5)+psi(0.5-h))/h**2, 2.4, rel_tol=1.e-7)
+    # psi=x^2+y^2, theta=atan2(y,x) at (1,0) gives J=2 and (x_t,y_t)=(0,1).
+    rtt = -2.0/2.0
+    assert isclose((cos(h)-2+cos(-h))/h**2, rtt, rel_tol=1.e-7)
+    assert -rtt == 1 and 20/25 == 0.8
+    def west(nr, nz, stride):
+        return [(nr-1)*(nz-1)-i*stride+1 for i in range(1,nz)]
+    assert west(5,7,6)[-2:] == [-5,-11]
+    assert west(5,7,4)[-2:] == [5,1]
+    assert west(5,5,4)[-1] == 1
+    assert (11-1)*16 < 11*16 <= 60001
+    mesh = [i/11 for i in range(12)]
+    assert mesh[1] == 1/11 and mesh[0] == 0
+    return f"mf=2 bypass, circular slope 0 vs {slope:.7f}, quintic R_tt +1 vs -1, west -5/-11, uniform loss {mesh[1]:.2%}"
 
 
 def verify_fem_007():
