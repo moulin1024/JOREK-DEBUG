@@ -1,96 +1,34 @@
-# DIAG-011: Live `psi_minmax` Dropped Cubic/Quadratic/2D Extrema, `integral_current` Missing `pprime_fact`/Refinement Skip & Sign, `flux_surface_add_point` Stack OOB, `jorek2help` MPI Deadlock, & `diagnostics.f90` OOB
+# DIAG-011: Flux-surface crossings overrun four slots and bicubic flux bounds omit extrema
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `DIAG-011` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (`LIVE` Production Core Diagnostics Called from `equilibrium.f90`, `jorek2_main.f90`, `kinetic_main`, & `find_flux_surfaces.f90`: `psi_minmax` Drops 2nd S-Cubic Extremum, 100% of Pure Quadratic Edge Extrema, & All Interior 2D Extrema; `integral_current` Omits `pprime_fact` & AMR Refinement Skip and Inverts Physical $I_p$ Sign; `flux_surface_add_point` Stack Buffer Overflow When `ifound > 4`; `jorek2help` Rank-0 `stop` MPI Deadlock; `axis_is_psi_minimum` Unchecked `find_RZ` `element(0)` OOB)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Live Flux-Surface, Current-Integral, & Startup Diagnostics (`diagnostics/psi_minmax.f90`, `integral_current.f90`, `flux_surface_add_point.f90`, `jorek2help.f90`, `diagnostics.f90`, `determine_PhiN.f90`, `print_grid.f90`, `mod_integrals3D_nompi.f90`) |
-| **Affected File(s)** | [diagnostics/psi_minmax.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/psi_minmax.f90#L21-L75); [diagnostics/integral_current.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integral_current.f90#L34-L36), [L102-L110](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integral_current.f90#L102-L110); [diagnostics/flux_surface_add_point.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/flux_surface_add_point.f90#L12-L30); [diagnostics/jorek2help.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2help.f90#L39-L57); [diagnostics/diagnostics.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/diagnostics.f90#L38-L68), [L172-L174](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/diagnostics.f90#L172-L174); [diagnostics/determine_PhiN.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_PhiN.f90#L31-L45); [diagnostics/print_grid.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/print_grid.f90#L58); [diagnostics/mod_integrals3D_nompi.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D_nompi.f90#L5) |
-| **Affected Models** | **All JOREK models** (`psi_minmax`, `flux_surface_add_point`, `jorek2help`, `diagnostics` run live in equilibrium, grids, and `kinetic_main`; `integral_current` runs live in `freeboundary_equil=.true.`) |
-| **Trigger Conditions** | **Bug 1:** Any S-shaped cubic edge, pure quadratic edge (`AA = 0`), or interior 2D $\psi$ extremum (magnetic axis / island O-point) queried by `find_flux_surfaces` or `find_theta_psi`. **Bug 2:** Free-boundary equilibrium with `newton_GS_freebnd=.true.` (`delta_psi_GS < 10000`), `refinement=.true.`, or negative physical `current_ref`. **Bug 3:** Any element with `ifound > 4` edge crossings in `find_flux_surfaces`. **Bug 4:** `mpirun -np N ./jorek_model* --help` (or `-v`/`-p`/`-a`). **Bug 5:** `find_RZ` failure in `axis_is_psi_minimum` or `variable_value_R_Z_phi` |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Affected File(s)** | [diagnostics/psi_minmax.f90:21-75](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/psi_minmax.f90#L21-L75), [solvers/root.f90:9-11](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/root.f90#L9-L11), [diagnostics/find_flux_surfaces.f90:25-26](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/find_flux_surfaces.f90#L25-L26), [diagnostics/find_flux_surfaces.f90:136-175](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/find_flux_surfaces.f90#L136-L175), [diagnostics/flux_surface_add_point.f90:12-30](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/flux_surface_add_point.f90#L12-L30), [diagnostics/integral_current.f90:34-110](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integral_current.f90#L34-L110), [diagnostics/jorek2help.f90:32-57](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2help.f90#L32-L57), [diagnostics/diagnostics.f90:38-68](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/diagnostics.f90#L38-L68), [diagnostics/diagnostics.f90:172-174](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/diagnostics.f90#L172-L174), [diagnostics/determine_PhiN.f90:31-45](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_PhiN.f90#L31-L45), [diagnostics/print_grid.f90:58](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/print_grid.f90#L58), [diagnostics/mod_integrals3D_nompi.f90:5](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D_nompi.f90#L5) |
+| **Affected Models** | Shared flux-surface grid and diagnostic routines, particle initialization, free-boundary equilibrium and MPI startup |
+| **Trigger Conditions** | Five or more accepted edge roots overflow one element’s crossing arrays, and incomplete bicubic bounds can exclude valid particle positions. |
+| **Git Provenance** | [`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22), [`9716283f56`](https://github.com/iterorganization/JOREK/commit/9716283f56ad852086c3ea5fa0891e4d852f7d25) (2010-12-08), [`e12acdaf03`](https://github.com/iterorganization/JOREK/commit/e12acdaf036a1ca97c258773f7c16078d28cb974) (2017-10-17), [`8d76395034`](https://github.com/iterorganization/JOREK/commit/8d76395034b4d6645f4cf921c3cd2e69e6958086) (2021-04-06) |
 
 ---
 
-## 1. Detailed Bug Cluster & Mathematical Proofs
+## 1.1 Flux bounds
 
-### 1.1 `LIVE` `diagnostics/psi_minmax.f90`: Drops 2nd S-Cubic Extremum, 100% of Quadratic Edge Extrema, & All Interior 2D Extrema (`L21-L75`)
-Called live from `find_flux_surfaces.f90:80` and OpenMP loops in `particles/initialisers/mod_initialiser_functions.f90:674, 1081`:
-1. **Drops 2nd interior extremum on every S-shaped cubic edge (`L61-L71`)**: Evaluates `R = ROOT(AA,BB,CC,DET,1.d0)` and calls `ROOT(...,-1.d0)` **only** `IF (ABS(R) .GT. 1.d0)`. When both roots lie in $[-1, 1]$, the second extremum is skipped! Example: `PSIM = PSIP = 0, PSIMR = PSIPR = 1` gives $X(S) = \frac{1}{2}S(S^2-1)$ with exact range $[-\frac{1}{3\sqrt{3}}, +\frac{1}{3\sqrt{3}}] \approx [-0.19245, +0.19245]$, yet `psi_minmax` returns **`[-0.19245, 0.0]`**, causing `find_theta_psi` to drop the element for $\psi \in (0, 0.19245)$!
-2. **Misses 100% of pure quadratic edge extrema (`AA = 0`, `L57-L71`)**: For any parabolic edge $\psi(s) = -4s(1-s)$ ($X(S) = S^2 - 1$, `PSIM = PSIP = 0, PSIMR = -2, PSIPR = +2`), `AA = 0, BB = 2, CC = 0`. `solvers/root.f90:9-11` rejects `A == 0` and returns `1.d20` for both signs, so `psi_minmax` returns **`(0.0, 0.0)`** instead of **`(-1.0, 0.0)`**!
-3. **Misses all strictly-interior 2D extrema (`L21-L75`)**: Inspects only the 4 boundary edges; e.g., $\psi(s,t) = (s - \frac{1}{2})^2 + (t - \frac{1}{2})^2$ (magnetic axis / island O-point) has true minimum `0.0` vs edge minimum `0.25`.
+[The bicubic branch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/psi_minmax.f90#L21-L75) examines only edges, accepts at most one stationary point per edge and uses [ROOT](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/root.f90#L9-L18) even for linear derivatives. Orders ≥5 dispatch elsewhere. A gfortran harness with minimal mesh types and the pinned routines tested one nonconstant edge on $S\in[-1,1]$. For $S(S^2-1)/2$ it returned $[-0.19245009,0]$, missing the positive maximum $1/(3\sqrt3)$. For $S^2-1$ it returned $[0,0]$, missing −1. Even exact edges miss the zero interior minimum of $(s-1/2)^2+(t-1/2)^2$.
 
-### 1.2 `LIVE` `diagnostics/integral_current.f90`: Missing `pprime_fact`, Missing AMR Skip, & Inverted Physical $I_p$ Sign (`L34-L36, L102-L110`)
-Called live from `models/equilibrium.f90:226, 298` (`freeboundary_equil = .true.`):
-1. **Omits `pprime_fact = (psi_bnd - psi_axis) / delta_psi_GS` (`L102`)**: `element_matrix_GS_perturbation.f90:50-53, 154` scales pressure-driven current by `pprime_fact` whenever `delta_psi_GS < 10000.d0` (set automatically by `newton_GS_freebnd = .true.`), causing `integral_current` to disagree with the actual GS RHS.
-2. **Missing `if (refinement .and. element%n_sons /= 0) cycle` (`L34-L36`)**: Multi-counts every parent/refined region by $(1 + d)\times$.
-3. **Inverted sign vs JOREK physical $I_p$ (`L102, L108`)**: Returns $+\frac{1}{\mu_0}\int(\frac{FF'}{R} - Rp')\,dA = -I_{p,\text{SI}}$ (opposite of `integrals.f90:305,334` and `mod_integrals3D.f90:1583,2423`), causing positive-feedback divergence `(I - (-I))/(-I) = -2` in `equilibrium.f90:303-304` if `current_ref` is supplied with JOREK's physical sign; `f8.5` at `L110` also overflows for $\le -10\text{ MA}$.
+[Particle initialization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/initialisers/mod_initialiser_functions.f90#L674-L676) supplies these bounds to a [strict search filter](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/find_theta_psi.f90#L67-L73). The [flux-surface filter is commented out](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/find_flux_surfaces.f90#L78-L91). Solve both roots and linear limits, and use conservative interior bounds for particle searches.
 
-### 1.3 `LIVE` `flux_surface_add_point.f90` Stack OOB, `jorek2help.f90` MPI Deadlock, `diagnostics.f90` OOB, & Minor Latent Defects
-1. **`diagnostics/flux_surface_add_point.f90:L12-L30`**: `find_flux_surfaces.f90:25-26` passes fixed length-4 stack arrays `r_psi(4), s_psi(4), dpsi_dr(4), dpsi_ds(4)` and STILL calls `flux_surface_add_point` after printing a warning when `ifound > 4`, overflowing all 4 stack arrays (and reading uninit `r_psi/s_psi` if `iv` is out of `1..4`).
-2. **`diagnostics/jorek2help.f90:L39-L57`**: Called ONLY on rank 0 before collective `MPI_Barrier`/`MPI_BCAST` (`jorek2_main.f90:218`, `mod_startup_teardown.f90:58`, `mod_particle_sim.f90:197`), executing bare `stop` on `--help`/`-v`/`-p`/`-a` $\implies$ **multi-rank MPI deadlock**.
-3. **`diagnostics/diagnostics.f90:L38-L68, L172-L174`**: `axis_is_psi_minimum` (live in `kinetic_main`) ignores `ifail` from `find_RZ` $\implies$ OOB `element(0)` read inside `interp`; `variable_value_R_Z_phi` returns uninitialized value on `error /= 0` and uses a thread-unsafe `SAVE`d cache.
-4. *(Latent/minor: `diagnostics/determine_PhiN.f90:L31-L45` reads `q(0)` OOB for `n_psi <= 2` and leaves `q(1) = 0` for `n_psi < 35` [live caller `export_nemec` hardcodes `400`]; dead `diagnostics/print_grid.f90:L58` reads `values(1,:,6)` OOB for models `001`–`004`; `diagnostics/mod_integrals3D_nompi.f90:L5` writes non-ISO-C99 `#define NOMPIVERSION=1`.)*
+## 1.2 Current
 
----
+[Free-boundary equilibrium](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L205-L227) is [off by default](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L466-L474). The integral includes retained parents, unlike [assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_poiss.f90#L271-L302), and omits the [pressure multiplier](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_perturbation.f90#L50-L54) for delta_psi_GS below 10000. Count leaves and share the [source expression](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/element_matrix_GS_perturbation.f90#L151-L155). The [Newton regression](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/freebound_equil_iter_starwallcoils_mpi2_newton/input#L15-L24) specifies 11.16 and +12 MA. Newton bypasses [current feedback](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/equilibrium.f90#L298-L307). The profile convention differs from [signed field current](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals.f90#L305-L334) for matching $ZJ=FF'-R^2p'$, but automatic targets use the same integral. A residual of −2 assumes opposite equal currents and proves no instability. Widen f8.5 for −10 MA.
 
-## 2. Minimal Reproduction
+## 1.3 Crossings and other guards
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_diag_011`).
+[Grid construction](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/define_flux_values.f90#L184-L185) reaches the [unchecked insertions](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/find_flux_surfaces.f90#L136-L175). The pinned SOLVP3 returned 0.25, 0.5 and 0.75 for both orientations of $(2s-1)^3-(2s-1)/4$. Repeating this profile on opposite sides gives six crossings. Warnings allow [writes past four slots](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/flux_surface_add_point.f90#L12-L30). The caller constrains iv to 1–4. Reject unsupported topology before insertion or extend storage and pairing together.
 
----
+With help enabled, rank zero can stop [before a barrier](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L218-L223). Coordinate shutdown to avoid hangs or launcher aborts. [Domain classification](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/domains.f90#L55-L58) must check the offset axis lookup before interpolating [element zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/find_RZ.f90#L86-L97). The saved variable lookup cache and undefined failure result lack a demonstrated concurrent caller. PhiN extrapolation needs ≥3 points and skips axis correction below 35. [NEMEC uses 400](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/export_nemec.f90#L53-L68). No print_grid caller was found for its sixth-slot access. Separate the macro name and value for portability.
 
-## 3. Patch Proposals
+## Git history
 
-```diff
---- a/diagnostics/psi_minmax.f90
-+++ b/diagnostics/psi_minmax.f90
-@@ -60,12 +60,24 @@
--  DET = BB**2 - 4.d0*AA*CC
--  IF (DET .GE. 0.d0) THEN
--    R = ROOT(AA,BB,CC,DET,1.d0)
--    IF (ABS(R) .GT. 1.d0) THEN
--      R = ROOT(AA,BB,CC,DET,-1.d0)
--    ENDIF
--    IF (ABS(R) .LE. 1.d0) THEN
--      CALL CUB1D(PSIM,PSIMR,PSIP,PSIPR,R,PSMIMA,DUMMY)
--      psma = max(psma,psmima)
--      psmi = min(psmi,psmima)
--    ENDIF
--  ENDIF
-+  if (abs(AA) .le. 1.d-14 * max(abs(BB), abs(CC))) then
-+    if (BB .ne. 0.d0) then
-+      R = -CC / BB
-+      if (abs(R) .le. 1.d0) then
-+        call CUB1D(PSIM,PSIMR,PSIP,PSIPR,R,PSMIMA,DUMMY)
-+        psma = max(psma,psmima); psmi = min(psmi,psmima)
-+      end if
-+    end if
-+  else
-+    DET = BB**2 - 4.d0*AA*CC
-+    if (DET .ge. 0.d0) then
-+      do k_root = -1, 1, 2
-+        R = ROOT(AA,BB,CC,DET,dble(k_root))
-+        if (abs(R) .le. 1.d0) then
-+          call CUB1D(PSIM,PSIMR,PSIP,PSIPR,R,PSMIMA,DUMMY)
-+          psma = max(psma,psmima); psmi = min(psmi,psmima)
-+        end if
-+      end do
-+    end if
-+  end if
---- a/diagnostics/integral_current.f90
-+++ b/diagnostics/integral_current.f90
-@@ -35,6 +35,7 @@
-   element = element_list%element(ielm)
-+  if (refinement .and. (element%n_sons .ne. 0)) cycle
-@@ -102,1 +103,2 @@
--      current = current + (zFFprime / x_g(ms,mt) - (zn * dT_dpsi + dn_dpsi * zT) * x_g(ms,mt)) * wst * xjac
-+      pprime_fact = merge((psi_bnd - psi_axis) / delta_psi_GS, 1.d0, delta_psi_GS < 10000.d0)
-+      current = current + (zFFprime / x_g(ms,mt) - (zn * dT_dpsi + dn_dpsi * zT) * x_g(ms,mt) * pprime_fact) * wst * xjac
---- a/diagnostics/flux_surface_add_point.f90
-+++ b/diagnostics/flux_surface_add_point.f90
-@@ -15,6 +15,7 @@
-+if (ifound < 1 .or. ifound > 4 .or. iv < 1 .or. iv > 4) return
-```
-*(In `jorek2help.f90`, return `do_stop` and finalize MPI collectively across all ranks; in `diagnostics.f90`, initialize `variable_value_R_Z_phi = 0.d0` and check `if (ifail /= 0)` before `interp` in `axis_is_psi_minimum`; in `mod_integrals3D_nompi.f90:5`, change `#define NOMPIVERSION=1` to `#define NOMPIVERSION 1`.)*
+[`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) imported the one-root logic and four slots on 2008-07-22. [`9716283f56`](https://github.com/iterorganization/JOREK/commit/9716283f56ad852086c3ea5fa0891e4d852f7d25) added the zero-coefficient rejection and current integral on 2010-12-08. [`e12acdaf03`](https://github.com/iterorganization/JOREK/commit/e12acdaf036a1ca97c258773f7c16078d28cb974) added third-root insertion on 2017-10-17. [`8d76395034`](https://github.com/iterorganization/JOREK/commit/8d76395034b4d6645f4cf921c3cd2e69e6958086) added pressure scaling to assembly on 2021-04-06 (authored 2018-10-25).

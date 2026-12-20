@@ -2682,25 +2682,29 @@ def verify_core_011():
 
 
 def verify_diag_006():
-    """DIAG-006: Side-3 & side-4 1D-to-2D (s,t) mirror inversion in find_limiter / boundary_check / get_st_on_bnd."""
-    # On side 3 (t=1): bnd_element%vertex(1) = elem vertex 3 (s=1,t=1), vertex(2) = elem vertex 4 (s=0,t=1).
-    # Exact 2D basis H(3,1)(s,1) = (3-2s)s^2, H(4,1)(s,1) = (1-s)^2(1+2s).
-    # 1D basis H1(1,1)(u) = (1-u)^2(1+2u), H1(2,1)(u) = (3-2u)u^2.
-    u = 0.25  # 1/4 from vertex(1)=(s=1) toward vertex(2)=(s=0), so true s = 1 - u = 0.75!
-    h1_v1 = (1.0 - u) ** 2 * (1.0 + 2.0 * u)
-    h1_v2 = (3.0 - 2.0 * u) * u ** 2
-    s_exact = 1.0 - u
-    s_bug = u
-    h2_v3_exact = (3.0 - 2.0 * s_exact) * s_exact ** 2
-    h2_v4_exact = (1.0 - s_exact) ** 2 * (1.0 + 2.0 * s_exact)
-    h2_v3_bug = (3.0 - 2.0 * s_bug) * s_bug ** 2
-    assert_close(h2_v3_exact, h1_v1, rel_tol=1e-14, msg="Exact s=1-u matches H1(1,1)(u)")
-    assert_close(h2_v4_exact, h1_v2, rel_tol=1e-14, msg="Exact s=1-u matches H1(2,1)(u)")
-    assert_close(h2_v3_bug, h1_v2, rel_tol=1e-14, msg="Buggy s=u swaps vertex(1) and vertex(2) weights!")
-    # For linear psi(s) = s along side 3: psi_1D(0.25) = 0.75, psi_2D(s_bug=0.25) = 0.25 (50% edge error!)
-    err = abs(s_bug - s_exact)
-    assert_close(err, 0.5, rel_tol=1e-14, msg="Mirror reflection error at u=0.25 is 0.50 of edge length")
-    return f"side 3/4 u=0.25: exact s={s_exact:.2f} (H={h2_v3_exact:.4f}=H1), buggy s={s_bug:.2f} (H={h2_v3_bug:.4f} swapped!)"
+    """DIAG-006 checks endpoint order, limiter screening and strict strike capacity."""
+    import math
+    u = 0.25
+    h1 = (1-u)**2 * (1+2*u)
+    for vertex in (3, 4):
+        def weight(s, t):
+            upper = lambda v: v*v*(3-2*v)
+            return (upper(s) if vertex == 3 else 1-upper(s)) * upper(t)
+        point = lambda v: (v, 1) if vertex == 3 else (0, v)
+        assert weight(*point(1-u)) == h1 == 0.84375
+        assert weight(*point(u)) == 1-h1 == 0.15625
+        assert weight(*point(0.5)) == 0.5
+    # d=s-3/4, psi=d^2+d^3/4+(t-1)/8 on side 3. R=2+s, Z=t.
+    a, b, c = -3/32, 13/32, 29/128
+    r = -2*c / (b + math.sqrt(b*b-4*a*c))
+    assert (1+r)/2 == u
+    def prod(s):
+        d = s - 0.75
+        return (2*d + 0.75*d*d) * (2+s-1.75) + (1-0.5)/8
+    assert prod(1-u) == 0.0625 and prod(u) == -0.34375
+    ring = [1, -1]*50
+    assert sum(a*b < 0 for a,b in zip(ring, ring[1:] + ring[:1])) == 100 > 99
+    return "side 3/4 weights 0.84375 vs 0.15625. Limiter dot product +0.0625 vs -0.34375. 100 strict crossings exceed 99"
 
 
 def verify_diag_007():
@@ -3145,24 +3149,30 @@ def verify_solv_010():
 
 
 def verify_diag_010():
-    """DIAG-010: hdf5_io_module stack-overflow automatic arrays, H5Pclose_f error clobber, dim1 OOB, start(4) mismatch."""
-    # 1. Intel 8 MiB stack overflow on array3D_tot(3, 3, 117000) real*8 & 100M particles x 1024 ranks RAM explosion
-    stack_limit = 8 * 1024 * 1024  # 8 MiB = 8,388,608 B
-    bytes_dAstar_117k = 3 * 3 * 117_000 * 8
-    ram_100M_1024_tb = (3 * 3 * 100_000_000 * 8 * 1024) / 1e12
-    assert bytes_dAstar_117k == 8_424_000 > stack_limit
-    assert_close(ram_100M_1024_tb, 7.3728, abs_tol=1e-3)
+    """DIAG-010. Check group buffer sizes, status propagation and fixed string widths."""
+    group_counts = ((20_000, 30_000), (97_000, 3_000))
+    groups = [sum(counts) for counts in zip(*group_counts)]
+    x_bytes = [3 * n * 8 for n in groups]
+    qin_bytes = [3 * size for size in x_bytes]
+    limit = 8 * 1024**2
+    assert max(x_bytes) < limit < max(qin_bytes) == 8_424_000
+    assert qin_bytes[1] < limit
+    assert 72 * 100_000_000 * 1024 == 7_372_800_000_000
 
-    # 2. HDF5_create / HDF5_open error clobber: H5Fcreate_f sets -1, H5Pclose_f overwrites with 0
-    ierr_h5 = -1  # H5Fcreate_f failed
-    ierr_h5 = 0   # H5Pclose_f succeeded on valid plist -> clobbers ierr_h5!
-    assert ierr_h5 == 0
+    def reported_status(operation, cleanup, copy_before_close):
+        if copy_before_close or cleanup is None:
+            return operation
+        return cleanup
 
-    # 3. HDF5_array1D_saving_char dim1 global vs local size & HDF5_array5D_reading start(4) vs rank 5
-    local_n, n_tasks = 10, 4
-    global_dim1 = local_n * n_tasks
-    assert global_dim1 == 40 > local_n and 4 < 5
-    return f"dAstar_k(117k)={bytes_dAstar_117k/1e6:.2f}MB>8MiB stack; 100Mx1024={ram_100M_1024_tb:.2f}TB; H5Pclose clobber={ierr_h5}; char dim1={global_dim1}>{local_n}"
+    assert reported_status(-1, None, False) == -1
+    assert reported_status(-1, 0, False) == 0
+    assert reported_status(-1, 0, True) == -1
+    # The collective type has the largest width, even on a shorter rank.
+    records = (10, 10)
+    widths = (3, 8)
+    deficits = [(max(widths) - w)*n for n, w in zip(records, widths)]
+    assert deficits == [50, 0]
+    return f"Qin group buffer {max(qin_bytes)} bytes, positions {max(x_bytes)} bytes, short rank needs {deficits[0]} bytes of padding"
 
 
 def verify_fem_012():
@@ -4405,31 +4415,41 @@ def verify_num_008():
 
 
 def verify_diag_011():
-    """DIAG-011: psi_minmax dropped 2nd S-cubic & quadratic edge extrema, & integral_current inverted Ip sign."""
-    # 1. S-cubic edge PSIM=PSIP=0, PSIMR=PSIPR=1 => X(S) = 0.5*S*(S^2 - 1), dX/dS = 1.5*S^2 - 0.5
-    aa, bb, cc = 1.5, 0.0, -0.5
-    det = bb * bb - 4.0 * aa * cc
-    r1 = (-bb + math.sqrt(det)) / (2.0 * aa)
-    r2 = (-bb - math.sqrt(det)) / (2.0 * aa)
-    x_eval = lambda s: 0.5 * s * (s * s - 1.0)
-    # Buggy logic only calls ROOT(...,-1) if abs(r1) > 1.0 -> misses r2 = -1/sqrt(3) (positive max +0.19245)
-    bug_vals = [0.0, 0.0, x_eval(r1)]
-    exact_vals = [0.0, 0.0, x_eval(r1), x_eval(r2)]
-    assert abs(max(bug_vals) - 0.0) < 1e-12
-    assert abs(max(exact_vals) - 1.0 / (3.0 * math.sqrt(3.0))) < 1e-12
+    """DIAG-011. Compare the bicubic edge filter with known ranges and count crossings."""
+    import math
 
-    # 2. Pure quadratic edge X(S) = S^2 - 1 => AA=0, BB=2, CC=0; ROOT returns 1e20 -> misses min=-1.0
-    quad_bug_min, quad_exact_min = 0.0, -1.0
-    assert quad_bug_min - quad_exact_min == 1.0
+    def edge_range(left_slope, right_slope):
+        # Both endpoints vanish, all other edges are zero.
+        a = 0.75 * (left_slope + right_slope)
+        b = 0.5 * (right_slope - left_slope)
+        c = -0.25 * (left_slope + right_slope)
+        det = b * b - 4 * a * c
+        def root(sign):
+            if a == 0 or (b == 0 and det == 0):
+                return 1e20
+            if b * sign >= 0:
+                return -2 * c / (b + sign * math.sqrt(det))
+            return (-b + sign * math.sqrt(det)) / (2 * a)
+        values = [0.0]
+        if det >= 0:
+            s = root(1)
+            if abs(s) > 1:
+                s = root(-1)
+            if abs(s) <= 1:
+                values.append((s*s-1) * ((s-1)*left_slope + (s+1)*right_slope) / 4)
+        return min(values), max(values)
 
-    # 3. integral_current: negative physical current_ref=-|Ip| vs positive current_tot=+|Ip| -> rel err -2.0
-    ip_ref, ip_tot_bug = -1.0e6, +1.0e6
-    rel_err = (ip_tot_bug - ip_ref) / ip_ref
-    assert abs(rel_err - (-2.0)) < 1e-12
-    return (
-        f"psi_minmax S-cubic max={max(bug_vals):.4f} vs exact +{max(exact_vals):.5f}; "
-        f"quad min={quad_bug_min:.1f} vs {quad_exact_min:.1f}; Ip feedback err={rel_err:.1f}"
-    )
+    lo, hi = edge_range(1, 1)
+    true_max = 1 / (3 * math.sqrt(3))
+    assert math.isclose(lo, -true_max) and hi < 0.1 < true_max
+    quad_lo, quad_hi = edge_range(-2, 2)
+    assert quad_lo == quad_hi == 0 and (0**2 - 1) < -0.5 < quad_lo
+    # Field constant along t. On opposite s edges there are three distinct roots each.
+    f = lambda s: (2*s - 1)**3 - (2*s - 1)/4
+    roots = (0.25, 0.5, 0.75)
+    crossings = {(s, t) for t in (0, 1) for s in roots if f(s) == 0}
+    assert f(0) * f(1) < 0 and len(crossings) == 6 > 4
+    return f"cubic upper bound {hi:g} vs {true_max:.5f}, quadratic minimum {quad_lo:g} vs -1, {len(crossings)} crossings for four slots"
 
 
 def verify_diag_012():
@@ -4626,26 +4646,31 @@ def verify_part_023():
 
 
 def verify_diag_016():
-    """DIAG-016: util/data_extractor single-null psi_norm inversion, compounding -mode, quintic overflow, & H t_norm."""
-    # 1. Single-null lower X-point leaves Z_xpoint(2)=0 -> upper core Z>0 (psi_norm=0.25) inverted to 2 - 0.25 = 1.75
-    psi_n = 0.25
-    psi_n_bug = 2.0 - psi_n
-    assert abs(psi_n_bug - 1.75) < 1e-12
-
-    # 2. -mode 1 (n_period=1) mutates i_tor = 2*i_tor/n_period inside file loop -> 1 -> 2 -> 4 -> 8 after 3 files
-    i_tor = 1
+    """DIAG-016 checks stale 3D indexing, derivative weights and conditional reflection."""
+    from itertools import product
+    coordinates = list(product(range(2), range(3), range(2)))
+    stale = coordinates[0][1]
+    packed = {(x, stale, z): y for x, y, z in coordinates}
+    assert len(packed) == 4 and len(coordinates) == 12
+    assert set(packed.values()) == {2}
+    # Unit sine coefficient at each vertex, zero slope coefficients.
+    t = 0.3
+    weights = ((1 - t)**2 * (1 + 2*t), t*t * (3 - 2*t))
+    second = (6 * (2*t - 1), -6 * (2*t - 1))
+    assert abs(sum(weights) - 1) < 1.e-14 and sum(second) == 0
+    def normalize(z, unused_upper):
+        value = 0.25
+        if value < 1 and (z < -1 or z > unused_upper):
+            value = 2 - value
+        return value
+    assert normalize(0.1, 0) == 1.75 and normalize(0.1, 99) == 0.25
+    mode = 1
+    indices = []
     for _ in range(3):
-        i_tor = (2 * i_tor) // 1
-    assert i_tor == 8
-
-    # 3. Hardcoded n_degrees=4 vs quintic n_degrees=9 -> 2.25x buffer overflow; H central_mass=1 vs D=2 -> +41.4% t_norm
-    overflow_ratio = 9 / 4
-    tnorm_err = math.sqrt(2.0 / 1.0) - 1.0
-    assert abs(overflow_ratio - 2.25) < 1e-12 and abs(tnorm_err - 0.41421356237) < 1e-6
-    return (
-        f"Z>0 core psi_norm={psi_n}->{psi_n_bug}; 3-file -mode 1 mutates to i_tor={i_tor}; "
-        f"quintic {overflow_ratio:.2f}x overflow; H t_norm +{100*tnorm_err:.1f}%"
-    )
+        mode = 2 * mode // 1
+        indices.append(mode)
+    assert indices == [2, 4, 8]
+    return "3D packing fills 4/12 cells, derivative 0 vs 1, upper height 0 reflects 0.25 to 1.75, mode indices 2,4,8."
 
 
 def verify_diag_017():
@@ -5199,23 +5224,21 @@ def verify_stel_008():
 
 
 def verify_diag_019():
-    """DIAG-019: mod_integrals3D stellarator VK_int+VK_ext!=VK_tot, 200x Ohmic J2 under USE_EXT_FIELD, & zero-current SIGFPE."""
-    # Axisymmetric VK_int/ext vs 3D VK_tot with USE_EXT_FIELD (R=5.5, Bv=2.5, F0=1.0 -> Bv^2*R^2/F0^2 = 189x)
-    R, Bv, F0 = 5.5, 2.5, 1.0
-    Bv2 = Bv ** 2
-    r0, dudx, dudy, dudp = 1.0, 0.3, 0.4, 0.5
-    chi_x, chi_y, chi_p = 0.1, 0.2, Bv * R
-    # VK_tot integrand (exact 3D):
-    vk_tot = r0 * ((dudx**2 + dudy**2 + dudp**2 / R**2) / Bv2 - (chi_x*dudx + chi_y*dudy + chi_p*dudp / R**2)**2 / Bv2**2)
-    # VK_int + VK_ext integrand (bug axisymmetric / F0**2):
-    vk_in_plus_ext = r0 * (dudx**2 + dudy**2) * R**2 / F0**2
-    # Ohmic J2 exact Bv2*(zj/F0)^2 vs bug (zj/R)^2
-    j2_ratio = (Bv2 / F0**2) / (1.0 / R**2)
-    assert vk_in_plus_ext / vk_tot > 100.0 and abs(j2_ratio - 189.0625) < 1e-9
-    # Zero-net-current stellarator (W7-X): current_tot == 0 -> ZeroDivisionError
-    current_tot = 0.0
-    assert current_tot == 0.0
-    return f"VK_in+VK_ext/VK_tot={vk_in_plus_ext/vk_tot:.1f}x; Ohmic J2 exact/bug={j2_ratio:.1f}x; current_tot=0 unguarded SIGFPE"
+    """DIAG-019 local field metric and signed-current controls."""
+    # R=F0=2, unit radial gradient and unit toroidal field.
+    for br, expect in [(0, 1.0), (1, 0.25)]:
+        bv2 = br*br + 1
+        total = 1/bv2 - br**2/bv2**2
+        regional = 2**2/2**2
+        assert math.isclose(total, expect) and regional == 1
+        bb2 = 2**2/2**2  # zero flux gradient
+        assert math.isclose(bv2/bb2, 1 + br**2)
+        assert math.isclose((bv2/2**2)/(1/2**2), 1 + br**2)
+    # Net current zero, then nonzero with negative second moment.
+    assert sum([1,-1]) == 0
+    currents = [2,-1]
+    assert sum(j*r*r for j,r in zip(currents,[1,2])) / sum(currents) == -2
+    return "Regional 1 vs total 0.25, toroidal control 1 vs 1, zero and negative centroid cases"
 
 
 def verify_vac_006():
