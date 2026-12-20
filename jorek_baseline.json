@@ -1346,8 +1346,8 @@
     "PART-036": {
       "doc": "particles_and_rng/PART-036_particles_utils_unfiltered_dead_slots_sliced_coord_for_flag_and_camera_filter_lens_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1373,8 +1373,8 @@
     "PART-039": {
       "doc": "particles_and_rng/PART-039_generate_input_files_for_soft_unnormalized_line_integral_inverted_lfs_filter_and_hermite_coords.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1382,8 +1382,8 @@
     "PART-040": {
       "doc": "particles_and_rng/PART-040_orbits_3d_unscaled_potential_divb_violation_test_bump_reversed_force_and_e_diagnostic_tq_cancel.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1391,8 +1391,8 @@
     "PART-041": {
       "doc": "particles_and_rng/PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1409,8 +1409,8 @@
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1418,8 +1418,8 @@
     "SRC-002": {
       "doc": "sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
