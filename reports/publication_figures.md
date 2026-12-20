@@ -2,7 +2,7 @@
 
 Boxes mark quantities to recompute in the original runs. A solid outline indicates that the paper specifies a testable calculation. A dashed outline means at least one proposed mechanism depends on an unverified setting, code version or diagnostic. Neither style establishes that a published result changed. Select a figure to open the original without annotations.
 
-The [figure index (CSV)](./publication_plots.csv) identifies 182 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
+The [figure index (CSV)](./publication_plots.csv) identifies 183 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
 
 ## Edge stability and heat transport
 
@@ -50,7 +50,7 @@ The [figure index (CSV)](./publication_plots.csv) identifies 182 figures in 98 w
 
 ![Stein-Lubrano 2024, Fig. 28. Total radiated power and toroidal peaking factor for four JOREK simulations and the Emis3D reconstructions of Joint European Torus pulses 95709 and 95711.](./figures/22_steinlubrano_2024_fig28.png)
 
-**Figure S11.** Simulation 4 matches the early power rise. Compare the later power rise at 4.8–6.7 ms and the toroidal peaking factor at 3–5 ms. Confirm the radiation tables and fragment depletion law used for the simulated emissivities before testing [CORE-001](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md) and [SRC-003](../sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md) against the Emis3D reconstructions. [Stein-Lubrano et al. (2024), Fig. 28](https://doi.org/10.1088/1741-4326/ad1d10).
+**Figure S11.** Simulation 4 matches the early power rise. Compare the later power rise at 4.8–6.7 ms and the toroidal peaking factor at 3–5 ms. Confirm the radiation tables and fragment depletion law used for the simulated emissivities before testing [CORE-001](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md) and [SRC-003](../sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md) against the Emis3D reconstructions. For [SRC-007](../sources_and_injection/SRC-007_spi_impurity_shard_count.md), check the initial neon and deuterium inventories for each plume. A difference between the 111-shard and 32-shard runs alone cannot isolate rounding because their velocity distributions also differ. [Stein-Lubrano et al. (2024), Fig. 28](https://doi.org/10.1088/1741-4326/ad1d10).
 
 ![Kant 2026, Fig. 2. Current quench duration, avalanche gain, peak halo current and radiated fraction versus hydrogen density at five neon loadings.](./figures/16_kant_2026_fig2.png)
 
@@ -234,7 +234,7 @@ The [figure index (CSV)](./publication_plots.csv) identifies 182 figures in 98 w
 
 ![Y.C. Liang 2026, Fig. 9. Vertical profiles of radiation, temperature, neutral and impurity density, ionization and recombination during increased nitrogen seeding.](./figures/ycliang_2026_fig9.png)
 
-**Figure S53.** At 64 ms the recombination peak in (f) lies below the impurity radiation maximum in (a). Recover the original low-temperature cutoff before testing [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) in this cold region (b). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), separate deuterium volume births from recycling and gas fueling before comparing the neutral profiles in (c). The plotted neutral density cannot determine the ion density threshold. If the fluid used Gears, compare the moving ionization peak in (e) after matching the source history for [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md). [Y.C. Liang et al. (2026), Fig. 9](https://doi.org/10.1063/5.0326876).
+**Figure S53.** At 64 ms the recombination peak in (f) lies below the impurity radiation maximum in (a). Recover the original low-temperature cutoff before testing [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) in this cold region (b). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), separate deuterium volume births from recycling and gas fueling before comparing the neutral profiles in (c). The plotted neutral density cannot determine the ion density threshold. If the fluid used Gears, compare the moving ionization peak in (e) after matching the source history for [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md). If the 50 ms branch used a paired restart, check [PART-048](../particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) separately at the first resumed interval. The next profile in (e) is 8 ms later. [Y.C. Liang et al. (2026), Fig. 9](https://doi.org/10.1063/5.0326876).
 
 ![S.Q. Korving 2023, Fig. 7. Kinetic neutral calculations of inner, outer and total target power versus upstream density with and without drifts.](./figures/korving_2023_fig7.png)
 

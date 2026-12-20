@@ -2,7 +2,9 @@
 
 This repository tracks physics, mathematical, numerical and software findings in JOREK. Each record links to source evidence and describes the conditions under which the issue can occur.
 
-> **Registry · 20 December 2026.** The current registry contains **24 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
+> **Registry · 20 December 2026.** The current registry contains **27 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
+>
+> **Restarts, pumping and mixed pellets.** [PART-048](particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) measures the loss of impurity electrons from reaction rates after a restart. [PART-049](particles_and_rng/PART-049_kinetic_pump_crossing.md) shows how a neutral can miss a pump even when it strikes inside the pump region. [SRC-007](sources_and_injection/SRC-007_spi_impurity_shard_count.md) traces a missing argon dose to rounding in the shard count.
 >
 > **Kinetic ionisation.** [PART-046](particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) compares [cold 1T and 2T plasmas](verification/kinetic_recombination/temperature.md) down to the atomic cutoff. [PART-047](particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) distinguishes a fixed-step lag from a lasting deficit or excess when the fluid interval changes during a [sustained puff](verification/kinetic_gears/sustained.md).
 >
@@ -10,13 +12,13 @@ This repository tracks physics, mathematical, numerical and software findings in
 >
 > **Mixed-species calculations.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
 >
-> **[Publication impact assessment](reports/publication_impact_report.md).** The report identifies 62 comparisons for 18 numerical errors across 48 of the 131 works examined, including the [ITER gas-puff transient](https://doi.org/10.1063/5.0135318) and a [deuterium recombination comparison](https://doi.org/10.1063/5.0326876) in ASDEX Upgrade. Each assessment links the error to a published calculation and identifies the observable that could change. No change in a published conclusion has been demonstrated. [Article (PDF)](output/pdf/jorek-publication-impact.pdf) · [Study assessments](reports/publication_assessments.csv) · [Methods](reports/publication_evidence.md) · [Figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
+> **[Publication impact assessment](reports/publication_impact_report.md).** The report identifies 62 comparisons for 18 numerical errors across 48 of the 131 works examined, including the [ITER gas-puff transient](https://doi.org/10.1063/5.0135318) and a [deuterium recombination comparison](https://doi.org/10.1063/5.0326876) in ASDEX Upgrade. The review of PART-048, PART-049 and SRC-007 adds 108 comparisons across 58 works. Four depend on missing run settings and 104 exclude the mechanism examined. No change in a published conclusion has been demonstrated. [Article (PDF)](output/pdf/jorek-publication-impact.pdf) · [Study assessments](reports/publication_assessments.csv) · [Methods](reports/publication_evidence.md) · [Figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
 - The [Bug Explorer](https://moulin1024.github.io/JOREK-DEBUG/) filters numerical bug reports by model, category, priority and upstream status. Each record links to the affected code, derivation and available tests.
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **242** tracked bug records (**204** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**240/240 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **245** tracked bug records (**207** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**243/243 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -49,9 +51,11 @@ JOREK-DEBUG/
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
 │   ├── mixed_species/                         # Optional pinned Fortran tests for three T0 findings
-│   ├── kinetic_recombination/                 # Deuterium balance, continuum cooling and ionisation rates
+│   ├── kinetic_recombination/                 # Deuterium balance, continuum cooling and restart tests
 │   ├── kinetic_gears/                         # Time integration of kinetic ionisation
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (240 checks)
+│   ├── kinetic_pump/                          # Pump selection at the kinetic wall contact
+│   ├── spi_shard_count/                       # Species inventory and ablation in mixed SPI
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (243 checks)
 ├── reports/                                   # T1 review, broad audit, publication and refactoring reports
 │   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
@@ -207,14 +211,17 @@ JOREK-DEBUG/
 │   ├── PART-044_kinetic_recombination_particle_balance.md
 │   ├── PART-045_kinetic_recombination_impurity_electrons.md
 │   ├── PART-046_kinetic_2t_temperature_correction.md
-│   └── PART-047_kinetic_gears_ionisation_balance.md
+│   ├── PART-047_kinetic_gears_ionisation_balance.md
+│   ├── PART-048_kinetic_restart_impurity_charge.md
+│   └── PART-049_kinetic_pump_crossing.md
 ├── sources_and_injection/                     # MGI, SPI, pellet, & core heat/particle source modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
 │   ├── SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md
 │   ├── SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md
 │   ├── SRC-005_all_models_upper_pfr_core_source_injection.md
-│   └── SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md
+│   ├── SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md
+│   └── SRC-007_spi_impurity_shard_count.md
 ├── fem_vacuum_and_diagnostics/                # FEM/grids, STARWALL, live/VTK/IMAS diagnostics
 │   ├── FEM-001_interp_derivatives_and_stellarator_open_bc.md
 │   ├── FEM-002_exchange_indices_bijection_find_rz_nearby_and_grid_bugs.md
@@ -323,7 +330,7 @@ JOREK-DEBUG/
 
 Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 
-- **T0 — Critical (Silent Production Corruption ONLY):** Drop-everything, **silent** corruption where the simulation runs without throwing a fatal error, crash, `SIGFPE`/`SIGILL`/`SIGSEGV`, or deadlock, yet silently corrupts converged physics, conservation laws, PDE/BC terms, time integration, multi-rank physical state, or persisted restart data in flagship/default production workflows (`model600`, Full-MHD `model750`, `model183`, `kinetic_main`, all-model MPI/restart infrastructure). **A flagship workflow counts as T0 even when it needs opt-in switches:** the standard production configurations of these models are graded as flagship, not as opt-in modes — in particular `model600`/`model750` disruption-mitigation runs (SPI/MGI with `using_spi`, `with_neutrals`, `with_impurities`) in 1T or 2T. **Noisy fail-loud defects (crashes, segfaults, bounds/stack/heap aborts, `SIGFPE`/`NaN` traps, MPI deadlocks, false aborts, or fatal I/O errors) are explicitly NOT T0**, because an error is thrown and users cannot mistake a crashed run for valid physics.
+- **T0 — Critical.** A latent error silently changes simulated physics in a production workflow. This includes incorrect equations or boundary conditions, loss of a conservation law, time integration errors and physical state changes across MPI ranks or restarts. The primary workflows are `model600`, Full MHD `model750`, `model183`, `kinetic_main` and shared MPI or restart routines. Standard optional configurations count, including 1T and 2T SPI or MGI runs. Failures that stop the calculation fall outside T0.
 - **T1 — Severe:** All fail-loud ("noisy") production crashes, segfaults, bounds/stack/heap overflows, `SIGFPE`/`NaN` traps, MPI deadlocks, or false aborts affecting production workflows; plus major silent physics errors or sign reversals in opt-in physics modes outside the flagship workflows above (e.g. `bootstrap`, `bc_natural_open`, `freeboundary`, numerical stabilisers such as `eta_num`, or `with_impurities`/`with_neutrals`/`using_spi`/`MGI` in non-flagship models), flagship grids/live diagnostics, or specialized models (`model001–004`, `199`, `305/306`, `401`, `501/502`, `710–712`).
 - **T2 — High:** Confirmed physics, solver, grid, or particle defects with narrower scope, secondary compiler/solver options (`n_order>=5`, `use_newton`, `INTSIZE64`, `USE_PASTIX6`/`STRUMPACK`/`MUMPS`, `RZ_grid_inside_wall`), or major postprocessors.
 - **T3 — Medium:** Bounded numerical/Jacobian/convergence/edge-case, diagnostic-only, postprocessor-only, or rare-combination defects (does not bias a converged implicit steady-state RHS in primary runs).
@@ -499,6 +506,8 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`PART-045`** | [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Recombining kinetic D with projected impurity charge in the same cell | [`b042e72ba`](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) | At 2 eV and 5 × 10¹⁹ D ions/m³ the rate is 5.51–26.28% low for impurity charge densities of 5–30% of the D ion density. |
 | **`PART-046`** | [PART-046](particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (2T) | 2T kinetic D reactions above the 1 eV cutoff and below the temperature correction scale | [`8b1f883b1`](https://github.com/iterorganization/JOREK/commit/8b1f883b18ed93d0eaef7bcabbe66f542d213f87) | With the X-point temperature scale in 2T, a 5 eV plasma gives 2.71 times the 1T ionisation coefficient and 2.46 times the ion gain over 0.5 μs. |
 | **`PART-047`** | [PART-047](particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Kinetic D ionisation with Gears and a changing source or prescribed interval | [`16900bb20`](https://github.com/iterorganization/JOREK/commit/16900bb20821b11e6a8bb45673982d9bd812cf0a) | Halving or doubling the interval midway through a 160 μs puff left 3.08% fewer or 6.14% more ions than the number transferred. At fixed step the lag decayed after switch-off. |
+| **`PART-048`** | [PART-048](particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Restart with kinetic impurities and D ionisation or line radiation | [`28b01c20f`](https://github.com/iterorganization/JOREK/commit/28b01c20f3d07a6c87f3b4919abb3fd67aa2dcad) | The first resumed interval ionises 8.94% fewer D atoms when impurity charge is 10% of the initial D ion density. |
+| **`PART-049`** | [PART-049](particles_and_rng/PART-049_kinetic_pump_crossing.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | The wall contact and the trial endpoint straddle a pump edge | [`d7f1698c3`](https://github.com/iterorganization/JOREK/commit/d7f1698c3f6fa5d81804c54d1cde0fb08042faeb) | The pump removes 0% of a packet hitting the pump and 30% of one hitting the reflecting region across the same edge. |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -510,6 +519,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`SRC-004`** | [SRC-004](sources_and_injection/SRC-004_d2_mgi_50pct_mass_loss_and_neutral_source_bugs.md) | **Severe (T1)** | Open | Impurity MGI (501, 502, 600, 750), neutral MGI (500, 600, 712, 750), impurity drift in model600 and diagnostics | Non-SPI gas sources can miscount deuterium molecules, shift onset with positive tube length or use undefined volume when impurity drift is requested. | [`08043628ce`](https://github.com/iterorganization/JOREK/commit/08043628ce0cace61d38e6b3439e04883da225cd) (2015-03-18), [`759a298940`](https://github.com/iterorganization/JOREK/commit/759a298940d4d3d5b8e1953b89055baa998cea7a) (2019-04-19), [`203c6196e6`](https://github.com/iterorganization/JOREK/commit/203c6196e68bb7e3e857ce3206a6aa52077005e9) (2023-07-26), [`3e6ab4e32f`](https://github.com/iterorganization/JOREK/commit/3e6ab4e32f3adb0237bd257ba1897ae6e60bffe5) (2023-09-28) | The local D₂ source can be half the intended atomic rate, and gas timing and drifted density can be wrong independently. |
 | **`SRC-005`** | [SRC-005](sources_and_injection/SRC-005_all_models_upper_pfr_core_source_injection.md) | **Critical (T0)** | Open | **16 tokamak/slab + 2 stellarator models** (`001`, `180`, `183`, `199`, `303`, `305`–`307`, `333`, `401`, `500`–`502`, `600`, `710`–`712`, `750`) | Every `UPPER_XPOINT`/`DOUBLE_NULL` equilibrium (e.g. `model600` regtest `inmast_coils_600`, `xcase = 3`) | [`aa3bd0e41`](https://github.com/iterorganization/JOREK/commit/aa3bd0e41c7461b23186e63443ae040858e3b9a4) (2017-01, lower-only) / [`9f59147b9`](https://github.com/iterorganization/JOREK/commit/9f59147b99f69368f25b6311ac82b038cbeee9ee) (2021-03, `model600`) | `mod_sources.f90` omits `Z > Z_xpoint(2)` upper-PFR mirroring: injects **~100% core heat & particle sources** into the upper divertor PFR (**$20.1\times$** at $\psi_n=0.85$, **$403\times$** at $\psi_n=0.70$) |
 | **`SRC-006`** | [SRC-006](sources_and_injection/SRC-006_spi_uncleared_mgi_100x_neutral_reservoir_imp_divzero_and_latent_add_pellet.md) | **Medium (T3)** | Open | `mod_neutral_source.f90`, `mod_injection_source.f90`, `mod_source_shape.f90`, `mod_add_pellet.f90` (Latent) | `using_spi=.true.` + `JET_MGI`/`ASDEX_MGI`; non-SPI `ns_delta_minor_rad > 0`; latent `mod_add_pellet` | [`c445e08a5`](https://github.com/iterorganization/JOREK/commit/c445e08a52130a84ea5fdbbfe176d70f294c6945) / [`1cf85f3af`](https://github.com/iterorganization/JOREK/commit/1cf85f3af9181da6c71f14976865ccda26d9d118) | `total_neutral_source` fails to clear `JET_MGI` (**`L_tube=0` `1/0=NaN`**) or `ASDEX_MGI` (**$1.69\times 10^{24}$-atom reservoir fired per SPI shard**); non-SPI `total_imp_source` divides by `spi_grad_psi_tmp=0`; 4 latent `mod_add_pellet` bugs |
+| **`SRC-007`** | [SRC-007](sources_and_injection/SRC-007_spi_impurity_shard_count.md) | **Critical (T0)** | Open | `model600` and `model750` SPI | Separate species with an integral target shard count rounded just below the integer | [`fad2d5949`](https://github.com/iterorganization/JOREK/commit/fad2d5949292807556b73b53754d17a7f97cece5) | A 20-shard mixture delivers zero of the requested 10¹⁹ Ar atoms while preserving the combined inventory. |
 
 ### 7. FEM Core, Vacuum/Free-Boundary, & Diagnostics (`fem_vacuum_and_diagnostics/`)
 
@@ -650,7 +660,7 @@ The earlier audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https:
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 240 analytical and numerical checks):
+Run the full repository validator (README index check, link & line-bound check, plus all 243 analytical and numerical checks):
 
 ```bash
 python3 scripts/check_docs.py
@@ -662,7 +672,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`240/240 passed, 0 failed`).
+Expected exit code: `0` (`243/243 passed, 0 failed`).
 
 The [mixed-species tests](verification/mixed_species/README.md) and [kinetic recombination tests](verification/kinetic_recombination/README.md) compile selected JOREK terms against OPEN-ADAS data. Run them separately with the pinned checkout and tables.
 

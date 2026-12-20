@@ -11,25 +11,27 @@ The publications directory contained 137 PDFs. Four were exact copies and ten we
 | Evidence for the work | Publications directory | Additional works | Total |
 |---|---:|---:|---:|
 | Testable prediction | 48 | 0 | 48 |
-| Conditional on missing information | 51 | 3 | 54 |
-| Only specific exclusions | 15 | 1 | 16 |
-| No specific link identified | 9 | 4 | 13 |
+| Conditional on missing information | 52 | 3 | 55 |
+| Only specific exclusions | 18 | 1 | 19 |
+| No specific link identified | 5 | 4 | 9 |
 | **Total** | **123** | **8** | **131** |
 
 ## How to interpret an assessment
 
-The [screening matrix](./publication_screen.csv) has one row for each of the 242 code records and a numbered column for each work in the bibliography. The study assessments give 427 comparisons covering 421 distinct combinations of work and error. Six combinations require separate entries for different calculations or mechanisms. Of these comparisons, 62 identify a testable prediction, 137 are conditional and 228 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 64 records, including all 24 critical records. In 17 works, 21 testable comparisons concern nine of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
+The [screening matrix](./publication_screen.csv) has one row for each of the 245 code records and a numbered column for each work in the bibliography. The study assessments give 535 comparisons covering 528 distinct combinations of work and error. Seven combinations have two entries for different calculations or mechanisms. Of these comparisons, 62 identify a testable prediction, 141 are conditional and 332 exclude a particular mechanism. Nine further entries explain why no specific link was established. The comparisons involve 67 records, including all 27 critical records. In 17 works, 21 testable comparisons concern nine of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
 
 - **Testable** means that the paper describes a relevant process and a specific prediction that could be compared after an isolated correction. The original software and inputs may still be necessary to establish that the error occurred.
 - **Conditional** means that a material assumption, numerical method, program version or input is unknown. The evidence identifies what would resolve the uncertainty.
 - **Excluded** means that an explicit condition rules out the stated mechanism for that calculation. It has no bearing on other potential errors in the work.
 - **No specific link** includes theoretical derivations, results from other codes and articles with insufficient evidence to identify a relevant JOREK calculation.
 
-The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,702 combinations, 421 have specific assessments, 474 have a search match alone (**Text only**) and 30,807 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
+The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 32,095 combinations, 528 have specific assessments, 475 have a search match alone (**Text only**) and 31,092 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
 
 For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) we reviewed all 30 text matches across 19 works. We checked both mechanisms for each work and also examined six works with explicit descriptions of neutral modeling (32, 33, 49, 56, 101 and 103). These 50 pairs give 51 comparisons because the stationary and transient calculations of [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) require different checks. One comparison is testable, four depend on missing information and 46 exclude the stated mechanism. The same paper already had a testable charge-exchange comparison, so that review did not increase the number of works with a testable prediction.
 
 For [PART-046](../particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) and [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) we read all 21 search matches across 17 works. We added the 12 remaining works from the recombination review and checked both mechanisms for each of the resulting 29 works. Of 58 comparisons, 55 exclude the specific process, one depends on the fluid integrator and two identify the same test in an article and a thesis. The latter count as two works in Table S1 and one physical benchmark. The scope is the measured kinetic hydrogen reaction path. The review does not extrapolate its rates to impurity particles.
+
+We checked all 44 search matches across 36 works for PART-048, PART-049 and SRC-007. The two particle reviews cover the same 34 works, combining the 29 above with works 35, 39, 58, 67 and 71. The shard review covers 39 works, including the 28 matches, five additional works from the SRC-003 review and six related studies (10, 33, 46, 70, 90 and 112). We separated Figures 60 and 61 of work 26. Altogether 107 pairs across 58 works yielded 108 comparisons. Four remain conditional and 104 exclude the specified mechanism. None establishes a new testable prediction. Four works previously without a specific link now have a comparison (23, 35, 67 and 75). Repeating the full search also identified one additional text match for PART-044 in work 42. Its classification remains text only.
 
 ## Recombination and the momentum balance
 
@@ -151,6 +153,44 @@ For [PART-046](../particles_and_rng/PART-046_kinetic_2t_temperature_correction.m
 
 The [15 June 2026 change](https://github.com/iterorganization/JOREK/commit/8b1f883b18ed93d0eaef7bcabbe66f542d213f87) replaced an explicit particle temperature floor with the correction studied here. It postdates all three papers. The [43.70% increase in ion production](../verification/kinetic_recombination/temperature.md) is a controlled comparison at 10 eV. It gives no correction factor for these studies.
 
+## Can a restart change the nitrogen seeding scan?
+
+**The branch at 50 ms.** [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) introduce kinetic deuterium before nitrogen (PDF 108, pp. 3–4). Starting that phase cannot discard a prior nitrogen projection. The situation differs at 50 ms. Sections V and VI use the stationary plasma as a reference and increase the nitrogen source fivefold or set it to zero (pp. 6–11). The plasma already contains nitrogen ions even when the new source is zero. [Hoelzl et al. (2026)](https://doi.org/10.1088/1741-4326/ae6790) summarize this experiment (PDF 67, pp. 5, 13). The two conditional entries concern the same calculation.
+
+**What is missing.** [PART-048](../particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) requires a paired restart, a particle routine using projected impurity charge and overlap with reacting neutrals. The [charge correction](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) appears in February 2025. By [March 2025](https://github.com/iterorganization/JOREK/tree/28b01c20f3d07a6c87f3b4919abb3fd67aa2dcad/particles) the driver could start particle evolution with a new, empty projection. The paper gives neither the revision nor the checkpoint procedure. A continuous change of seeding avoids this restart error. The core impurity ion fraction of 10–15% in Figure 7 cannot determine the ratio of impurity charge to deuterium ions where ionization peaks in the mantle, 7.5 cm above the X-point (p. 7).
+
+**Test at the split.** Recover the two files and compare the prior charge projection with the field interpolated at the first push. For each seeding history, run a continuous control, an ordinary restart and a restart restoring just the saved charge. Match the clock, particle realization and source history. Compare integrated deuterium ionization, line emission and surviving neutral weight during the first interval. Then compare the height and amplitude of the ionization peak at 58, 61 and 64 ms in Figure 9(e) and at 75, 84 and 91 ms in Figure 11(e). The 50 ms reference predates this split. The later samples are too widely spaced to identify or rule out an initial transient.
+
+In [controlled runs](../verification/kinetic_recombination/restart_charge.md) at 10 eV, impurity charge densities of 0.1 and 1 times the initial deuterium ion density reduced first-interval ionization on restart by 8.94% and 47.44% relative to continuous evolution. Restoring the charge removed the difference. In a separate later split at ratio one, the cumulative deficit over five intervals was 2.56% in 1T and 2.57% in 2T. The missing field acts for one interval. Changed marker weights can persist longer. The test gives no correction factor for the published profiles or for impurity charge-state kinetics.
+
+## Where can a wall crossing change the particle loss?
+
+[PART-049](../particles_and_rng/PART-049_kinetic_pump_crossing.md) needs different wall actions on opposite sides of a polygon boundary. The calculated contact and the endpoint beyond the wall must select different actions. In a [controlled packet](../verification/kinetic_pump/README.md) with 70% retention at the pump and full reflection elsewhere, the error in the fraction removed was either −30 or +30 percentage points. Using the contact recovered the correct loss in both directions. The net exhaust error depends on the weights of crossings in each direction and can cancel.
+
+- [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) describe removal of diffusing neutrals at the private-region boundary (PDF 105, pp. 6–8). The article and the corresponding thesis chapter (PDF 137, pp. 79, 83–84) predate the [local particle pump](https://github.com/iterorganization/JOREK/commit/d7f1698c3f6fa5d81804c54d1cde0fb08042faeb) of October 2025.
+- The ASDEX Upgrade study explicitly omits pumping (PDF 108, pp. 3–4, 14). Its blue quadrilaterals mark gas inlets. Changing deuterium albedo from 100% to 98% between phases creates no spatial boundary.
+- The [wall routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_wall_interaction.f90#L1309-L1320) also selects actions for returning ions. [Z. Liang et al. (2026)](https://doi.org/10.1016/j.nme.2026.102206) model carbon self-sputtering in HL-3 (PDF 81, pp. 2–3, 5–6). The authors find that self-sputtering contributes little to the total carbon density in this case. This makes the shared wall routine a lower priority for a repeat calculation. A yield varying with impact energy alone does not activate the polygon test. Check the original code and the `only_in_polygon` setting. If active, recompute the action at each saved contact and compare the self-sputtered contribution to Figure 7 at 2 ms. The deuterium packet gives no estimate of a carbon yield.
+
+## Did the shattered pellet initializer change the species inventory?
+
+[SRC-007](../sources_and_injection/SRC-007_spi_impurity_shard_count.md) requires one injector to allocate separate pure shards by volume. The [integer conversion](https://github.com/iterorganization/JOREK/commit/2feb4395b6ee84bf87b543a3cdb4a6ead3138c27) appears in October 2018. The [April 2019 change](https://github.com/iterorganization/JOREK/commit/3aa2f45eb8ceee5f601f4b27caeffc0f7f2f302d) distinguishes mixed neon from separate fragments. At the audited revision, separate argon and deuterium shards and separate neon and deuterium shards outside the Parks branch use the count. A file listing only radii still permits this assignment. A plume with fixed species bypasses it. A genuinely fractional target truncated to an integer does not demonstrate roundoff.
+
+**A conditional test for JET.** [Stein-Lubrano et al. (2024)](https://doi.org/10.1088/1741-4326/ad1d10) give 2.46 × 10²² Ne atoms and 5.74 × 10²¹ D atoms in a neon core and deuterium shell for pulses 95709 and 95711 (PDF 45, Table 1, p. 5). Section 7 changes the simulated shard count from 111 to 32 along with the velocity distribution. It does not specify how each shard received its species. Treating the printed inventories as exact gives a 30 to 7 atom ratio. At equal solid number densities, 111 × 30/37 is exactly 90.
+
+**Table S3b.** [Compiled initialization results](../verification/spi_shard_count/jet_probe.csv) for the printed inventories. The [probe](../verification/spi_shard_count/jet_probe.py) sets equal radii. Densities are in 10²⁸ atoms per cubic metre. The last two columns count shards containing any neon. The control rounds only within floating-point tolerance of an integer.
+
+| Assignment | Shards | Ne and D densities | Computed volume target | Original | Control |
+|---|---:|---|---:|---:|---:|
+| Separate, default densities | 111 | 5.985 and 5.958 | 89.9229 | 89 | 89 |
+| Separate, equal densities | 111 | 5.958 and 5.958 | 89.999999999999986 | 89 | 90 |
+| Separate, equal densities | 111 | 6 and 6 | 90 | 90 | 90 |
+| Separate, equal densities | 32 | 5.958 and 5.958 | 25.9459 | 25 | 25 |
+| Mixed within each fragment | 111 | 5.958 and 5.958 | Unused | 111 | 111 |
+
+Only the second row loses a shard through roundoff. Neon falls by 1.11% and deuterium rises by 4.76% for those equal radii. The paper used a size distribution, and the printed experimental inventories may differ from the actual inputs. Recover the four initial plumes or the full-precision injector quantities, solid densities, ablation option, radii and species labels. Compare both realized atom totals before ablation. If the count changes, hold each plume's velocities and size distribution fixed while comparing the synthetic brightness fits and radiated power in Figures 27 and 28 (p. 19). Experimental signals remain independent of this calculation.
+
+**Why similar plots were excluded.** [Bonfiglio et al. (2026)](https://doi.org/10.1088/1741-4326/ae2c09) include pulse 95711 and use 32 fragments with the same composition in each (PDF 69, pp. 5, 12, 16, 29). This rules out the count for the later simulations. Sharing a discharge does not establish how the earlier plumes were initialized. In the ITER review by [Hoelzl et al. (2021)](https://doi.org/10.1088/1741-4326/abf99f), Figure 61 reproduces all eight traces and sampling times in [Hu et al., Figure 18(c,d)](https://arxiv.org/pdf/2009.02856#page=27). The review differs in its fuel label and cites a different benchmark (PDF 26, pp. 53, 55, 65). The original study specifies mixed Parks fragments for those ITER calculations (PDF 28, pp. 11–12, 25–27). Its discussion of separate argon shards concerns a different option.
+
 ## Energy and particle conservation in mixtures
 
 Conserving the total energy or the number of nuclei can conceal errors in rates of transfer between populations. The following [calculations in mixed plasmas](../verification/mixed_species/README.md) illustrate why agreement in those totals gives limited information about local cooling.
@@ -188,6 +228,9 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 | [PART-045 · Electrons from kinetic impurities in deuterium recombination](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | 1 | 1 | 24 |
 | [PART-046 · Temperature used for kinetic neutral reactions in 2T](../particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) | 0 | 0 | 29 |
 | [PART-047 · Gears time integration of kinetic ionisation](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) | 2 | 1 | 26 |
+| [PART-048 · Impurity electrons in kinetic reactions after restart](../particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) | 0 | 2 | 32 |
+| [PART-049 · Pump selection at the kinetic wall contact](../particles_and_rng/PART-049_kinetic_pump_crossing.md) | 0 | 1 | 33 |
+| [SRC-007 · Species counts for shattered pellet injection](../sources_and_injection/SRC-007_spi_impurity_shard_count.md) | 0 | 1 | 39 |
 
 ## Which results could change?
 

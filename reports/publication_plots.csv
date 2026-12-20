@@ -66,6 +66,8 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 43,M. Kong (2024),43,24,A1,Central line-integrated density versus fragment count and displacement,SRC-003,Testable,"6-7,23-24",,https://doi.org/10.1088/1741-4326/ad3b1c
 45,B. Stein-Lubrano (2024),45,19,28,Radiated power and toroidal peaking before the thermal quench,CORE-001,Conditional,"11,17-19",S11,https://doi.org/10.1088/1741-4326/ad1d10
 45,B. Stein-Lubrano (2024),45,19,28,Rise in total radiated power in simulations 3 and 4,SRC-003,Conditional,17-19,S11,https://doi.org/10.1088/1741-4326/ad1d10
+45,B. Stein-Lubrano (2024),45,19,27,Goodness of fit of synthetic brightness for the four JOREK plumes during the approach to the thermal quench,SRC-007,Conditional,"2,5,17-19",,https://doi.org/10.1088/1741-4326/ad1d10
+45,B. Stein-Lubrano (2024),45,19,28,Radiated power and toroidal peaking of the individual JOREK plumes before the thermal quench,SRC-007,Conditional,"2,5,17-19",S11,https://doi.org/10.1088/1741-4326/ad1d10
 46,N. Schwarz (2023),46,9,7,Initial plasma current decay rate after the JET current spike,CORE-001,Conditional,"6-7,9",,https://doi.org/10.1088/1741-4326/acf50a
 46,N. Schwarz (2023),46,10,8(b),Global vertical force in the JET parallel conduction scan,RMHD-006,Conditional,"6-7,9",,https://doi.org/10.1088/1741-4326/acf50a
 47,S.K. Kim (2023),47,7,5(b),Resonant and neighbouring harmonics in the mean polarization term,DIAG-022,Conditional,3-6,,https://doi.org/10.1088/1741-4326/acef3c
@@ -123,6 +125,7 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 81,Z. Liang (2026),81,5,7,Carbon density from each sputtering process at 2 ms,PART-006,Conditional,"2-3,5-7",,https://doi.org/10.1016/j.nme.2026.102206
 81,Z. Liang (2026),81,6,8,Growth of n = 10 magnetic energy and total carbon content,RMHD-011,Conditional,"2-3,5-7",,https://doi.org/10.1016/j.nme.2026.102206
 81,Z. Liang (2026),81,6,9,Outboard target electron temperature during the edge burst,PART-028,Conditional,"2-3,6-7",,https://doi.org/10.1016/j.nme.2026.102206
+81,Z. Liang (2026),81,5,7,Carbon density due to returning ions at 2 ms if self-sputtering uses a spatially restricted wall action,PART-049,Conditional,"2-3,5-6",,https://doi.org/10.1016/j.nme.2026.102206
 83,V. Mitterauer (2022),83,6,3,Vacuum perturbation normal to the separatrix with applied coil currents,VAC-003,Conditional,"4-5,8",,https://doi.org/10.1088/1742-6596/2397/1/012008
 83,V. Mitterauer (2022),83,6,5,Perturbed flux spectrum at the resonant m/2 surfaces,VAC-003,Conditional,5-6,,https://doi.org/10.1088/1742-6596/2397/1/012008
 83,V. Mitterauer (2022),83,7,8,Perpendicular electron velocity at 3 ms for fixed and free boundaries,RMHD-011,Conditional,"3,5-7",,https://doi.org/10.1088/1742-6596/2397/1/012008
@@ -176,6 +179,8 @@ Work,Study,PDF,Page,Figure,Quantity,Bug,Assessment,Evidence pages,Supplement,URL
 108,Y.C. Liang (2026),108,4,2,Deuterium fueling ramp and later change of fueling during preparation of the reference plasma,PART-047,Conditional,"3-4,8-13",,https://doi.org/10.1063/5.0326876
 108,Y.C. Liang (2026),108,9,9(e),"Vertical deuterium ionization profile at 50, 58, 61 and 64 ms during increased nitrogen seeding",PART-047,Conditional,"3-4,8-13",S53,https://doi.org/10.1063/5.0326876
 108,Y.C. Liang (2026),108,11,11(e),Motion of the deuterium ionization profile as the radiator retreats,PART-047,Conditional,"3-4,8-13",,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,9,9(e),"Deuterium ionization at 58, 61 and 64 ms after increased nitrogen seeding at 50 ms",PART-048,Conditional,"3-4,6-13",S53,https://doi.org/10.1063/5.0326876
+108,Y.C. Liang (2026),108,11,11(e),"Deuterium ionization at 75, 84 and 91 ms after nitrogen seeding stops at 50 ms",PART-048,Conditional,"3-4,6-13",,https://doi.org/10.1063/5.0326876
 109,E. Crovini (2024),109,7,3,Outer divertor heat flux as a function of position and time,DIAG-007,Conditional,"3,5-6",,https://doi.org/10.1063/5.0191997
 112,V. Bandaru (2024),112,7,2,Late electron temperature profile for mixed deuterium and neon injection,RMHD-007,Testable,"2-3,6-8",S7,https://doi.org/10.1063/5.0213962
 112,V. Bandaru (2024),112,9,4,Inward motion of the cooling front in the mixed injection benchmark,RMHD-039,Conditional,"3-4,6-7,9",S24,https://doi.org/10.1063/5.0213962

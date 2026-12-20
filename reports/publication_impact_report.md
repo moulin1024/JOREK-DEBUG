@@ -2,7 +2,7 @@
 
 Five papers include a spurious recombination term in the parallel velocity equation (RMHD-002). First check whether the JOREK versions used for those simulations evaluated the term as printed. If they did, removing it could change predictions of divertor particle flux, halo current, tungsten erosion and thermal quench timing.
 
-We compared the equations and simulation settings reported in 131 works with 242 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 18 numerical errors, we identified 62 comparisons across 48 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
+We compared the equations and simulation settings reported in 131 works with 245 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 18 numerical errors, we identified 62 comparisons across 48 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
 
 ## Plasma flow and heat at the wall
 
@@ -125,6 +125,26 @@ The resistive wall update can use the next step size or coil drive to reconstruc
 ## Verification priorities
 
 For RMHD-002, compare the original parallel momentum routines with Smith (Eq. 4), Artola (COMPASS, Eq. 2), Liu (Eq. 8), Wieschollek (Eq. 7) and S.L. Hu (Eq. 7). Check the conservative and velocity formulations separately. In each reproducible case, change one term at a time and compare the shift in the published observable with the uncertainty from spatial resolution, time stepping and particle sampling.
+
+## Three checks that require the original run files
+
+We made 108 comparisons across 58 works for three further errors. In 104 comparisons the reported method rules out the error. Four depend on missing run settings, including two accounts of the same ASDEX Upgrade study. The number of testable predictions remains 62.
+
+## Did the nitrogen scan reload a checkpoint?
+
+[Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) increased nitrogen seeding fivefold or switched it off from the same 50 ms plasma state. If the team reloaded both fluid and particle files, [PART-048](../particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) could have suppressed deuterium ionization as the runs resumed. The code omits impurity electrons for one interval. Excess neutrals can persist longer.
+
+Figures 9(e) and 11(e) first sample the evolving profiles 8 and 25 ms after the split. They cannot resolve the first interval. Compare continuous and restarted runs with identical seeding, first at the split and then at those plotted times. The stationary profile at 50 ms precedes any error from this split.
+
+## Did a particle hit a pump or a reflecting surface?
+
+The ASDEX Upgrade runs omitted pumping. The ITER study by [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) removed diffusing neutrals at a boundary and predates the local particle pump. Both cases exclude a pump loss from [PART-049](../particles_and_rng/PART-049_kinetic_pump_crossing.md). The same code can select a wall action for returning carbon ions. [Z. Liang et al. (2026)](https://doi.org/10.1016/j.nme.2026.102206) found little carbon from self-sputtering in HL-3. Check whether a polygon restricted this process before comparing the carbon density in Figure 7.
+
+## How many shards contained neon?
+
+[Stein-Lubrano et al. (2024)](https://doi.org/10.1088/1741-4326/ad1d10) report a neon core with a deuterium shell in JET. Their four simulations include a change from 111 to 32 shards. [SRC-007](../sources_and_injection/SRC-007_spi_impurity_shard_count.md) can remove one neon shard when the code assigns separate species by volume. The printed atom counts give a ratio of 30 to 7. With equal solid number densities, 111 shards require exactly 90 neon shards.
+
+In a [controlled initialization](../verification/spi_shard_count/README.md), roundoff reduced the count to 89 for one choice of equal densities. Correcting only the rounding restored 90. The default densities gave a fractional target of 89.9229. Mixing neon into every fragment also avoided the error. Recover the four initial plumes before comparing simulated brightness and radiated power in Figures 27 and 28.
 
 ## Supplementary material
 

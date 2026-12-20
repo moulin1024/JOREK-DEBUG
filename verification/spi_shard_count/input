@@ -1,0 +1,254 @@
+&in1
+
+ restart = .f.
+ regrid  = .f.
+ refinement=.false.
+
+ tstep_n = 0.01542516492920578
+ nstep_n = 3
+
+ nout = 1
+
+ fbnd(1)   = 2.
+ fbnd(2:4) = 0.
+ mf        = 0
+
+ ellip  = 1.
+ tria_u = 0.
+ tria_l = 0.
+ quad_u = -0.
+ quad_l = -0.
+
+ freeboundary = .f.
+
+ xampl  = +0.
+ xsig   = 0.6
+ xwidth = 1.5
+ xtheta = 4.7
+ xshift = 0.0
+ xpoint = .f.
+
+ R_begin = 2.9
+ R_end   = 3.1
+ Z_begin = -0.1
+ Z_end   = 0.1
+
+ R_geo = 10.0
+ Z_geo = 0.
+
+ F0    = 10.0
+
+ amin     = 1.
+
+ n_R      = 0
+ n_Z      = 0
+ n_radial = 12
+ n_pol    = 12
+
+ n_flux   = 6
+ n_tht    = 12
+ n_open   = 0
+ n_leg    = 0
+ n_private = 0
+
+ eta   = 1.d-6
+ visco = 1.d-7
+
+ eta_num = 0.d-10
+ visco_num = 0.d0
+
+ D_par  = 0.d0
+ D_perp = 0
+
+ ZK_par  = 0
+ ZK_perp = 0
+
+ FF_0 = 1.173
+ FF_1 = 0.
+ FF_coef(1)  = -1.0
+ FF_coef(2)  = 0.d0
+ FF_coef(3)  = 0.d0
+ FF_coef(4)  = 0.03d0
+ FF_coef(5)  = 5.0d0
+ FF_coef(6)  = 1.d0
+ FF_coef(7)  = 10.d0
+ FF_coef(8)  = 1.d0
+
+ heatsource     = 0.d0
+ particlesource = 0.d0
+
+ T_0 = 8e-05
+ T_1 = 8e-05
+ T_coef(1) = -0.8d0
+ T_coef(2) = +0.0d0
+ T_coef(3) = 0.d0
+ T_coef(4) = 1.d0
+ T_coef(5) = 5.d0
+
+ rho_0 = 0.5
+ rho_1 = 0.5
+ rho_coef(1)  =  0.0
+ rho_coef(2)  =  0.0
+ rho_coef(3)  =  0.0
+ rho_coef(4)  =  1.d0
+ rho_coef(5)  =  5.d0
+
+ iter_precon = 22
+ gmres_m = 20
+ gmres_4 = 1.d0
+ gmres_max_iter = 200
+ gmres_tol = 1e-10
+
+  Ti_0=4.d-5, Ti_1=4.d-5, Ti_coef=-0.8d0,0.,0.,1.,5.
+  Te_0=4.d-5, Te_1=4.d-5, Te_coef=-0.8d0,0.,0.,1.,5.
+  use_strumpack = .false.
+  use_mumps     = .true.
+  use_mumps_eq  = .true.
+  use_mumps_prj = .true.
+  T_min_neg     = 1.d-8
+  rho_min_neg   = 1.d-3
+  time_evol_scheme = 'implicit Euler'
+  deuterium_adas = .false.
+  use_manual_random_seed = .true.
+  manual_seed=498932990
+  filter_perp_n0=0.d0
+  filter_hyper_n0=0.d0
+  filter_par_n0=0.d0
+  apply_dirichlet_proj=.false.
+  filter_hyper=0.d0
+  ZK_i_par=0., ZK_e_par=0., ZK_i_perp=0., ZK_e_perp=0.
+  heatsource_i=0., heatsource_e=0., thermalization=.false.
+  bcs(1)%dirichlet%rho=.false.
+  bcs(1)%dirichlet%T=.false.
+  bcs(1)%dirichlet%Ti=.false.
+  bcs(1)%dirichlet%Te=.false.
+  bcs(2)%dirichlet%rho=.false.
+  bcs(2)%dirichlet%T=.false.
+  bcs(2)%dirichlet%Ti=.false.
+  bcs(2)%dirichlet%Te=.false.
+  bcs(3)%dirichlet%rho=.false.
+  bcs(3)%dirichlet%T=.false.
+  bcs(3)%dirichlet%Ti=.false.
+  bcs(3)%dirichlet%Te=.false.
+  bcs(4)%dirichlet%rho=.false.
+  bcs(4)%dirichlet%T=.false.
+  bcs(4)%dirichlet%Ti=.false.
+  bcs(4)%dirichlet%Te=.false.
+  bcs(5)%dirichlet%rho=.false.
+  bcs(5)%dirichlet%T=.false.
+  bcs(5)%dirichlet%Ti=.false.
+  bcs(5)%dirichlet%Te=.false.
+  bcs(6)%dirichlet%rho=.false.
+  bcs(6)%dirichlet%T=.false.
+  bcs(6)%dirichlet%Ti=.false.
+  bcs(6)%dirichlet%Te=.false.
+  bcs(7)%dirichlet%rho=.false.
+  bcs(7)%dirichlet%T=.false.
+  bcs(7)%dirichlet%Ti=.false.
+  bcs(7)%dirichlet%Te=.false.
+  bcs(8)%dirichlet%rho=.false.
+  bcs(8)%dirichlet%T=.false.
+  bcs(8)%dirichlet%Ti=.false.
+  bcs(8)%dirichlet%Te=.false.
+  bcs(9)%dirichlet%rho=.false.
+  bcs(9)%dirichlet%T=.false.
+  bcs(9)%dirichlet%Ti=.false.
+  bcs(9)%dirichlet%Te=.false.
+  bcs(10)%dirichlet%rho=.false.
+  bcs(10)%dirichlet%T=.false.
+  bcs(10)%dirichlet%Ti=.false.
+  bcs(10)%dirichlet%Te=.false.
+  bcs(11)%dirichlet%rho=.false.
+  bcs(11)%dirichlet%T=.false.
+  bcs(11)%dirichlet%Ti=.false.
+  bcs(11)%dirichlet%Te=.false.
+  bcs(12)%dirichlet%rho=.false.
+  bcs(12)%dirichlet%T=.false.
+  bcs(12)%dirichlet%Ti=.false.
+  bcs(12)%dirichlet%Te=.false.
+  bcs(13)%dirichlet%rho=.false.
+  bcs(13)%dirichlet%T=.false.
+  bcs(13)%dirichlet%Ti=.false.
+  bcs(13)%dirichlet%Te=.false.
+  bcs(14)%dirichlet%rho=.false.
+  bcs(14)%dirichlet%T=.false.
+  bcs(14)%dirichlet%Ti=.false.
+  bcs(14)%dirichlet%Te=.false.
+  bcs(15)%dirichlet%rho=.false.
+  bcs(15)%dirichlet%T=.false.
+  bcs(15)%dirichlet%Ti=.false.
+  bcs(15)%dirichlet%Te=.false.
+  bcs(16)%dirichlet%rho=.false.
+  bcs(16)%dirichlet%T=.false.
+  bcs(16)%dirichlet%Ti=.false.
+  bcs(16)%dirichlet%Te=.false.
+  bcs(17)%dirichlet%rho=.false.
+  bcs(17)%dirichlet%T=.false.
+  bcs(17)%dirichlet%Ti=.false.
+  bcs(17)%dirichlet%Te=.false.
+  bcs(18)%dirichlet%rho=.false.
+  bcs(18)%dirichlet%T=.false.
+  bcs(18)%dirichlet%Ti=.false.
+  bcs(18)%dirichlet%Te=.false.
+  bcs(19)%dirichlet%rho=.false.
+  bcs(19)%dirichlet%T=.false.
+  bcs(19)%dirichlet%Ti=.false.
+  bcs(19)%dirichlet%Te=.false.
+  bcs(20)%dirichlet%rho=.false.
+  bcs(20)%dirichlet%T=.false.
+  bcs(20)%dirichlet%Ti=.false.
+  bcs(20)%dirichlet%Te=.false.
+  bcs(21)%dirichlet%rho=.false.
+  bcs(21)%dirichlet%T=.false.
+  bcs(21)%dirichlet%Ti=.false.
+  bcs(21)%dirichlet%Te=.false.
+  bcs(22)%dirichlet%rho=.false.
+  bcs(22)%dirichlet%T=.false.
+  bcs(22)%dirichlet%Ti=.false.
+  bcs(22)%dirichlet%Te=.false.
+  bcs(23)%dirichlet%rho=.false.
+  bcs(23)%dirichlet%T=.false.
+  bcs(23)%dirichlet%Ti=.false.
+  bcs(23)%dirichlet%Te=.false.
+  bcs(24)%dirichlet%rho=.false.
+  bcs(24)%dirichlet%T=.false.
+  bcs(24)%dirichlet%Ti=.false.
+  bcs(24)%dirichlet%Te=.false.
+  bcs(25)%dirichlet%rho=.false.
+  bcs(25)%dirichlet%T=.false.
+  bcs(25)%dirichlet%Ti=.false.
+  bcs(25)%dirichlet%Te=.false.
+  bcs(26)%dirichlet%rho=.false.
+  bcs(26)%dirichlet%T=.false.
+  bcs(26)%dirichlet%Ti=.false.
+  bcs(26)%dirichlet%Te=.false.
+  bcs(27)%dirichlet%rho=.false.
+  bcs(27)%dirichlet%T=.false.
+  bcs(27)%dirichlet%Ti=.false.
+  bcs(27)%dirichlet%Te=.false.
+  bcs(28)%dirichlet%rho=.false.
+  bcs(28)%dirichlet%T=.false.
+  bcs(28)%dirichlet%Ti=.false.
+  bcs(28)%dirichlet%Te=.false.
+  bcs(29)%dirichlet%rho=.false.
+  bcs(29)%dirichlet%T=.false.
+  bcs(29)%dirichlet%Ti=.false.
+  bcs(29)%dirichlet%Te=.false.
+  bcs(30)%dirichlet%rho=.false.
+  bcs(30)%dirichlet%T=.false.
+  bcs(30)%dirichlet%Ti=.false.
+  bcs(30)%dirichlet%Te=.false.
+  tstep_particles=1.00000000000000002e-08
+
+ using_spi=.true., spi_abl_mag_reduction=.true.
+ n_adas=1, index_main_imp=1, imp_type='Ar', use_imp_adas=.true.,
+ t_ns=0., n_inj=1, n_spi=20,
+ spi_quantity=1.d19, spi_quantity_bg=1.9d20,
+ pellet_density=6.d8, pellet_density_bg=6.d8,
+ spi_shard_file='none', spi_abl_model=3,
+ ns_radius_ratio=1.4d0, ns_radius_min=0.50d0,
+ ns_R=10.10d0, ns_Z=0.10d0, ns_phi=0.d0, ns_deltaphi=10.d0,
+ spi_Vel_Rref=-100.d0, spi_Vel_Zref=0., spi_Vel_RxZref=0.,
+ spi_Vel_diff=0., spi_angle=0., spi_L_inj=0.,
+ ksi_ion=1.8d-24, nimp_bg=0., adas_dir='./'
+/

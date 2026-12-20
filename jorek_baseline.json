@@ -1723,6 +1723,34 @@
         "validation": "Give the exchanged mass the same history as the fluid. Check the balance each step during and after sustained puffing. Compare Gears, Crank–Nicolson and implicit Euler."
       }
     },
+    "PART-048": {
+      "doc": "particles_and_rng/PART-048_kinetic_restart_impurity_charge.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "A kinetic restart omits impurity electrons from the first resumed reactions",
+        "impact": "The first resumed interval ionises 8.94% fewer D atoms when impurity charge is 10% of the initial D ion density.",
+        "validation": "Restore the previous charge projection. Compare neutral loss, line power and the fluid fields over several intervals after restart."
+      }
+    },
+    "PART-049": {
+      "doc": "particles_and_rng/PART-049_kinetic_pump_crossing.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "The kinetic pump selects the wall action at the end of the particle step",
+        "impact": "The pump removes 0% of a packet hitting the pump and 30% of one hitting the reflecting region across the same edge.",
+        "validation": "Select the action at the saved contact. Check both sides of the pump edge and compare the weight loss with particle checkpoints."
+      }
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -1786,6 +1814,20 @@
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
+    },
+    "SRC-007": {
+      "doc": "sources_and_injection/SRC-007_spi_impurity_shard_count.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Roundoff removes the only impurity shard in a mixed injection",
+        "impact": "A 20-shard mixture delivers zero of the requested 10¹⁹ Ar atoms while preserving the combined inventory.",
+        "validation": "Handle counts within roundoff of an integer before truncation. Check both species inventories, ablation and the evolved impurity density."
+      }
     },
     "FEM-001": {
       "doc": "fem_vacuum_and_diagnostics/FEM-001_interp_derivatives_and_stellarator_open_bc.md",

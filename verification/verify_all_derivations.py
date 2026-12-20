@@ -7558,6 +7558,105 @@ def verify_part_047():
     return "Changing the interval during a sustained puff leaves a 3.08% deficit or a 6.14% excess in the Gears transfer."
 
 
+def measured_cases(name):
+    """Read the recorded full-executable checks relative to this script."""
+    import csv
+    from pathlib import Path
+    with (Path(__file__).resolve().parent / name).open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def verify_part_048():
+    """Compare equal-time ionisation across the kinetic restart in both builds."""
+    for model in ("1T", "2T"):
+        rows = measured_cases(f"kinetic_recombination/restart_charge_{model}.csv")
+        cases = {(r["case"], r["method"]): r for r in rows}
+        assert len(rows) == len(cases) == 18
+        for label in ("charged", "neutral", "dilute", "half", "subcycle", "later"):
+            ref, split, saved = (cases[label, k] for k in ("continuous", "restart", "restored"))
+            for row in (ref, split, saved):
+                assert row["model"] == model
+                for field in ("D_at_split", "particle_time_s", "fluid_time_s", "charge_m3"):
+                    assert_close(float(row[field]), float(ref[field]), rel_tol=1e-12)
+                lost = float(row["D_at_split"]) - float(row["D_surviving"])
+                assert_close(lost, float(row["ionised_D"]), rel_tol=1e-12)
+                assert_close(lost, float(row["fluid_gain"]), rel_tol=1e-6)
+            for field in ("D_surviving", "first_line_W", "last_line_W", "max_field_delta"):
+                assert_close(float(saved[field]), float(ref[field]), rel_tol=1e-12)
+            deficit = 1 - float(split["ionised_D"]) / float(ref["ionised_D"])
+            if label == "neutral":
+                assert_close(deficit, 0)
+                assert_close(float(split["max_field_delta"]), 0)
+            else:
+                assert float(split["max_field_delta"]) > 0
+                assert float(split["first_line_W"]) < float(ref["first_line_W"])
+                if label == "later":
+                    assert 0.025 < deficit < 0.026
+                    assert float(split["last_line_W"]) > float(ref["last_line_W"])
+                else:
+                    expected = {"half": 0.5071, "dilute": 0.0894}.get(label, 0.4744)
+                    assert_close(deficit, expected, abs_tol=0.00006)
+    return "Resuming without projected impurity charge reduces D ionisation by 8.94% or 47.44%. Restoring charge recovers both trajectories."
+
+
+def verify_part_049():
+    """Independently apply the two wall masks to the crossing and trial endpoint."""
+    for variant in ("original", "contact"):
+        rows = measured_cases(f"kinetic_pump/{variant}.csv")
+        assert len(rows) == 7
+        for row in rows:
+            mask = row["case"].split("-")[0]
+            lo, hi = {"inside": (-0.8, -0.244), "outside": (-0.244, 0.2),
+                      "all": (-0.8, 0.2), "none": (0.1, 0.8), "delayed": (-0.8, -0.244)}[mask]
+            start = float(row["pre_hit_Z_m"])
+            flight = float(row["intersection_s"]) - (int(row["hit_step"]) - 1) * 5e-7
+            assert 0 < flight < float(row["dt_part_s"])
+            hit = start + 3e4 * flight
+            trial = start + 3e4 * float(row["dt_part_s"])
+            assert_close(hit, float(row["intersection_Z_m"]), abs_tol=1e-12)
+            assert_close(trial, float(row["trial_Z_m"]), abs_tol=1e-12)
+            assert_close(hit, float(row["wall_Z_m"]), abs_tol=1e-4)
+            assert_close(float(row["expected_fraction"]), 0.3 * (lo < hit < hi))
+            z = trial if variant == "original" else float(row["wall_Z_m"])
+            loss = 0.3 * (lo < z < hi)
+            assert_close(float(row["removed_fraction"]), loss)
+            n = float(row["initial_D"])
+            assert_close(float(row["removed_D"]), n * loss)
+            assert_close(float(row["final_D"]), n * (1 - loss))
+    return "Evaluating the pump at the wall contact restores 30% loss inside and zero outside, including the step-4 hit."
+
+
+def verify_src_007():
+    """Equal radii and equal solid densities give an exact integer shard count."""
+    from fractions import Fraction
+    ar, d = 10**19, 19 * 10**19
+    assert 20 * Fraction(ar, ar + d) == 1
+    def allocation(q):
+        v = q / 6e8
+        return 20 * (v / (v + d / 6e8))
+    assert int(allocation(float(ar))) == 0
+    assert int(allocation(float(ar + 2048))) == 1
+    rows = measured_cases("spi_shard_count/measured.csv")
+    assert len(rows) == 8
+    for row in rows:
+        k = int(allocation(float(row["requested_Ar_atoms"])))
+        assert int(row["Ar_shards"]) == k
+        step = int(row["step"])
+        if step == 0:
+            assert_close(float(row["remaining_Ar_atoms"]), k * ar)
+            assert_close(float(row["remaining_D_atoms"]), (20 - k) * ar)
+        assert (float(row["Ar_ablation_atoms_per_s"]) > 0) == (k == 1 and step >= 1)
+        assert (float(row["max_abs_nodal_rho_imp"]) > 0) == (k == 1 and step >= 2)
+    controls = measured_cases("spi_shard_count/rounded.csv")
+    assert len(controls) == 8
+    for row in controls:
+        reference = rows[4 + int(row["step"])]
+        for field in ("Ar_shards", "remaining_Ar_atoms", "remaining_D_atoms",
+                      "Ar_ablation_atoms_per_s", "max_abs_nodal_rho_imp"):
+            assert_close(float(row[field]), float(reference[field]), abs_tol=0.0)
+    return "Truncating 0.99999999999999978 eliminates the only Ar shard. The next binary64 dose restores ablation and impurity density."
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -7697,12 +7796,15 @@ TESTS = [
     ("PART-045", verify_part_045),
     ("PART-046", verify_part_046),
     ("PART-047", verify_part_047),
+    ("PART-048", verify_part_048),
+    ("PART-049", verify_part_049),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
     ("SRC-004", verify_src_004),
     ("SRC-005", verify_src_005),
     ("SRC-006", verify_src_006),
+    ("SRC-007", verify_src_007),
     ("FEM-001", verify_fem_001),
     ("FEM-002", verify_fem_002),
     ("FEM-003", verify_fem_003),

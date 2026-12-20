@@ -1,6 +1,6 @@
 # Deuterium recombination in model600 and kinetic_main
 
-See also the [1T and 2T temperature comparison](temperature.md) for PART-046 and the [ionisation pulse](../kinetic_gears/README.md) for PART-047. Both reuse this mesh and atomic data.
+See also the [1T and 2T temperature comparison](temperature.md) for PART-046 and the [ionisation pulse](../kinetic_gears/README.md) for PART-047. The [restart test](restart_charge.md) for PART-048 and the [pump crossing](../kinetic_pump/README.md) for PART-049 reuse this mesh and atomic data.
 
 ## Coupled simulation
 
