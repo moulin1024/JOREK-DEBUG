@@ -1716,27 +1716,31 @@ def verify_part_009():
 
 
 def verify_vac_003():
-    """VAC-003: triang_fields_at_xyz jz=0 RMP loss, sr%i_tor mismatch, & n_period aliasing."""
-    # 1. Square window-frame RMP coil (width W = height H = 1): on-axis Biot-Savart B_R
-    # Contribution of horizontal legs (top+bottom) vs vertical legs (left+right) at coil center:
-    # By symmetry for a square coil (H=W), vertical legs contribute exactly H^2/(W^2+H^2) = 50% of B_R!
-    for W, H, expected_loss in ((1.0, 1.0, 0.50), (1.0, 2.0, 0.80)):
-        loss = (H ** 2) / (W ** 2 + H ** 2)
-        assert_close(loss, expected_loss, rel_tol=1e-12, msg=f"RMP coil W={W}, H={H} B_R loss")
-
-    # 2. Compacted sr%i_tor mapping for full STARWALL (n=0,1,2) with JOREK n_period=2 (n=0,2)
-    sr_itor_orig = [1, 2, 3, 4, 5]  # 1:(n=0), 2:(n=1c), 3:(n=1s), 4:(n=2c), 5:(n=2s)
-    n_period = 2
-    compacted = []
-    for i_starw in sr_itor_orig:
-        n = i_starw // 2
-        is_sin = i_starw - 2 * n
-        j_mode = 2 * (n // n_period) + is_sin
-        if n % n_period == 0:
-            compacted.append(j_mode)
-    # Compacted slot 2 (JOREK n=2 cos) indexes STARWALL slot 2 (STARWALL n=1 cos!)
-    assert compacted == [1, 2, 3] and sr_itor_orig[1] == 2, "JOREK n=2 mapped to STARWALL n=1!"
-    return "square RMP coil -50% B_R (H=2W: -80%); n_period=2 couples JOREK n=2 to STARWALL n=1"
+    """VAC-003 isolates lagged response, mode selection and field reconstruction."""
+    def euler(h, drive):
+        return 1 - h*(1-drive)/(1+h)
+    assert euler(1, 0) == 0.5 and math.isclose(euler(0.1, 0), 10/11)
+    assert euler(1, 1) == 1
+    def lag_factor(r):
+        return r*r/(1+r)
+    assert lag_factor(1) == 0.5 and math.isclose(lag_factor(0.1), 1/110)
+    def slots(period):
+        kept = []
+        for pos in range(1, 6):
+            mode, sine = divmod(pos, 2)
+            if mode % period == 0:
+                kept.append((pos, 2*mode//period+sine))
+        return kept
+    assert slots(1) == [(i,i) for i in range(1,6)]
+    assert slots(2) == [(1,1),(4,2),(5,3)]
+    phi = math.pi/2
+    assert abs(math.cos(2*phi/2)) < 1e-14 and math.cos(2*phi) == -1
+    # Finite straight-segment field at center, common factors removed.
+    for width, height, loss in [(1,1,0.5),(1,2,0.8)]:
+        vertical = height / (width * math.hypot(width, height))
+        horizontal = width / (height * math.hypot(width, height))
+        assert math.isclose(vertical/(vertical+horizontal), loss)
+    return "Euler 0.909091 vs 0.5, period-2 slots 4/5 vs 2/3, phase and flat-loop controls passed"
 
 
 def verify_solv_001():
@@ -5088,11 +5092,30 @@ def verify_fmhd_018():
 
 
 def verify_fem_015():
-    """FEM-015: X-point grid builders unchecked m = k_cross(i2,j2) == 0 -> R_polar(0,1:4,j2) OOB."""
-    lower_bound = 1
-    k_cross_val = 0
-    assert k_cross_val < lower_bound
-    return f"m=k_cross(i2,j2)={k_cross_val} < lbound(R_polar,1)={lower_bound} -> OOB crash at grid_xpoint.f90:959"
+    """FEM-015 exercises the first right-leg lookup on synthetic straight segments."""
+    n_flux, n_open, n_private, n_tht, n_leg = 20, 8, 5, 32, 8
+    n_tht2, n_leg2 = 2 * n_tht - 1, 2 * n_leg - 1
+    i2 = 2 * (n_flux + n_open + n_private - 1) + 1
+    j2 = n_tht2 + n_leg2 + 1
+    assert (i2, j2) == (65, 79)
+    assert 2 * (n_flux - 1) <= i2 - 1 <= 2 * (n_flux - 1 + n_open + n_private)
+    assert n_tht2 < j2 <= n_tht2 + 2 * n_leg2
+
+    def lookup(height):
+        segment = 0
+        for k in range(1, 4):
+            # A horizontal piece crosses the ray at R=2.5 only inside this span.
+            if (k - 1) / 4 <= height <= k / 4:
+                segment = k
+                break
+        return segment
+
+    miss, hit = lookup(0.85), lookup(0.375)
+    assert miss == 0 and hit == 2
+    # Compare zero-based offsets of R_polar(0,1,j2) and R_polar(3,4,j2-1).
+    bad_offset = miss - 1 + 3 * 4 * (j2 - 1)
+    assert bad_offset == 2 + 3 * (3 + 4 * (j2 - 2))
+    return f"Synthetic right leg ({i2},{j2}) selects segment {hit} on success and invalid {miss} on a miss"
 
 
 def verify_core_016():
@@ -6340,31 +6363,54 @@ def verify_diag_032():
 
 
 def verify_fem_018():
-    """FEM-018: regrid_from_rz shrinks node_list%node to N_RZ, then grid_flux_surface writes 1..60001 OOB (live SIGSEGV exit=-11)."""
-    max_nodes = 60001
-    n_rz = 193        # live jorek_model199 Step A (12x16 polar RZ grid)
-    n_new = 177       # live jorek_model199 Step B (11x16 flux grid)
-    # Even when n_new < n_rz, grid_flux_surface:400 loops 1..max_nodes (60001), writing 59,808 structs past size(node_list%node)=193!
-    oob_flux_surface = max_nodes - n_rz
-    # And for X-point grid with n_new = 850 > n_rz = 193, all 6 builders overflow by n_new - n_rz = 657 structs!
-    oob_xpoint = 850 - n_rz
-    assert oob_flux_surface == 59808 and oob_xpoint == 657
-    return f"live regrid_from_rz: node_list shrunk to {n_rz}, grid_flux_surface writes {oob_flux_surface} nodes OOB (SIGSEGV exit=-11)"
+    """FEM-018 compares the reset and copy ranges with post-import capacities."""
+    capacity = 60001
+    imported = 12 * 16
+    smaller = 11 * 16
+
+    def first_bad(allocated, last_write):
+        return allocated + 1 if last_write > allocated else None
+
+    assert smaller < imported < capacity
+    assert first_bad(capacity, capacity) is None
+    assert first_bad(imported, capacity) == 193
+    assert first_bad(imported, smaller) is None
+    assert first_bad(imported, imported) is None
+    assert first_bad(imported, 850) == 193
+    # Fixed-size element storage survives growth beyond the imported element count.
+    old_elements, new_elements = (12 - 1) * 16, (15 - 1) * 16
+    assert new_elements > old_elements and first_bad(60001, new_elements) is None
+    return f"Reset exceeds {imported} imported slots at {imported + 1} even for a {smaller}-node replacement"
 
 
 def verify_fem_019():
-    """FEM-019: UPPER_XPOINT private-contour wipeout & 8 zero-stride DO loops in reorder_and_clean_flux_surfaces.f90."""
-    # 1. Single-null UPPER_XPOINT: n_private_contour = 128 populated, n_up_priv_contour = 0 -> wiped to 0!
-    n_priv_before, n_up_priv = 128, 0
-    n_priv_after_buggy = n_up_priv
-    # 2. do i_part = i_part_1, i_part_2, i_part_2 - i_part_1: stride=0 when i_part_1==i_part_2; skips part 2 when (1, 3) -> stride=2!
-    p1_same, p2_same = 2, 2
-    stride_same_buggy = p2_same - p1_same
-    p1_gap, p2_gap = 1, 3
-    visited_gap_buggy = list(range(p1_gap, p2_gap + 1, p2_gap - p1_gap))  # [1, 3] — skips part 2!
-    visited_gap_fixed = list(range(p1_gap, p2_gap + 1, 1))                # [1, 2, 3]
-    assert n_priv_after_buggy == 0 and n_priv_before == 128 and stride_same_buggy == 0 and visited_gap_buggy == [1, 3] and len(visited_gap_fixed) == 3
-    return f"UPPER_XPOINT wipes n_private_contour {n_priv_before}->{n_priv_after_buggy}; DO stride={stride_same_buggy} (illegal) & visits {visited_gap_buggy} skipping part 2"
+    """FEM-019 tests upper single-null routing and X-point part selection."""
+    # A defined empty old slot is a control. An undefined size cannot be modeled.
+    lower, upper = tuple(range(128)), ()
+    tmp = upper
+    upper = lower
+    lower = tmp
+    assert upper == tuple(range(128)) and not lower
+    n_private, n_up_priv, double_null = 0, 3, False
+    assert n_private + (n_up_priv if double_null else 0) == 0
+
+    def choose(parts):
+        first = second = 0
+        for number, elements in enumerate(parts, 1):
+            for element in elements:
+                if element == 9:
+                    if first == 0:
+                        first = number
+                    else:
+                        second = number
+                    break
+        return first, second
+
+    first, second = choose([[9, 9], [2], [9]])
+    assert list(range(first, second + 1, second - first)) == [1, 3]
+    assert choose([[9, 9], [3], [2]]) == (1, 0)
+    assert choose([[1, 2], [3], [4]]) == (0, 0)
+    return "Upper slot retains 128 points, 0/3 private surfaces filtered. One match selects (1,0), none gives zero stride."
 
 
 def verify_fem_020():

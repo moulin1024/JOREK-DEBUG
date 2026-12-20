@@ -4,6 +4,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — T1 review, round 15. Reviewed FEM-015, FEM-018, FEM-019, VAC-001 and VAC-003. Recommend T2 for FEM-019 and retain T1 for the other four. Verified missing crossings, node capacity after import, coil clipping, ideal-wall initialization, response history and physical harmonic slots. Corrected the upper contour loss and fixed wall overshoot claims. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 14. Reviewed SRC-003, SRC-004, FEM-004, FEM-005 and FEM-006. Retain T1 for all five. Verified finite SPI inventory errors, gas conversion, missing point candidates, saddle tangents, high-order curvature and square-polar indexing. Removed unsupported deposition amounts and qualified the grid requirements for publication comparisons.
 - **2026-12-20** — T1 review, round 13. Reviewed PART-027, PART-030, PART-031, PART-037 and PART-038. Retain T1 for PART-037 and recommend T2 for the other four. Verified conditional radiation history loss, wall export, higher-order compilation, quadrature tolerances and SOFT partitioning. Withdrew the universal weight deficit and charge reversal claims. Registry grades unchanged.
 - **2026-12-19** — [Interim T1 review](reports/t1_review.md) through round 12. Reviewed 60 of 104 original T1 records, with 44 pending. Retain T1 for 50. RMHD-014 moved to T2. Eight additional T2 recommendations and one T4 recommendation await decisions.
