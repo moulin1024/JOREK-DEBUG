@@ -163,7 +163,7 @@
     const map = state.portal ? state.portal.doc_to_bug_id : {};
     if (map[clean]) return `#/bug/${map[clean]}`;
     if (map[base]) return `#/bug/${map[base]}`;
-    if (base === "publication_bibliography.csv") return `reports/${base}`;
+    if (/^publication_(bibliography|assessments|sources|screen)\.csv$/.test(base)) return `reports/${base}`;
     if (clean.endsWith(".md")) {
       const slug = base.replace(/\.md$/, "");
       if (slug === "publication_impact_report") {
@@ -982,7 +982,7 @@
 
     const sections = [
       ["", "Article"],
-      ["evidence", "Study evidence"],
+      ["evidence", "Methods and data"],
       ["figures", "Figures"],
     ];
     if (!sections.some(([key]) => key === section)) section = "";
@@ -996,6 +996,7 @@
                 <a href="#/publication-impact${key ? "/" + key : ""}"
                   ${key === section ? 'aria-current="page"' : ""}>${title}</a>
               `).join("")}
+              <a href="reports/publication_assessments.html" target="_blank" rel="noopener">Evidence by study</a>
               <a href="reports/jorek-publication-impact.pdf" target="_blank" rel="noopener">Article (PDF)</a>
               <a href="reports/publication_bibliography.csv" download>Bibliography (CSV)</a>
             </nav>
@@ -1045,7 +1046,7 @@
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> article examines the reliability of JOREK predictions of plasma cooling and wall erosion.</p>
+          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> article examines how numerical errors could affect predictions in fusion plasma research.</p>
         </div>
       </section>
 

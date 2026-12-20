@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Expanded the [publication assessment](reports/publication_impact_report.md) to all 131 works available in the local JOREK collection. The [study assessments](reports/publication_assessments.csv) cite the pages behind 317 comparisons and explain 13 cases without a specific link. The portal supports searches by author, result and bug.
+
 - **2026-12-20** — Rewrote the [publication assessment](reports/publication_impact_report.md) as a scientific article with separate evidence tables, figures and bibliography. The 121 records include two versions of the same Wouters study, leaving 120 works, 111 available in full text and 104 with simulations. All 27 comparisons and their classifications are unchanged.
 
 - **2026-12-20** — Added [`RMHD-039`](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [`FMHD-022`](full_mhd/FMHD-022_model750_impurity_thermalization.md), [`PART-043`](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) as open T0 records. The registry now has 238 findings, including 20 T0. Added three numerical checks and [optional compiled tests](verification/mixed_species/README.md) with checksummed OPEN-ADAS tables. Corrected the watched path for `mod_coronal.f90`.

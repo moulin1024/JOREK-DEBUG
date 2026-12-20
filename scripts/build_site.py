@@ -11,7 +11,6 @@ Usage:
 """
 
 import argparse
-import csv
 import datetime
 import json
 import os
@@ -19,6 +18,13 @@ import re
 import shutil
 import subprocess
 import sys
+
+if __package__:
+    from . import publication_data
+    from .publication_reader import build_reader
+else:
+    import publication_data
+    from publication_reader import build_reader
 
 CATEGORY_META = [
     (
@@ -116,7 +122,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "How numerical errors could affect published predictions of plasma cooling and wall erosion.",
+        "How errors in momentum, material and energy balances could affect published fusion plasma simulations.",
         "reports/publication_impact_report.md",
     ),
     (
@@ -177,69 +183,6 @@ def report_figures(markdown):
         if os.path.basename(name) != name or name in (".", ".."):
             raise ValueError(f"Expected a report figure filename, got {name!r}")
     return names
-
-
-BIBLIOGRAPHY = "reports/publication_bibliography.csv"
-
-
-def publication_summary(evidence, bibliography, figure_names, doc_to_bug_id):
-    """Count distinct studies and check each comparison against its two sources."""
-    by_doi = {r["DOI"].lower() for r in bibliography if r["Classification"] == "Simulation or mixed study"}
-    urls = {r["URL"] for r in bibliography}
-    if not bibliography or "" in urls or len(urls) != len(bibliography):
-        raise ValueError("Missing or repeated bibliography entry")
-    decisions = {
-        "### Controlled simulation proposed": "rerun",
-        "### Unresolved model choices": "check_inputs",
-        "### Mechanism excluded for the reported calculation": "excluded",
-    }
-    counts = dict.fromkeys(decisions.values(), 0)
-    pairs = set()
-    venues = []
-    total = None
-    outcome = None
-    for line in evidence.splitlines():
-        if line.startswith("#"):
-            outcome = decisions.get(line)
-        if not line.startswith("| "):
-            continue
-        row = split_md_table_row(line)
-        if len(row) == 4 and strip_md_inline(row[1]).isdigit():
-            values = tuple(int(strip_md_inline(cell)) for cell in row[1:])
-            if strip_md_inline(row[0]) == "Total":
-                total = values
-            else:
-                venues.append(values)
-        elif line.startswith("| ["):
-            if not outcome or len(row) != 3:
-                raise ValueError(f"Unexpected comparison format in {line}")
-            doi = re.search(r"https://doi\.org/([^)]+)", row[0])
-            source = re.search(r"\(\.\./([^)]+\.md)\)", row[1])
-            if not (doi and source and doi[1].lower() in by_doi and source[1] in doc_to_bug_id):
-                raise ValueError(f"Invalid publication comparison in {line}")
-            pair = (doi[1].lower(), doc_to_bug_id[source[1]])
-            if pair in pairs:
-                raise ValueError(f"Duplicate publication comparison {pair}")
-            pairs.add(pair)
-            counts[outcome] += 1
-
-    expected = (
-        len(bibliography),
-        sum(r["Classification"] != "Full text unavailable" for r in bibliography),
-        sum(r["Classification"] == "Simulation or mixed study" for r in bibliography),
-    )
-    if total != expected or total != tuple(map(sum, zip(*venues))):
-        raise ValueError("Publication totals disagree with the bibliography or venue counts")
-    if not all(counts.values()):
-        raise ValueError("Missing publication comparison section")
-    counts.update(
-        papers=total[0], full_text=total[1], simulation=total[2],
-        records=total[0] + sum(bool(r["Additional version screened"]) for r in bibliography),
-        figures=len(figure_names), comparisons=len(pairs),
-        studies=len({doi for doi, _ in pairs}),
-        mechanisms=len({bug_id for _, bug_id in pairs}),
-    )
-    return counts
 
 
 def parse_bug_markdown(filepath):
@@ -681,11 +624,8 @@ def build_site(repo_root, out_dir):
                     }
                 figure_names.update(publication_figures)
                 report["supplements"] = supplements
-                with open(os.path.join(repo_root, BIBLIOGRAPHY), encoding="utf-8", newline="") as fh:
-                    bibliography = list(csv.DictReader(fh))
-                report["summary"] = publication_summary(
-                    supplements["evidence"]["body_md"], bibliography, publication_figures, doc_to_bug_id
-                )
+                report["summary"] = publication_data.summary(repo_root, manifest["bugs"])
+                report["summary"]["figures"] = len(publication_figures)
             reports_out.append(report)
 
     math_table = [
@@ -741,7 +681,10 @@ def build_site(repo_root, out_dir):
             shutil.copy2(src_path, dst_path)
 
     os.makedirs(os.path.join(out_dir, "reports"), exist_ok=True)
-    shutil.copy2(os.path.join(repo_root, BIBLIOGRAPHY), os.path.join(out_dir, BIBLIOGRAPHY))
+    for name in publication_data.FILES:
+        filename = f"publication_{name}.csv"
+        shutil.copy2(os.path.join(repo_root, "reports", filename), os.path.join(out_dir, "reports", filename))
+    build_reader(repo_root, os.path.join(out_dir, "reports", "publication_assessments.html"))
 
     shutil.copy2(
         os.path.join(repo_root, "output", "pdf", "jorek-publication-impact.pdf"),

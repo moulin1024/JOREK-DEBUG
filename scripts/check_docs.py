@@ -26,6 +26,11 @@ import re
 import subprocess
 import sys
 
+if __package__:
+    from . import publication_data
+else:
+    import publication_data
+
 CATEGORIES = (
     "rmhd_core",
     "core_physics",
@@ -132,6 +137,11 @@ def main():
     )
 
     errors = []
+    try:
+        counts = publication_data.summary(repo_root, manifest["bugs"])
+        print(f"Checked {counts['studies']} works, {counts['assessments']} assessments and their PDF page ranges.")
+    except (ValueError, KeyError, OSError) as exc:
+        errors.append(f"PUBLICATION EVIDENCE: {exc}")
     rel_links = 0
     gh_links = 0
     gh_checked = 0

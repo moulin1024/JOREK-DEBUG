@@ -1,69 +1,63 @@
-# Supplementary evidence for the assessment of JOREK simulations
+# Evidence for the assessment of published JOREK simulations
 
-## Study selection
+## Which works were assessed?
 
-The [bibliography](./publication_bibliography.csv) covers work available in 2020–2026, including articles first published online before their issue year. The [preprint](https://arxiv.org/abs/2607.24602v3) and [journal article](https://doi.org/10.1063/5.0353836) by Wouters et al. were counted once. Nine works lacked accessible full text and seven reported no new JOREK simulation.
+The [bibliography](./publication_bibliography.csv) identifies every research work in the local collection. The [study assessments](./publication_assessments.csv) record the relevant equations, simulation conditions, page numbers and implications for each result. The [file inventory](./publication_sources.csv) identifies the edition behind each citation by path, page count and file digest. Page numbers start at the first page of the indicated PDF, including any cover. When manuscript and journal titles differ, the inventory gives the local title for [Kim et al.](https://doi.org/10.21203/rs.3.rs-713840/v1), [Nardon et al.](https://arxiv.org/abs/2007.01567v1) and [Pamela et al.](https://arxiv.org/abs/2405.01355v1).
 
-**Table S1.** Distinct works after matching titles, authors and publication identifiers. The last column includes articles combining simulations with experimental results.
+The publications directory contained 137 PDFs. Four were exact copies and ten were additional editions of the same work. Grouping by file content, title, authors and publication identifiers gave 123 distinct works, including an erratum considered separately from the article it corrects. Eight additional papers, reports and technical notes were found elsewhere in the JOREK checkout. These included [Pamela et al. (2020)](https://doi.org/10.1063/5.0018208) on full magnetohydrodynamics. The remaining eight files were presentations, diagrams, machine reference material, a logo and a third-party manual. The separate catalogue contains 312 metadata entries. Works without a local full text fall outside this assessment.
 
-| Source | Works | Full texts | Simulation studies |
+**Table S1.** Each work appears once, according to the strongest specific evidence available for any calculation in that work. Several papers share simulations or initial conditions. The counts describe this collection and cannot estimate the prevalence of error in the wider literature.
+
+| Evidence for the work | Publications directory | Additional works | Total |
 |---|---:|---:|---:|
-| Nuclear Fusion | 57 | 53 | 47 |
-| Physics of Plasmas | 27 | 25 | 24 |
-| Plasma Physics and Controlled Fusion | 21 | 18 | 18 |
-| Physical Review Letters | 2 | 2 | 2 |
-| Other journals and preprints | 13 | 13 | 13 |
-| **Total** | **120** | **111** | **104** |
+| Testable prediction | 46 | 0 | 46 |
+| Conditional on missing information | 53 | 3 | 56 |
+| Only specific exclusions | 15 | 1 | 16 |
+| No specific link identified | 9 | 4 | 13 |
+| **Total** | **123** | **8** | **131** |
 
-The 17 papers were selected for their relevance to the mechanisms under study. Two additional mechanisms, omitted [resistive heating](../rmhd_core/RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md) and missing [boundary constraints on extended grids](../rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md), had no identifiable study with the required model and settings.
+## How to interpret an assessment
 
-## Evidence by study
+The [screening matrix](./publication_screen.csv) has one row for each of the 238 code records and a numbered column for each work in the bibliography. The study assessments give 317 comparisons covering 312 distinct combinations of work and error. Five combinations require separate entries for different calculations or mechanisms. Of these 317 comparisons, 58 identify a testable prediction, 132 are conditional and 127 exclude a particular mechanism. Thirteen further entries explain why no specific link was established. The comparisons involve 60 records, including all 20 classified as critical in the software review. In 15 works, 18 testable comparisons concern seven of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
 
-The 17 studies yielded 27 comparisons involving 11 mechanisms. Four link a modelled process to a published quantity that could be tested by changing one term. For eight, the paper leaves a required model choice unspecified. In the other 15, the assumptions of the reported calculation exclude the mechanism. Each classification applies only to that calculation. The selection favours relevant studies and cannot estimate the prevalence of errors in the literature.
+- **Testable** means that the paper describes a relevant process and a specific prediction that could be compared after an isolated correction. The original software and inputs may still be necessary to establish that the error occurred.
+- **Conditional** means that a material assumption, numerical method, program version or input is unknown. The evidence identifies what would resolve the uncertainty.
+- **Excluded** means that an explicit condition rules out the stated mechanism for that calculation. It has no bearing on other potential errors in the work.
+- **No specific link** includes theoretical derivations, results from other codes and articles with insufficient evidence to identify a relevant JOREK calculation.
 
-**Table S2.** Each row pairs a reported calculation with one mechanism. Study links identify the publication. Mechanism links give the equations, source locations and numerical tests. The same paper can support a test of one mechanism and exclude another. Page numbers refer to the reviewed documents, including cover pages, except where marked as printed pages.
+The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 31,178 combinations, 312 have specific assessments, 475 have a search match alone (**Text only**) and 30,391 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
 
-### Controlled simulation proposed
+## Recombination and the momentum balance
 
-| Study | Mechanism | Evidence |
+Let $\rho$ denote ion mass density, $u$ the component of velocity along the magnetic field, and $I$ and $C$ the mass added per unit volume and time by ionization and removed by recombination. Consider a uniform plasma with no other forces. Assume that newly ionized atoms have negligible mean velocity and that recombining ions leave with velocity $u$. Mass and momentum conservation then give
+
+$$
+\frac{d\rho}{dt}=I-C,\qquad
+\frac{d(\rho u)}{dt}=-Cu,\qquad
+\rho\frac{du}{dt}=-Iu.
+$$
+
+The five equations in Table S2 give $(C-I)u$ on the right of the velocity balance after common geometric factors are removed. During pure recombination, this form holds $\rho u$ constant as $\rho$ decreases. A fall to half the initial density therefore doubles the remaining ion speed. The conserving balance leaves the speed unchanged. The example isolates the effect of the printed term. It neither predicts a twofold change in a discharge nor implies that ionization drag was counted twice.
+
+**Table S2.** Published evidence for a positive recombination contribution to the velocity equation. The observables listed are possible tests of the term. The reported studies did not perform this correction.
+
+| Study and device | Local PDF, page and equation | Observable |
 |---|---|---|
-| [Artola et al. (2021)](https://doi.org/10.1088/1361-6587/abf620) | [Minimum sheath heat flux](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | [Manuscript](https://arxiv.org/abs/2101.01755v1), pp. 3–4 and 13, Eq. 10 and Fig. 8. The heat transmission coefficient is 11. The angle scan changes the minima for both heat and particles. |
-| [Bandaru et al. (2024)](https://doi.org/10.1063/5.0213962) | [Ionization energy](../rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | Pages 3, 6–8, Table I and Figs. 1–2. Both cases contain deuterium fuel. The mixed injection produces a late temperature discrepancy after about 6 ms of imposed cooling. The original energy terms and external data require confirmation. |
-| [Z. Liang et al. (2026)](https://doi.org/10.1016/j.nme.2026.102206) | [Deuterium impact energy](../particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) | Pages 2–3, section 2.2. The carbon sputtering model uses sheath acceleration and a fitted yield. Testing the incident energy requires the same fit and incidence angle. |
-| [Y. C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) | [Hydrogen charge exchange](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | [Manuscript](https://arxiv.org/abs/2602.08614), pp. 3, 5, 7–10. Deuterium fueling precedes nitrogen seeding. Both species exchange energy and momentum with the plasma. Charge exchange is disabled below 1 eV. |
+| [Smith et al. (2020)](https://doi.org/10.1088/1741-4326/ab826a), MAST Upgrade | 32, p. 4, Eq. 4 | Particle flux to the divertor and recovery of contact with the target |
+| [Artola et al. (2021)](https://doi.org/10.1088/1361-6587/abf620), COMPASS | 1, p. 2, Eq. 2 | Current profile at the plasma–wall interface |
+| [Wieschollek et al. (2022)](https://doi.org/10.1063/5.0075473), deuterium injection | 103, p. 3, Eq. 7 | Time to rapid cooling at different magnetic island phases |
+| [Hu et al. (2023)](https://doi.org/10.1063/5.0163120), HL-2A | 115, p. 3, Eq. 7 | Parallel contribution to particle transport in the core |
+| [Liu et al. (2025)](https://doi.org/10.1088/1741-4326/adde70), EAST | 74, p. 4, Eq. 8 | Incident deuterium flux and erosion of tungsten |
 
-### Unresolved model choices
+The [corresponding source terms](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1740-L1744) contain a positive recombination contribution. The [separate issue in conservative momentum updates](../rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md) depends on the formulation and software revision. The printed equations alone establish no such duplication. In particular, the assessment of Smith et al. concerns their parallel equation. The perpendicular equation has a different sign.
 
-| Study | Mechanism | Evidence |
-|---|---|---|
-| [Bandaru et al. (2024)](https://doi.org/10.1063/5.0213962) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | [Manuscript](https://research.chalmers.se/publication/542398/file/542398_Fulltext.pdf#page=7), pp. 4–5, 7–8, 10. The comparison with the GO code includes deuterium neutrals and impurity mass. The density dependence of the deuterium rates is unspecified. The comparison with the DINA code fixes neutral density at zero. |
-| [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) | [Minimum sheath heat flux](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | Pages 6 and 10. The single-temperature benchmark specifies a transmission factor. The angle threshold and conversion to a heat flux remain uncertain. |
-| [Y. C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) | [Minimum sheath heat flux](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | Pages 3–4. A sheath boundary is present. The paper does not establish whether the minimum heat flux was active. |
-| [Korving et al. (2026)](https://doi.org/10.1088/1741-4326/ae4042) | [Diamagnetic viscosity](../rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md) | Pages 4–5. Diamagnetic effects enter the plasma calculation. The viscosity terms used to generate the fields for particle transport remain uncertain. |
-| [Sparago et al. (2025)](https://doi.org/10.1088/1361-6587/adbfb9) | [Initial force balance](../core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md) | Pages 5 and 11. Reconstructing the initial equilibrium requires the toroidal field profile and the final current feedback factor. |
-| [Tang et al. (2025)](https://doi.org/10.1088/1741-4326/adfce6) | [Direction of pellet fragments](../sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md) | Pages 4–5. The reported shattering angle describes fragmentation. It does not determine the toroidal direction of the plume. |
-| [Tang et al. (2026)](https://doi.org/10.1088/1741-4326/ae9966) | [Direction of pellet fragments](../sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md) | Page 4. Some distributions were generated manually. Reading prescribed fragment velocities bypasses the rotation used for a generated plume. |
-| [H. Zhang et al. (2026)](https://doi.org/10.1088/1741-4326/ae7613) | [Heat exchange in a mixture](../full_mhd/FMHD-022_model750_impurity_thermalization.md) | Printed pp. 4 and 13. The model includes energy exchange. Weak impurity accumulation in the experiment does not establish that the simulation evolved impurity mass. |
+## Conditions that alter the interpretation
 
-### Mechanism excluded for the reported calculation
+The most frequent testable comparisons concern [fragment ablation](../sources_and_injection/SRC-003_spi_radius_euler_mass_creation_and_2t_pellet_t0corr.md) in 13 works and [pressure-driven current](../core_physics/CORE-002_bootstrap_current_divj_and_spline_errors.md) in 12. These categories overlap. Studies using the same injected material or plasma equilibrium do not provide independent estimates. The reported effect of changing fragment count cannot be identified with the effect of correcting the loss of material from an individual fragment.
 
-| Study | Mechanism | Evidence |
-|---|---|---|
-| [Bandaru et al. (2025)](https://doi.org/10.1017/S0022377824001661) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | Page 7. The main calculations omit deuterium neutrals. This exclusion does not extend to the separate neutral sensitivity test. |
-| [Bandaru et al. (2025)](https://doi.org/10.1017/S0022377824001661) | [Ionization energy](../rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | Page 7. The main calculations omit the neutral deuterium needed for the second contribution. |
-| [Bonfiglio et al. (2026)](https://doi.org/10.1088/1741-4326/ae2c09) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | Page 14. Ablated deuterium ionizes immediately and its radiation is neglected. |
-| [Bonfiglio et al. (2026)](https://doi.org/10.1088/1741-4326/ae2c09) | [Ionization energy](../rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | Page 14. Instantaneous ionization bypasses the time-dependent neutral reaction term. |
-| [Kong et al. (2024)](https://doi.org/10.1088/1741-4326/ad3b1c) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | Pages 6–7, Eq. 2 and Fig. 5. Background impurities have fixed, uniform densities. Their radiation does not require an evolving impurity mass field. |
-| [Kong et al. (2026)](https://doi.org/10.1088/1361-6587/ae72c7) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | Page 6. The model evolves neutral density for deuterium injection and impurity mass for trace-neon injection in separate simulations. |
-| [Kong et al. (2026)](https://doi.org/10.1088/1361-6587/ae72c7) | [Ionization energy](../rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | Page 6. The separate deuterium and trace-neon calculations lack simultaneous evolution of neutral and impurity densities. |
-| [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) | [Hydrogen charge exchange](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | Printed pp. 4, 6–7, Eq. 28. The impurity-free benchmark has equal ion and electron densities. |
-| [Korving et al. (2026)](https://doi.org/10.1088/1741-4326/ae4042) | [Hydrogen charge exchange](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | Pages 4–5 and 14. Tungsten test particles provide no charge feedback to the plasma. |
-| [Korving et al. (2026)](https://doi.org/10.1088/1741-4326/ae4042) | [Electron pressure gradient](../rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md) | Pages 4–5 and 14. Tungsten test particles do not contribute mass to the fluid pressure calculation. |
-| [Nardon et al. (2021)](https://doi.org/10.1088/1361-6587/ac234b) | [Gas valve flow](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | Pages 4 and 7. The JET calculation prescribes a Gaussian argon source independently of the ASDEX Upgrade valve model. |
-| [Sparago et al. (2025)](https://doi.org/10.1088/1361-6587/adbfb9) | [Heat exchange in a mixture](../full_mhd/FMHD-022_model750_impurity_thermalization.md) | Printed p. 3, Eqs. 2–6. The model evolves one pressure, precluding a separate ion–electron exchange term. |
-| [Tang et al. (2025)](https://doi.org/10.1088/1741-4326/adfce6) | [Deuterium rate coefficients](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | Pages 4 and 18. Atomic data determine impurity charge states. The simulation omits neutral deuterium transport and line radiation. |
-| [Xia et al. (2025)](https://doi.org/10.1088/1741-4326/adcacf) | [Gas valve flow](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | Page 6. A prescribed 5 ms Gaussian neon source bypasses the valve model. |
-| [H. Zhang et al. (2025)](https://doi.org/10.1088/1741-4326/adcfb4) | [Heat exchange in a mixture](../full_mhd/FMHD-022_model750_impurity_thermalization.md) | Printed p. 4, Eq. 4. The authors omitted electron–ion energy exchange from the reported simulations. |
+The upper-divertor calculations of [Liu et al. (2025)](https://doi.org/10.1088/1741-4326/adde70) prescribe 1.2 MW of heating and a particle source of $9\times10^{21}$ s⁻¹. A [geometric error](../sources_and_injection/SRC-005_all_models_upper_pfr_core_source_injection.md) can assign some of a nominal core source to field lines that connect two material surfaces above the upper X-point. The relevant comparison is the integral over each region separately. An edge source symmetric about the last closed magnetic surface is unchanged by reflection of its flux coordinate.
+
+In [Kong et al. (2026)](https://doi.org/10.1088/1361-6587/ae72c7), the trace-neon calculation includes parallel motion, a common temperature and impurity mass. In [one implementation](../rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md), the heat transported along the magnetic field depends on the wrong density. Another compatible implementation uses the correct density. Any effect on the measured arrival of the injected material would be indirect, through changes in temperature, pressure and flow.
 
 ## Local calculations
 
@@ -76,13 +70,13 @@ The 17 studies yielded 27 comparisons involving 11 mechanisms. Four link a model
 | Incident deuterium ion energy at electron temperature $T_e$ in eV | $8T_e$ | $5T_e$ |
 | Probability of charge exchange in 0.5 μs at 10 eV in the mixture specified below | 58.57% | 35.64% |
 
-For the single-temperature sheath model the calculated fraction of the specified minimum heat loss is $(11-20/3)/11=13/33$. This comparison holds the angle fixed. The published angle scan changes two flux conditions simultaneously.
+For the single-temperature sheath model the calculated fraction of the specified minimum heat loss is $(11-20/3)/11=13/33$. This comparison holds the angle fixed. In [Artola et al. (2021)](https://doi.org/10.1088/1361-6587/abf620), changing the minimum angle for both heat and particle fluxes altered the local temperature by up to 25% ([Fig. S1](./publication_figures.md)). This comparison cannot isolate the effect of the heat flux condition.
 
-The deuterium energy comparison uses 13.6 eV of atomic potential energy and a separate loss of 13.71 eV per ionization. The latter is the default value in the source examined. Both terms must be present for double counting. The [model used for the numerical test](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L11) lacks the runaway electron option required by Bandaru et al. The study implementation therefore requires independent confirmation.
+The deuterium energy comparison uses 13.6 eV of atomic potential energy and a separate loss of 13.71 eV per ionization. The latter is the default value in the source examined. Both terms must be present for double counting. The [model used for the numerical test](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L11) lacks the runaway electron option required by [Bandaru et al. (2024)](https://doi.org/10.1063/5.0213962). Attributing the timing difference in the deuterium–neon benchmark to excess cooling would first require verifying both terms in the software used by the authors.
 
-The incident ion energy in the sputtering calculation is $(2+3q)T_e$, where $q$ is charge in elementary units and $T_e$ is the electron temperature in eV. Substituting two for one raises the calculated energy by 60%. A threshold in the yield curve prevents a proportional inference about erosion.
+The incident ion energy in the sputtering calculation is $(2+3q)T_e$, where $q$ is charge in elementary units and $T_e$ is the electron temperature in eV. Substituting two for one raises the calculated energy by 60%. For the HL-3 simulations of [Z. Liang et al. (2026)](https://doi.org/10.1016/j.nme.2026.102206), a threshold in the carbon yield curve prevents a proportional inference about erosion.
 
-The impurity fraction reported by Y. C. Liang et al. counts impurity ions, whereas the contribution to electron density depends on their charge states. The [earlier thesis, Fig. 4.10](https://pure.mpg.de/pubman/item/item_3628051_2/component/file_3628052/IPP%202025-01.pdf#page=34) describes the same radiator height before the [reviewed particle routine](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) entered the available source history. The probability expression and atomic data used in the published simulation remain unverified.
+The impurity fraction reported by [Y. C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) counts impurity ions, whereas the contribution to electron density depends on their charge states. The [earlier thesis, Fig. 4.10](https://pure.mpg.de/pubman/item/item_3628051_2/component/file_3628052/IPP%202025-01.pdf#page=34) places the peak radiation 6.8 cm above the magnetic X-point, as in the journal article. The thesis predates the point at which the [reviewed particle routine](https://github.com/iterorganization/JOREK/commit/b042e72ba980067991680d9ace399fd0acd06bfe) entered the available source history. The probability expression and atomic data used in the published simulation remain unverified.
 
 The charge-exchange probability in Table S3 is $1-\exp(-K n\Delta t)$, where $K$ is the rate coefficient, $n$ is the density of collision partners and $\Delta t$ is the time interval. At 10 eV and an electron density of $10^{20}$ m⁻³, the [hydrogen atomic data](https://open.adas.ac.uk/element/detail/adf11/ccd96/ccd96_h.dat) give $K=1.76250\times10^{-14}$ m³ s⁻¹. Holding this coefficient fixed and using the deuterium ion density of $5\times10^{19}$ m⁻³ in place of the electron density for $n$ reduces the event probability by 23 percentage points. The expressions agree in pure deuterium.
 
@@ -92,5 +86,32 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 
 - At a total mass density normalized to unity, neon mass fraction 0.8, normalized neutral deuterium density 0.028 and electron temperature 1.5 eV, the net deuterium ion source was +2.45 × 10¹⁹ m⁻³ s⁻¹ using normalized mass density in the atomic tables. Using the local electron density gave −1.23 × 10¹⁹ m⁻³ s⁻¹. The reference number density was 10²⁰ m⁻³. Both calculations conserve deuterium nuclei even though the balance changes from net ionization to net recombination. Fitted rates and tables evaluated at a fixed density showed no difference. Bandaru et al. (2024) do not specify whether they used density-dependent deuterium rates.
 - At an electron temperature of 1 keV and ion temperature of 1.5 keV, treating all mass as deuterium inflated the calculated electron heating by 35.7% for equal deuterium and argon mass fractions. The comparison held the Coulomb logarithm fixed. The electrons still gained exactly the energy that the ions lost. The two formulations agree for pure deuterium and give zero transfer at equal temperatures. H. Zhang et al. (2025) omitted this exchange. Their 2026 study included it, but whether the simulation evolved the impurity mass is unclear.
+
+## Evidence for errors classified as critical
+
+**Table S4.** Number of comparisons by physical process and strength of evidence. A critical error can change the computed solution without interrupting the simulation. Each row concerns a specific part of the calculation, with a link to the corresponding analysis of the code. A single work can enter several rows, or more than one column if its simulations use different assumptions. A zero indicates that no such comparison was identified.
+
+| Physical process or calculation | Testable | Conditional | Excluded |
+|---|---:|---:|---:|
+| [Ion momentum during recombination](../rmhd_core/RMHD-002_neutral_momentum_double_count_and_recomb_antidrag.md) | 5 | 4 | 6 |
+| [Density dependence of impurity radiation](../core_physics/CORE-001_adas_radiation_clamped_density_cancellation.md) | 5 | 11 | 9 |
+| [Location of heat and particle sources above the magnetic X-point](../sources_and_injection/SRC-005_all_models_upper_pfr_core_source_injection.md) | 3 | 3 | 4 |
+| [Parallel kinetic energy in stellarators](../stellarator/STEL-001_semianalytical_gencode_precedence_drops_Bv2.md) | 2 | 0 | 5 |
+| [Minimum heat flux at the wall](../rmhd_core/RMHD-003_grazing_sheath_ion_heating.md) | 1 | 3 | 3 |
+| [Energy lost to deuterium ionization](../rmhd_core/RMHD-007_double_counted_D_ionization_energy.md) | 1 | 0 | 13 |
+| [Collision partners for charge exchange](../particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | 1 | 0 | 7 |
+| [Relativistic particle trajectories and collisions](../particles_and_rng/PART-026_coupled_slot_overwrite_rel_pusher_uninit_bcast_oob_and_clogee.md) | 0 | 12 | 10 |
+| [Particle collisions in moving plasmas](../particles_and_rng/PART-028_coupled_ics_ncs_exb_galilean_invariance_cx_cooling_and_enorm.md) | 0 | 6 | 1 |
+| [Contribution of impurity charge to the pressure gradient](../rmhd_core/RMHD-006_singleT_impurity_pressure_gradient_factor2.md) | 0 | 6 | 2 |
+| [Density dependence of heat exchange in a hydrogen plasma](../rmhd_core/RMHD-001_thermalization_missing_density.md) | 0 | 2 | 5 |
+| [Distribution of equilibrium data among processors](../solvers_and_timestepping/SOLV-009_broadcast_phys_num_fprofile_fullmhd_split_altcs_rmp_and_live_data.md) | 0 | 2 | 0 |
+| [Heat transported along the field by a mixture](../rmhd_core/RMHD-005_singleT_impurity_parallel_convection_rn0_typo.md) | 0 | 1 | 9 |
+| [Density used for deuterium reaction rates](../rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | 0 | 1 | 13 |
+| [Temperature response to changing plasma composition](../full_mhd/FMHD-003_model750_dTe0_corr_dT_zero_ne_jorek_and_frad_bg.md) | 0 | 1 | 1 |
+| [Time integration of heat exchange](../full_mhd/FMHD-015_model750_pjac_ti_eion_default_uz0_explicit_thermalization_and_openbc.md) | 0 | 1 | 0 |
+| [Transfer of heat between electrons and ions in mixtures](../full_mhd/FMHD-022_model750_impurity_thermalization.md) | 0 | 1 | 3 |
+| [Spatial variation in electrical resistivity](../core_physics/CORE-006_resistivity_overwrite_product_rule_and_fmhd_emf.md) | 0 | 0 | 4 |
+| [Particle sources with neutral gas and impurities](../full_mhd/FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md) | 0 | 0 | 2 |
+| [Time dependence of gas injection in ASDEX Upgrade](../sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md) | 0 | 0 | 4 |
 
 [Numerical derivations](../verification/verify_all_derivations.py) · [Main article](./publication_impact_report.md) · [Supplementary figures](./publication_figures.md)
