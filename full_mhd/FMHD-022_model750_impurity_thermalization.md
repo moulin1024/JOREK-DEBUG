@@ -48,4 +48,4 @@ Compute charge and ion fractions before exchange, assemble one physical rate for
 
 Sweep the impurity fraction at fixed total mass. Check the individual pressure derivatives and the sum, then swap the two temperatures to test the direction of exchange. Reducing the time step cannot restore a missing collision partner.
 
-Run `python3 verification/verify_all_derivations.py` for the numerical check. The [compiled test](../verification/mixed_species/README.md) extracts the pinned Fortran expressions and validates the input tables. The [publication assessment](../reports/publication_impact_report.md#three-new-t0-findings) separates this local test from evidence about specific runs.
+Run `python3 verification/verify_all_derivations.py` for the numerical check. The [compiled test](../verification/mixed_species/README.md) extracts the pinned Fortran expressions and validates the input tables. The [publication assessment](../reports/publication_impact_report.md) separates this local test from evidence about specific runs.

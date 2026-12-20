@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import csv
 import datetime
 import json
 import os
@@ -115,7 +116,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Publication exposure for new T0 records and the ten promoted findings, with source figures, benchmark observations and proposed tests.",
+        "Physical mechanisms, evidence from published JOREK simulations and limits on causal interpretation.",
         "reports/publication_impact_report.md",
     ),
     (
@@ -178,67 +179,65 @@ def report_figures(markdown):
     return names
 
 
-def publication_summary(markdown):
-    """Derive the portal counts from the report's venue and exposure tables."""
-    keys = ("papers", "full_text", "simulation", "tier_a", "tier_b", "tier_c", "tier_d")
-    decisions = {"Rerun": 0, "Check inputs": 0, "Exclude": 0}
-    promotions = {}
-    new_t0 = set()
+BIBLIOGRAPHY = "reports/publication_bibliography.csv"
+
+
+def publication_summary(evidence, bibliography, figure_names, doc_to_bug_id):
+    """Count distinct studies and check each comparison against its two sources."""
+    by_doi = {r["DOI"].lower() for r in bibliography if r["Classification"] == "Simulation or mixed study"}
+    urls = {r["URL"] for r in bibliography}
+    if not bibliography or "" in urls or len(urls) != len(bibliography):
+        raise ValueError("Missing or repeated bibliography entry")
+    decisions = {
+        "### Controlled simulation proposed": "rerun",
+        "### Unresolved model choices": "check_inputs",
+        "### Mechanism excluded for the reported calculation": "excluded",
+    }
+    counts = dict.fromkeys(decisions.values(), 0)
     pairs = set()
     venues = []
-    counts = {}
-    for line in markdown.splitlines():
+    total = None
+    outcome = None
+    for line in evidence.splitlines():
+        if line.startswith("#"):
+            outcome = decisions.get(line)
         if not line.startswith("| "):
             continue
         row = split_md_table_row(line)
-        if len(row) == len(keys) + 1 and strip_md_inline(row[1]).isdigit():
-            values = [int(strip_md_inline(cell)) for cell in row[1:]]
-            if strip_md_inline(row[0]) == "Master Total":
-                counts = dict(zip(keys, values))
+        if len(row) == 4 and strip_md_inline(row[1]).isdigit():
+            values = tuple(int(strip_md_inline(cell)) for cell in row[1:])
+            if strip_md_inline(row[0]) == "Total":
+                total = values
             else:
                 venues.append(values)
-        elif len(row) == 3:
-            match = re.fullmatch(r"([A-Z]+-\d{3}) · (new T0|T[01])", strip_md_inline(row[0]))
-            if match:
-                bug_id, grade = match.groups()
-                if bug_id in promotions or bug_id in new_t0:
-                    raise ValueError(f"Duplicate publication finding {bug_id}")
-                if grade == "new T0":
-                    new_t0.add(bug_id)
-                else:
-                    promotions[bug_id] = grade
-        elif len(row) == 4 and re.fullmatch(r"[A-Z]+-\d{3}", row[1]):
+        elif line.startswith("| ["):
+            if not outcome or len(row) != 3:
+                raise ValueError(f"Unexpected comparison format in {line}")
             doi = re.search(r"https://doi\.org/([^)]+)", row[0])
-            if not doi or row[2] not in decisions or (
-                row[1] not in promotions and row[1] not in new_t0
-            ):
+            source = re.search(r"\(\.\./([^)]+\.md)\)", row[1])
+            if not (doi and source and doi[1].lower() in by_doi and source[1] in doc_to_bug_id):
                 raise ValueError(f"Invalid publication comparison in {line}")
-            pair = (doi[1], row[1])
+            pair = (doi[1].lower(), doc_to_bug_id[source[1]])
             if pair in pairs:
                 raise ValueError(f"Duplicate publication comparison {pair}")
             pairs.add(pair)
-            decisions[row[2]] += 1
+            counts[outcome] += 1
 
-    if not counts or list(counts.values()) != [sum(col) for col in zip(*venues)]:
-        raise ValueError("The publication totals must equal the sum of the venue rows")
-    for papers, full, sim, a, b, c, other in venues:
-        if a + b + c != sim or sim + other != papers or not sim <= full <= papers:
-            raise ValueError("Inconsistent publication counts by venue")
-    if new_t0 - {bug_id for _, bug_id in pairs}:
-        raise ValueError("A new T0 finding has no publication comparison")
-    if not promotions or not pairs:
-        raise ValueError("Missing promotion or publication comparison table")
+    expected = (
+        len(bibliography),
+        sum(r["Classification"] != "Full text unavailable" for r in bibliography),
+        sum(r["Classification"] == "Simulation or mixed study" for r in bibliography),
+    )
+    if total != expected or total != tuple(map(sum, zip(*venues))):
+        raise ValueError("Publication totals disagree with the bibliography or venue counts")
+    if not all(counts.values()):
+        raise ValueError("Missing publication comparison section")
     counts.update(
-        figures=len(report_figures(markdown)),
-        new_t0=len(new_t0),
-        promoted=len(promotions),
-        promoted_t0=sum(t == "T0" for t in promotions.values()),
-        promoted_t1=sum(t == "T1" for t in promotions.values()),
-        comparisons=len(pairs),
+        papers=total[0], full_text=total[1], simulation=total[2],
+        records=total[0] + sum(bool(r["Additional version screened"]) for r in bibliography),
+        figures=len(figure_names), comparisons=len(pairs),
         studies=len({doi for doi, _ in pairs}),
-        rerun=decisions["Rerun"],
-        check_inputs=decisions["Check inputs"],
-        excluded=decisions["Exclude"],
+        mechanisms=len({bug_id for _, bug_id in pairs}),
     )
     return counts
 
@@ -668,7 +667,25 @@ def build_site(repo_root, out_dir):
                 "body_md": md_body.replace("](./figures/", "](reports/figures/"),
             }
             if slug == "publication_impact_report":
-                report["summary"] = publication_summary(md_body)
+                supplements = {}
+                publication_figures = set()
+                for section in ("evidence", "figures"):
+                    path = f"reports/publication_{section}.md"
+                    with open(os.path.join(repo_root, path), encoding="utf-8") as fh:
+                        markdown = fh.read()
+                    publication_figures.update(report_figures(markdown))
+                    supplements[section] = {
+                        "doc": path,
+                        "body_md": markdown.replace("](./figures/", "](reports/figures/"),
+                        "github_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{path}",
+                    }
+                figure_names.update(publication_figures)
+                report["supplements"] = supplements
+                with open(os.path.join(repo_root, BIBLIOGRAPHY), encoding="utf-8", newline="") as fh:
+                    bibliography = list(csv.DictReader(fh))
+                report["summary"] = publication_summary(
+                    supplements["evidence"]["body_md"], bibliography, publication_figures, doc_to_bug_id
+                )
             reports_out.append(report)
 
     math_table = [
@@ -722,6 +739,9 @@ def build_site(repo_root, out_dir):
             shutil.copytree(src_path, dst_path)
         else:
             shutil.copy2(src_path, dst_path)
+
+    os.makedirs(os.path.join(out_dir, "reports"), exist_ok=True)
+    shutil.copy2(os.path.join(repo_root, BIBLIOGRAPHY), os.path.join(out_dir, BIBLIOGRAPHY))
 
     # Unlinked figures must not remain accessible at their old public URLs.
     if figure_names:

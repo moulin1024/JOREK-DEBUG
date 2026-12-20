@@ -163,11 +163,14 @@
     const map = state.portal ? state.portal.doc_to_bug_id : {};
     if (map[clean]) return `#/bug/${map[clean]}`;
     if (map[base]) return `#/bug/${map[base]}`;
+    if (base === "publication_bibliography.csv") return `reports/${base}`;
     if (clean.endsWith(".md")) {
       const slug = base.replace(/\.md$/, "");
       if (slug === "publication_impact_report") {
         return "#/publication-impact";
       }
+      if (slug === "publication_evidence") return "#/publication-impact/evidence";
+      if (slug === "publication_figures") return "#/publication-impact/figures";
       const reports = (state.portal && state.portal.reports) || [];
       if (clean.startsWith("reports/") || reports.some((r) => r.slug === slug)) {
         return `#/reports/${slug}`;
@@ -334,7 +337,7 @@
     const root = document.getElementById("app-root");
     const meta = state.portal.meta;
     const filtered = getFilteredBugs();
-    const papers = publicationReport()?.summary?.papers;
+    const papers = publicationReport()?.summary?.studies;
     const critCount = meta.severity_counts.critical || 0;
     const sevCount = meta.severity_counts.severe || 0;
     const highCount = meta.severity_counts.high || 0;
@@ -371,7 +374,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="export-csv-btn">Export CSV (${filtered.length})</button>
-          <a href="#/publication-impact" class="btn">Publication Impact${papers ? ` (${papers} papers)` : ""}</a>
+          <a href="#/publication-impact" class="btn">Publication Impact${papers ? ` (${papers} studies)` : ""}</a>
           <a href="#/ledger" class="btn">Verification Ledger (${meta.math_passed}/${meta.math_total})</a>
         </div>
       </section>
@@ -964,7 +967,7 @@
   }
 
   /* ---------- Publication Impact View ---------- */
-  function renderPublicationImpactView() {
+  function renderPublicationImpactView(section = "") {
     setActiveNav("publication-impact");
     const root = document.getElementById("app-root");
     const report = publicationReport();
@@ -979,64 +982,27 @@
     }
 
     const counts = report.summary;
+    const sections = [
+      ["", "Article"],
+      ["evidence", `${counts.comparisons} comparisons`],
+      ["figures", `${counts.figures} figures`],
+    ];
+    if (!sections.some(([key]) => key === section)) section = "";
+    const active = section ? report.supplements[section] : report;
     root.innerHTML = `
-      <section class="hero-header">
-        <div>
-          <h1>JOREK publication exposure (2020–2026)</h1>
-          <p class="hero-subtitle">
-            Across ${counts.studies} papers, ${counts.comparisons} comparisons yielded
-            <strong>${counts.rerun} conditional rerun candidates</strong>, ${counts.check_inputs} input checks
-            and ${counts.excluded} exclusions. No corrected rerun has established a change to a published result.
-            The letter grades retain the original review priorities.
-          </p>
-        </div>
-        <div class="hero-actions">
-          <button type="button" class="btn" data-impact-jump="new t0 findings">${counts.new_t0} new T0 findings ↓</button>
-          <button type="button" class="btn" data-impact-jump="figure comparisons">${counts.figures} source figures ↓</button>
-          <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
-        </div>
-      </section>
-
-      <section class="kpi-grid" aria-label="Code findings and legacy paper review priorities">
-        <button type="button" class="kpi-card kpi-math" data-impact-jump="publication exposure after the merge">
-          <div class="kpi-label">Promoted findings</div>
-          <div class="kpi-value">${counts.promoted}</div>
-          <div class="kpi-sub">${counts.promoted_t0} moved to T0 · ${counts.promoted_t1} moved to T1</div>
-        </button>
-        <button type="button" class="kpi-card" data-impact-jump="executive summary">
-          <div class="kpi-label">Papers cataloged</div>
-          <div class="kpi-value">${counts.papers}</div>
-          <div class="kpi-sub">${counts.full_text} full texts · ${counts.simulation} simulation or mixed studies</div>
-        </button>
-        <button type="button" class="kpi-card kpi-critical" data-impact-jump="priority tier a1">
-          <div class="kpi-label">Legacy tier A</div>
-          <div class="kpi-value">${counts.tier_a}</div>
-          <div class="kpi-sub">Primary review priority</div>
-        </button>
-        <button type="button" class="kpi-card kpi-severe" data-impact-jump="in tier b">
-          <div class="kpi-label">Legacy tier B</div>
-          <div class="kpi-value">${counts.tier_b}</div>
-          <div class="kpi-sub">Secondary or conditional</div>
-        </button>
-        <button type="button" class="kpi-card" data-impact-jump="tier c">
-          <div class="kpi-label">Legacy tier C</div>
-          <div class="kpi-value">${counts.tier_c}</div>
-          <div class="kpi-sub">Lower review priority</div>
-        </button>
-        <button type="button" class="kpi-card" data-impact-jump="tier d">
-          <div class="kpi-label">Legacy tier D</div>
-          <div class="kpi-value">${counts.tier_d}</div>
-          <div class="kpi-sub">No simulation or full text unavailable</div>
-        </button>
-      </section>
-
       <div class="impact-layout">
         <article class="reader-article">
           <div class="breadcrumb-bar">
-            <div class="breadcrumb-links"><a href="#/">Bug Explorer</a> <span>/</span> <strong>Publication Impact</strong></div>
-            <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
+            <nav class="publication-nav" aria-label="Article and supplementary material">
+              ${sections.map(([key, title]) => `
+                <a href="#/publication-impact${key ? "/" + key : ""}"
+                  ${key === section ? 'aria-current="page"' : ""}>${title}</a>
+              `).join("")}
+              <a href="reports/publication_bibliography.csv" download>Bibliography (CSV)</a>
+            </nav>
+            <a href="${escapeHtml(active.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
           </div>
-          <div id="impact-md" class="md-body">${renderMarkdown(report.body_md)}</div>
+          <div id="impact-md" class="md-body">${renderMarkdown(active.body_md)}</div>
         </article>
 
         <aside class="reader-toc" aria-label="On this page">
@@ -1061,22 +1027,6 @@
       link.appendChild(img);
     });
     buildToc(mdEl, root.querySelector("#impact-toc-list"));
-
-    // Prefer a dedicated section over a combined heading that also names the tier.
-    const headings = Array.from(mdEl.querySelectorAll("h2, h3"), (el) => ({
-      el,
-      title: el.textContent.trim().toLowerCase().replace(/^[\d.]+\s+/, ""),
-    }));
-    root.querySelectorAll("[data-impact-jump]").forEach((btn) => {
-      const phrase = btn.getAttribute("data-impact-jump");
-      const target = headings.find((h) => h.title.startsWith(phrase))
-        || headings.find((h) => h.title.includes(phrase));
-      if (target) {
-        btn.addEventListener("click", () => target.el.scrollIntoView({ behavior: "smooth", block: "start" }));
-      } else {
-        btn.disabled = true;
-      }
-    });
   }
 
   /* ---------- Companion Reports View ---------- */
@@ -1096,7 +1046,7 @@
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> report covers new T0 findings, earlier promotions and paper review priorities.</p>
+          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> article assesses how numerical errors could influence published JOREK simulations.</p>
         </div>
       </section>
 
@@ -1203,8 +1153,8 @@
     if (path.startsWith("bug/")) {
       const id = decodeURIComponent(path.slice(4).split("?")[0]);
       renderBugDetailView(id);
-    } else if (path === "publication-impact" || path === "publication-impact/") {
-      renderPublicationImpactView();
+    } else if (path === "publication-impact" || path.startsWith("publication-impact/")) {
+      renderPublicationImpactView(path.split("/")[1]);
     } else if (path === "ledger") {
       renderLedgerView();
     } else if (path === "reports" || path.startsWith("reports/")) {

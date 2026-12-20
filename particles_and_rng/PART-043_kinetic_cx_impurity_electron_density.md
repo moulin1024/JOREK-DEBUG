@@ -33,4 +33,4 @@ Keep `n_e` for the lookup and use the hydrogen ion density in the event exponent
 
 Compare event counts and per-event feedback before time averaging. Keep the random stream and the charge projection fixed. Neutral self-collisions and the optional impurity collision operator have separate switches.
 
-Run `python3 verification/verify_all_derivations.py` for the numerical check. The [compiled test](../verification/mixed_species/README.md) extracts the pinned Fortran expressions and validates the input tables. The [publication assessment](../reports/publication_impact_report.md#three-new-t0-findings) separates this local test from evidence about specific runs.
+Run `python3 verification/verify_all_derivations.py` for the numerical check. The [compiled test](../verification/mixed_species/README.md) extracts the pinned Fortran expressions and validates the input tables. The [publication assessment](../reports/publication_impact_report.md) separates this local test from evidence about specific runs.

@@ -6,7 +6,7 @@ This repository tracks physics, mathematical, numerical and software findings in
 >
 > **New T0 findings.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
 >
-> **[Publication impact update](reports/publication_impact_report.md).** The three new T0 records add one conditional rerun for Y.C. Liang’s X-point radiator, two input checks and nine exclusions. Together with the ten promotions, 27 comparisons in 17 papers yield four rerun candidates, eight input checks and fifteen exclusions. No corrected rerun establishes a change to a published result.
+> **[Publication impact assessment](reports/publication_impact_report.md).** Of 27 comparisons across 17 papers, four warrant controlled simulations, eight remain unresolved and 15 exclude the proposed mechanism for that calculation. No change to a published result has been established. [Evidence tables](reports/publication_evidence.md) · [Source figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
@@ -50,6 +50,9 @@ JOREK-DEBUG/
 │   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
 │   ├── publication_impact_report.md
+│   ├── publication_evidence.md
+│   ├── publication_figures.md
+│   ├── publication_bibliography.csv
 │   └── math_refactoring_report.md
 ├── rmhd_core/                                 # Core reduced-MHD tokamak PDE RHS, BCs & Jacobians
 │   ├── RMHD-001_thermalization_missing_density.md
