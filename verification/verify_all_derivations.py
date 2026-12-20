@@ -5851,31 +5851,70 @@ def verify_vac_007():
 
 
 def verify_diag_020():
-    """DIAG-020: flux_surface_add_line 7.43x SolveM2 blow-up & 17.4 deg clamp rotation, find_flux_surfaces COCOS-8, & find_axis saddle."""
-    # 1. flux_surface_add_line: 11 iterations saturated at +20% -> 1.2^11 = 7.43008x; componentwise reset (0.45,0.25)*1.8 -> (0.45,0.45)
-    blowup = 1.2 ** 11
-    ang_true = math.degrees(math.atan2(0.25, 0.45))
-    ang_clamped = math.degrees(math.atan2(0.45, 0.45))
-    rot_err = ang_clamped - ang_true  # 45.0 - 29.0546 = 15.95 deg (or 17.35 deg for (0.48,0.25)*1.8 -> (0.48,0.45))
-    # 2. Hyperbolic X-point saddle psi(R,Z) = 0.5*(R-3)^2 - 0.5*(Z+1)^2 has grad psi = 0 AND det(H) = -1 < 0 (accepted by find_axis!)
-    psi_rr, psi_zz, psi_rz = 1.0, -1.0, 0.0
-    det_hessian = psi_rr * psi_zz - psi_rz ** 2
-    assert abs(blowup - 7.4300837) < 1e-5 and rot_err > 15.9 and det_hessian < 0.0
-    return f"SolveM2 1.2^11={blowup:.2f}x blow-up, clamp rot={rot_err:.1f} deg; X-point det(H)={det_hessian:.1f}<0 accepted as axis"
+    """DIAG-020 tests the local fit, four-hit polarity and stationary point classification."""
+    import math
+    def f(s):
+        return 0.6 + s * (-2.3 + s * (2.9 - 0.6 * s))
+
+    def slope(s):
+        return -2.3 + 5.8 * s - 1.8 * s * s
+
+    def tangent(s):
+        scale = 0.5 * math.hypot(f(1) - f(0), 1) / math.hypot(slope(s), 1)
+        return slope(s) * scale, scale
+
+    def midpoint(u, v):
+        r = (f(0) + f(1)) / 2 + (u[0] - v[0]) / 4
+        s = 0.5 + (u[1] - v[1]) / 4
+        return f(s) - r, -slope(s)
+
+    u, v = tangent(0), tangent(1)
+    for _ in range(11):
+        residual, grad_s = midpoint(u, v)
+        a, b, c, d = u[0] / 4, -v[0] / 4, u[1] / 4, -v[1] / 4
+        det = a * d - b * c
+        e, h = residual / 2, residual / (2 * grad_s)
+        du, dv = (d * e - b * h) / det, (a * h - c * e) / det
+        u = tuple(x * (1 + max(-0.2, min(0.2, du))) for x in u)
+        v = tuple(x * (1 + max(-0.2, min(0.2, dv))) for x in v)
+        after, _ = midpoint(u, v)
+        err = abs(after) / (1 + abs(1 - after) + 1.e-8)
+        assert err <= 1.e-6 or abs(after) <= abs(residual)
+        if err < 1.e-9:
+            break
+    assert err < 1.e-9 and abs(u[0]) > 0.7 > abs(u[1])
+    angle = math.degrees(abs(math.atan2(tangent(0)[0], u[1]) - math.atan(slope(0))))
+    assert abs(angle - 33.19746) < 1.e-4
+    hits = [(r, z) for r in (-0.4, 0.4) for z in (-0.5, 0.5)]
+    for sign in (1, -1):
+        level = sign * 0.09
+        assert all(abs(sign * (z*z - r*r) - level) < 1.e-12 for r, z in hits)
+        group = [z for r, z in hits if (r if level > 0 else z) > 0]
+        assert (group[0] * group[1] < 0) == (sign == 1)
+    x, y = 0.33, 0.67
+    for curvature in (-1, 1):
+        gx, gy = x - 0.5, curvature * (y - 0.5)
+        assert (x - gx, y - gy / curvature) == (0.5, 0.5)
+    return f"Tangent rotates {angle:.2f} degrees. Flux reversal swaps pairing. Newton reaches saddle and minimum."
 
 
 def verify_diag_021():
-    """DIAG-021: plot_grid_3d stale inode_p bending 100% of 3D toroidal curves & temp.f90 missing BigR volume Jacobian."""
-    # Cylindrical torus R0 = 3.0, minor radius a = 1.0: volume integral of p(r) = R - R0 = r*cos(theta)
-    # Planar integral int int r*cos(theta) r dr dtheta = 0, whereas true cylindrical integral int int (R0 + r*cos)*r*cos * 2*pi r dr dtheta = pi^2 * a^4 / 2 > 0!
-    a = 1.0
-    planar_int = 0.0
-    cyl_int = 0.5 * (math.pi ** 2) * (a ** 4)
-    # Stellarator toroidal Bezier endpoint control error |delta xb(3)| = |uv_stale - uv_0| * dphi / 3
-    dphi = 2.0 * math.pi / (5 * 8)  # W7-X 5-period, 8 planes/period
-    ctrl_err_m = 1.2 * dphi / 3.0   # ~0.0628 m = 6.28 cm for |d(dR/dphi)| = 1.2 m/rad
-    assert cyl_int > 4.9 and planar_int == 0.0 and ctrl_err_m > 0.06
-    return f"W7-X stale inode_p Bezier shift={100*ctrl_err_m:.2f} cm; temp.f90 planar={planar_int:.1f} vs cyl={cyl_int:.2f}"
+    """Compare interior cubic plot coordinates with matching and stale end tangents."""
+    import math
+    dphi = 2 * math.pi / (5 * 4)
+
+    def radius(s, derivative):
+        controls = [3.0, 3.0, 3.0 - derivative * dphi / 3, 3.0]
+        for _ in range(3):
+            controls = [(1 - s) * x + s * y for x, y in zip(controls, controls[1:])]
+        return controls[0]
+
+    errors = [radius(i / 10, 1.2) - radius(i / 10, 0.0) for i in range(11)]
+    assert errors[0] == errors[-1] == 0.0
+    assert math.isclose(errors[7], -0.05541769440932395, abs_tol=1e-8)
+    assert all(math.isclose(e, -1.2 * dphi * (i / 10)**2 * (1 - i / 10), abs_tol=1e-14)
+               for i, e in enumerate(errors))
+    return f"Synthetic cubic displacement at s=0.7 is {errors[7]:.6f} m, zero at both endpoints"
 
 
 def verify_diag_022():
@@ -6217,36 +6256,43 @@ def verify_part_042():
 
 
 def verify_diag_025():
-    """DIAG-025: hdf5_io_module reqdims_in=0 global allocation, H5S_ALL sub-slice column corruption, & H5close_f teardown."""
-    # Reproduce live mpif90+HDF5 test results analytically:
-    # 1. reqdims_in = [2, 0] with '< 1' check replaces 0 with maxdims = 3 -> allocates (2, 3) instead of (2, 0)
-    maxdims = [2, 3]
-    reqdims_in = [2, 0]
-    dims_buggy = [maxdims[i] if reqdims_in[i] < 1 else reqdims_in[i] for i in range(2)]
-    dims_fixed = [maxdims[i] if reqdims_in[i] < 0 else reqdims_in[i] for i in range(2)]
-    # 2. Column-major (4, 3) workspace saved with dim1=2, dim2=3 and H5S_ALL reads flat 6 elements: col 2 gets rows 3:4 of col 1!
-    work_col_major = [11.0, 21.0, 991.0, 992.0, 12.0, 22.0, 993.0, 994.0, 13.0, 23.0, 995.0, 996.0]
-    saved_col2_buggy = work_col_major[2:4]  # [991.0, 992.0]!
-    saved_col2_fixed = [work_col_major[4], work_col_major[5]]  # [12.0, 22.0]
-    assert dims_buggy == [2, 3] and dims_fixed == [2, 0] and saved_col2_buggy == [991.0, 992.0] and saved_col2_fixed == [12.0, 22.0]
-    return f"reqdims_in=[2,0] allocates {dims_buggy} vs {dims_fixed}; (4,3)->(2,3) H5S_ALL writes col2={saved_col2_buggy} vs {saved_col2_fixed}"
+    """Model the particle partition, extent substitution and Fortran column strides."""
+    n, ranks = 3, 4
+    local = [n // ranks + int(i < n % ranks) for i in range(ranks)]
+    offset = sum(local[:-1])
+    extent, request = (2, n), (-1, local[-1])
+    selected = tuple(d if k < 1 else k for d, k in zip(extent, request))
+    expected = tuple(d if k == -1 else k for d, k in zip(extent, request))
+    assert local == [1, 1, 1, 0] and offset == n
+    assert selected == (2, 3) and offset + selected[1] > n
+    assert expected == (2, 0) and offset + expected[1] == n
+    columns = [(11, 21, 991, 992), (12, 22, 993, 994), (13, 23, 995, 996)]
+    memory = [x for col in columns for x in col]
+    packed = [x for col in columns for x in col[:2]]
+    assert memory[2:4] == [991, 992] and packed[2:4] == [12, 22]
+    return f"Particle offset {offset}, expanded shape {selected} vs {expected}, flat vs packed column 2 {memory[2:4]} vs {packed[2:4]}"
 
 
 def verify_diag_026():
-    """DIAG-026: determine_boundary_flux inward normal (-1x) & jorek_to_helena double MU_zero formatting B = 0.000000."""
-    # 1. Counter-clockwise circle (R,Z) = (R0 + a cos s, a sin s): tangent (R_s, Z_s) = (-a sin s, a cos s)
-    # Outward radial vector is (cos s, sin s); buggy n_perp = (-Z_s, R_s) = (-a cos s, -a sin s) -> dot product = -a < 0 (INWARD!)
-    a = 1.0
-    s = 0.7
-    r_out = (math.cos(s), math.sin(s))
-    n_buggy = (-a * math.cos(s), -a * math.sin(s))
-    dot_inward = r_out[0] * n_buggy[0] + r_out[1] * n_buggy[1]
-    # 2. jorek_to_helena: dp_dpsi_JU = mu0 * dp_dpsi_SI ~ -0.15; multiplying by MU_zero again gives -1.88e-7 -> f10.6 prints ' -0.000000'!
-    mu0 = 4.0e-7 * math.pi
-    dp_dpsi_ju = -0.15
-    formatted_buggy = f"{dp_dpsi_ju * mu0:10.6f}".strip()
-    assert dot_inward < -0.99 and formatted_buggy in ("-0.000000", "0.000000")
-    return f"determine_boundary_flux normal.r_out={dot_inward:.2f} (inward -1x); jorek_to_helena double MU_zero formats '{formatted_buggy}'"
+    """Check normal orientation, absolute-flux invariance and scalar HELENA output."""
+    import math
+    radial = (0.8, 0.6, 0.0)
+    toroidal = (0.5, 0.25, 3.0)
+    for direction in (1, -1):
+        rs, zs = -0.6 * direction, 0.8 * direction
+        normal = (-zs, rs, (toroidal[0] * zs - rs * toroidal[1]) / toroidal[2])
+        dot = lambda v: sum(x * y for x, y in zip(v, normal))
+        assert math.isclose(dot(toroidal), 0.0, abs_tol=1e-14)
+        assert math.isclose(dot(radial), -direction)
+    def flux(samples):
+        return sum(samples), sum(map(abs, samples))
+    assert flux([2, -1]) == (1, 3) and flux([-2, 1]) == (-1, 3)
+    assert flux([1, -1]) == (0, 2) and flux([0, 0]) == (0, 0)
+    axis_df2 = 1.0 - (0.0 - 0.0) / (1.0 - 0.0)
+    scalar = [4e-7 * math.pi * r**2 * (-0.15) / axis_df2 for r in (1, 3)]
+    shown = [f"{value:10.6f}".strip() for value in scalar]
+    assert shown == ["-0.000000", "-0.000002"]
+    return f"normal dot radial = -J, exact tangency gives 0/0, B at Rgeo=1 and 3 gives {shown}"
 
 
 def verify_diag_027():
@@ -6328,81 +6374,20 @@ def verify_diag_031():
 
 
 def verify_diag_032():
-    """DIAG-032: Live minimal-engine audit — find_flux_surfaces xpoint=.f. sNaN & 0==0 false Xneigh=1, export_helena sNaN, & import_restart SIGSEGV."""
-    # 1. find_flux_surfaces.f90:218-327 on a 4-crossing boundary/axis element with xpoint=.false.
-    xpoint = False
-    xcase = 1         # LOWER_XPOINT (preset_parameters.f90:20 default)
-    UPPER_XPOINT = 2
-    es_ielm_xpoint = (0, 0)     # equil_info.f90:193 skips find_xpoint when xpoint=.false.
-    es_r_xpoint = (0.0, 0.0)
-    es_z_xpoint = (0.0, 0.0)
-    neighbours = (0, 12, 13, 14)  # boundary/axis edge has neighbour == 0
-
-    # 4 crossings in non-angular order; atan2 around centroid (0.5, 0.5) sorts to [4, 1, 3, 2]
-    r_psi = [0.2, 0.8, 0.2, 0.8]
-    s_psi = [0.8, 0.2, 0.2, 0.8]
-    r_av = sum(r_psi) / 4.0
-    s_av = sum(s_psi) / 4.0
-    tht = [math.atan2(s_psi[k] - s_av, r_psi[k] - r_av) for k in range(4)]
-    tht = [a + 2.0 * math.pi if a < 0.0 else a for a in tht]
-    itht_sorted = [k + 1 for k in sorted(range(4), key=lambda idx: tht[idx])]
-    assert itht_sorted == [4, 1, 3, 2]
-
-    # Bug 1b (L273-284): unguarded Xneigh search matches neighbours(1)==0 == ES%i_elm_xpoint(1)==0!
-    xneigh = 0
-    for i_neigh in neighbours:
-        if (xcase != UPPER_XPOINT) and (i_neigh == es_ielm_xpoint[0]):
-            xneigh = 1
-            break
-    assert (not xpoint) and xneigh == 1
-
-    # Case A: element wholly in Z > 0 -> L312-326 destroys atan2 sort [4,1,3,2] -> [1,2,3,4] (X-crossing!)
-    rr_a = [10.4, 10.6, 10.4, 10.6]
-    zz_a = [0.4, 0.2, 0.2, 0.4]
-    itht_a = list(itht_sorted)
-    if not (max(rr_a) > es_r_xpoint[xneigh - 1] and min(rr_a) < es_r_xpoint[xneigh - 1]):
-        ic = 0
-        for k in range(4):
-            if zz_a[k] > es_z_xpoint[xneigh - 1]:
-                itht_a[ic] = k + 1
-                ic += 1
-        for k in range(4):
-            if zz_a[k] < es_z_xpoint[xneigh - 1]:
-                itht_a[ic] = k + 1
-                ic += 1
-    assert itht_a == [1, 2, 3, 4] and itht_a != itht_sorted
-
-    # Case B: midplane-straddling element with ZZg(1)==0.0 -> strict >/< gives icount=3, drops k=1, duplicates k=2!
-    zz_b = [0.0, -0.2, -0.2, 0.2]
-    itht_b = list(itht_sorted)
-    ic_b = 0
-    for k in range(4):
-        if zz_b[k] > es_z_xpoint[xneigh - 1]:
-            itht_b[ic_b] = k + 1
-            ic_b += 1
-    for k in range(4):
-        if zz_b[k] < es_z_xpoint[xneigh - 1]:
-            itht_b[ic_b] = k + 1
-            ic_b += 1
-    assert ic_b == 3 and itht_b == [4, 2, 3, 2] and len(set(itht_b)) == 3 and (1 not in itht_b)
-
-    # 2. export_helena.f90:250 — uninitialized psi_xpoint(1) evaluated when xpoint=.f. (or xpoint=.t., ifail=1)
-    psi_axis = -0.28819323
-    ps_gi = -0.28810000
-    psi_xpoint_uninit_snan = float("nan")
-    ratio_snan = (ps_gi - psi_axis) / (psi_xpoint_uninit_snan - psi_axis)
-    assert math.isnan(ratio_snan)
-
-    # 3. mod_import_restart.f90:64-68 — missing `if (ierr /= 0) return` dereferences n_elements=0 grid
-    ierr_from_hdf5 = -1
-    n_elements_empty = 0
-    buggy_calls_update_equil = True   # L64 lacks `if (ierr /= 0) return`
-    fixed_calls_update_equil = (ierr_from_hdf5 == 0)
-    assert buggy_calls_update_equil and (not fixed_calls_update_equil) and n_elements_empty == 0
-    return (
-        f"find_flux_surfaces xpoint=.f.: 0==0 sets Xneigh={xneigh}, destroys itht {itht_sorted}->{itht_a}, "
-        f"midplane Z=0 drops vtx 1 ({itht_b}, ic={ic_b}); export_helena L250 sNaN; import_restart ierr={ierr_from_hdf5} SIGSEGV"
-    )
+    """DIAG-032 tests the four-crossing reorder using actual limiter coordinates."""
+    points = [(11.5, 0), (12, 0.5), (11.5, 1), (11, 0.5)]
+    angles = [math.atan2(z-0.5, r-11.5) % (2*math.pi) for r,z in points]
+    order = sorted(range(4), key=angles.__getitem__)
+    assert order == [1,2,3,0]
+    def reorder(lower_element, enabled, guarded):
+        if (guarded and not enabled) or lower_element not in (0,12,13,14):
+            return order
+        # The four radii exceed R_geo=10, so compare with Z_xpoint(1)=-99.
+        return [i for i,(_,z) in enumerate(points) if z > -99] + [
+            i for i,(_,z) in enumerate(points) if z < -99]
+    assert reorder(0,False,False) == [0,1,2,3]
+    assert reorder(0,False,True) == reorder(42,False,False) == order
+    return "A zero neighbour match changes four-crossing pairing with limiter heights ±99. Guard preserves angular order."
 
 
 def verify_fem_018():

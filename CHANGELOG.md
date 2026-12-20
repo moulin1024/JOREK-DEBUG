@@ -4,6 +4,7 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — T1 review, round 18. Reviewed DIAG-020, DIAG-021, DIAG-025, DIAG-026 and DIAG-032. Retain T1 for live contour, axis and restart paths. The limiter sets heights to −99 and 99. Four crossings can still be mispaired, and floating-point signals depend on the build. Recommend T3 for DIAG-021, DIAG-025 and DIAG-026. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 17. Reviewed DIAG-006, DIAG-010, DIAG-011, DIAG-016 and DIAG-019. Corrected the limiter, crossing, HDF5 and extractor claims and replaced the fixed stellarator heating factor with a field-dependent comparison. Recommend T2 for DIAG-016 and T1 for the other four. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 16. Reviewed VAC-004, VAC-005, VAC-006, VAC-008 and DIAG-002. Retain T1 for VAC-005 and DIAG-002. Recommend T2 for the other three. Verified controller timing, quadrature storage, coil mapping, field reconstruction, legacy energy and pellet rates. The documented feedback increment does not establish a 589-fold error. Registry grades unchanged.
 - **2026-12-20** — T1 review, round 15. Reviewed FEM-015, FEM-018, FEM-019, VAC-001 and VAC-003. Recommend T2 for FEM-019 and retain T1 for the other four. Verified missing crossings, node capacity after import, coil clipping, ideal-wall initialization, response history and physical harmonic slots. Corrected the upper contour loss and fixed wall overshoot claims. Registry grades unchanged.

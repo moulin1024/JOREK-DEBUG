@@ -1,62 +1,45 @@
-# DIAG-025: `hdf5_io_module.f90` Empty-Rank `reqdims_in = 0` Global Allocation/Hyperslab Failure, Non-Contiguous `H5S_ALL` Sub-Slice Write Corruption, Process-Wide `H5close_f` Teardown, & `char_len` Buffer Overflow
+# DIAG-025: Empty particle slabs expand on HDF5 reads and file close disrupts shared Fortran datatypes
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `DIAG-025` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (Live `mpif90` + HDF5 Reproduced: `reqdims_in = 0` Allocates Full Global Dataset `(3, N_global)` on Empty MPI Ranks & Breaks `H5Sselect_hyperslab_f` / MPIO; All 6 `HDF5_array*D_saving[_int]` Pass `H5S_ALL` as `mem_space_id` [Silently Writing Column-1 Tail Into Column 2 With `error = 0`]; `HDF5_close` Calls `H5close_f` Tearing Down All Concurrent Open HDF5 Files [Including IMAS `'hdf5'` Backend]; & `char_len` String Reader Overflows Buffer)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Core HDF5 I/O Infrastructure (`diagnostics/hdf5_io_module.f90`, 1,354+ repository call sites) |
-| **Affected File(s)** | [diagnostics/hdf5_io_module.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L180-L215), [L370-L435](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L370-L435), [L610-L675](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L610-L675), [L850-L925](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L850-L925), [L1310-L1570](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1310-L1570), [L1810-L2020](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1810-L2020), [L2560-L2890](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2560-L2890) |
+| **Affected File(s)** | [diagnostics/hdf5_io_module.f90:143-149](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L143-L149), [diagnostics/hdf5_io_module.f90:895-903](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L895-L903), [diagnostics/hdf5_io_module.f90:1081-1090](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1081-L1090), [diagnostics/hdf5_io_module.f90:1527-1536](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1527-L1536), [diagnostics/hdf5_io_module.f90:1715-1724](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1715-L1724), [diagnostics/hdf5_io_module.f90:2226-2256](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2226-L2256), [diagnostics/hdf5_io_module.f90:2581-2597](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2581-L2597), [diagnostics/hdf5_io_module.f90:3125-3140](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L3125-L3140), [diagnostics/hdf5_io_module.f90:3271-3286](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L3271-L3286), [diagnostics/hdf5_io_module.f90:3414-3429](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L3414-L3429), [diagnostics/hdf5_io_module.f90:3594-3609](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L3594-L3609) |
+| **Affected Models** | `USE_HDF5` particle restart, shared Fortran file and array helpers |
+| **Trigger Conditions** | A particle restart with fewer slots than ranks, a mismatched write or string buffer, or overlapping Fortran file use can trigger these defects. |
+| **Git Provenance** | [`190aa99621`](https://github.com/iterorganization/JOREK/commit/190aa9962176abe6420cd650b093b686e313b8dd) (2024-03-28), [`52812f1566`](https://github.com/iterorganization/JOREK/commit/52812f1566322d5e6ee63b903cd792feecefa8cf) (2012-04-10), [`f028f86206`](https://github.com/iterorganization/JOREK/commit/f028f86206a47cf15a38af5bda6c6638b28cc609) (2024-02-29), [`f1b059df07`](https://github.com/iterorganization/JOREK/commit/f1b059df073164a49163ffb279d49047b7dff805) (2024-12-17) |
 | **Affected Subsystem** | Core `hdf5_io_module` routines used across `jorek2_main`, `kinetic_main`, `mod_particle_io`, `jorek2_IDS` (IMAS), and postprocessors |
-| **Trigger Conditions** | **Bug 1:** Multi-rank particle/field HDF5 reads or writes when any MPI rank holds `0` local particles (`reqdims_in(ii) == 0`); **Bug 2:** Calling any `HDF5_array{2,3}D_saving[_int]` with `dim1 < size(array, 1)` (leading-dimension sub-slice of a larger workspace); **Bug 3:** Closing any HDF5 file via `HDF5_close` while another HDF5 file or IMAS `'hdf5'` IDS pulse is open; **Bug 4:** `HDF5_array1D_reading_char_len` when `char_len /= len(array1D)` |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) *(strictly distinct from [DIAG-010](DIAG-010_hdf5_io_module_stack_overflow_mpio_clobber_leaks_and_matio.md), which covers `*_native_or_gatherv` stack arrays, `H5Pclose_f` clobbering `ierr`, `hid_t` leaks, and `start(4)`)* |
 
 ---
 
-## 1. Detailed Bug Cluster & Mathematical Proofs
+## 1. Findings and controls
 
-### 1.1 `reqdims_in = 0` Converts Zero-Count Reads Into Full `N_global` Allocations & Invalid Out-of-Bounds Hyperslabs (Live `mpif90` + HDF5 Reproduced)
+An isolated mpif90 driver exercised the pinned module with `USE_HDF5`, the `use mpi` branch, serial HDF5 1.14.6 and unused, fail-fast MPIO stubs. These results cover serial transfers only.
 
-In all `HDF5_allocatable_array{1,2,3}D_reading[_int]` routines ([diagnostics/hdf5_io_module.f90:L2560-L2890](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2560-L2890)), negative values (`-1`) are used as a "read full dimension" sentinel via:
-```fortran
-if (reqdims_in(ii) < 1) then
-  dims(ii) = maxdims(ii)
-else
-  dims(ii) = reqdims_in(ii)
-endif
-```
-Because the guard tests `< 1` instead of `< 0`, **passing `reqdims_in(ii) = 0` on an empty MPI rank (`0` local particles!) silently expands `dims(ii)` to the entire global dataset `N_global`**!
-- **Live Verification (`mpif90` + `libhdf5`):** Passing `reqdims_in = [2, 0], start = [0, 0]` on a `(2, 3)` dataset allocated shape **`(2, 3)` instead of `(2, 0)`** (`312 MB` per empty rank across 13 particle arrays at $N_{\text{global}} = 10^6$!). Worse, on any empty worker rank whose prefix-sum offset is `start = N_global > 0`, requesting `start = N_global, count = N_global` selects `[N_global, 2*N_global - 1]` past dataset bounds, failing inside `H5Sselect_hyperslab_f`! On the write side, empty rank $P-1$ passes `start = [N_tot], count = [0]` instead of `H5Sselect_none_f(dspace_id, error)`, failing collective MPIO bounds validation when `start == maxdims`.
+### 1.1 Empty reads
 
-### 1.2 All 6 `HDF5_array{1,2,3}D_saving[_int]` Routines Omit `mem_space_id` (`H5S_ALL`), Silently Corrupting Leading-Dimension Sub-Slices With `error = 0` (Live Reproduced)
+[Particle restart](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_io.f90#L631-L654) uses [quotient and remainder](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_allocation.f90#L96-L129) and passes [local counts and prefix offsets](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_io.f90#L680-L704). With three slots on four ranks the last requests zero at offset three. [Real rank 2](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L3125-L3140), real ranks 3–5 and integer rank 2 replace each count below one with the current extent when both optional arguments are supplied. [Rank 1 preserves zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2445-L2456). The [MPI tests](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/tests/mod_hdf5_io_module_mpi_test.f90#L745-L760) exercise positive counts and a negative sentinel.
 
-In `HDF5_array2D_saving`, `HDF5_array3D_saving`, and their `_int` counterparts (`L610-L925, L1810-L2020`), JOREK creates a file dataspace `dspace_id` of shape `[dim1, dim2]` (`[dim1, dim2, dim3]`), then calls:
-```fortran
-call H5Dwrite_f(dset_id, H5T_NATIVE_DOUBLE, array2D, dims, error, xfer_prp=plist_id)
-```
-omitting both `mem_space_id` and `file_space_id` (so both default to `H5S_ALL_F`)! Because `array2D` is declared assumed-shape `real*8, dimension(:,:)` (or `array2D(1,1)` contiguous pointer), libhdf5 reads `dim1 * dim2` contiguous elements in column-major memory order ignoring `size(array2D, 1)` whenever `dim1 < size(array2D, 1)`.
-- **Live Verification (`mpif90` + `libhdf5`):** Calling `HDF5_array2D_saving(fid, work, 2, 3, 'sub')` on a `(4, 3)` workspace `work` where `work(1:2, 2) = [12, 22]` and `work(3:4, 1) = [991, 992]` returned **`error = 0`** and wrote **`[991.0, 992.0]` into Column 2** of the HDF5 dataset!
+On a (2,3) dataset, request (2,0) allocated (2,3) and read everything at origin. At offset (0,3) the expanded selection call succeeded, validation failed and H5Dread reported an extent error. The wrapper loses that status. The actual zero-count selection validated there. Collective write failure is unproven. The [copy loop](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_types.f90#L878-L892) takes zero iterations, so active particle loss and million-particle duplication do not follow from this split.
 
-### 1.3 `HDF5_close` Calls Process-Wide `H5close_f()` (`L195-L212`), Tearing Down All Concurrent Open HDF5 Files & IMAS `'hdf5'` Pulse Handles (Live Reproduced)
+### 1.2 Leading dimensions
 
-`HDF5_close` calls `H5Fclose_f(file_id, error)` followed immediately by **`call H5close_f(error)`**! In HDF5, `H5close_f` (`H5close()`) flushes and **invalidates every open `hid_t` handle across the entire OS process**.
-- **Live Verification (`mpif90` + `libhdf5`):** Opening `fid1` and `fid2`, then calling `HDF5_close(fid1)`, caused the very next `H5Dcreate_f` on `fid2` to fail with **`err = -1`**! In `jorek2_IDS` (`communication/IMAS/jorek2_IDS.f90`, where IMAS AL5's default backend is `'hdf5'`), closing each JOREK timestep `jorek00*.h5` via `HDF5_close` tears down the active IMAS HDF5 pulse file underneath `ids_put_slice`!
+[Without start](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L1527-L1536) the numeric writers assume packed data. Saving a (4,3) workspace as (2,3) returned column two (991,992) instead of the explicitly packed control (12,22). This requires a stride mismatch across columns or planes. Rank 1 has no such stride. Offset writes supply both spaces. No production mismatch was established.
 
-### 1.4 `HDF5_array1D_reading_char_len` Buffer Overflow / Stride Scrambling (`L1510-L1565`)
+### 1.3 Shared lifetime
 
-`HDF5_array1D_reading_char_len(file_id, array1D, dim1, char_len, name, ...)` sets the HDF5 memory datatype size via `H5Tset_size_f(filetype, char_len, error)` instead of `len(array1D)`. In Fortran, `character(len=L) :: array1D(dim1)` has fixed stride `L` bytes per element in memory: when `char_len > len(array1D)`, `H5Dread_f` overflows `array1D` by `(char_len - L) * dim1` bytes; when `char_len < len(array1D)`, elements `2..dim1` are packed at stride `char_len` into the first `char_len * dim1` bytes of `array1D`, scrambling every element!
+After [closing file one](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L143-L149), H5Iis_valid still accepted file two. Dataset creation with H5T_NATIVE_DOUBLE failed with “not a datatype” and succeeded on that same file after H5open_f. [IMAS opens a pulse](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L182-L198) before [restart import](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L231-L238), but this does not demonstrate backend handle loss.
 
----
+### 1.4 String stride
 
-## 2. Minimal Reproduction
+The [explicit-length reader](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/hdf5_io_module.f90#L2226-L2256) has no pinned caller. Reading AB and CD into length-four strings with `char_len=2` packed ABCD into entry one. Four preserved both entries. Larger widths risk overrunning storage.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_diag_025`).
+## 2. Repair
 
----
+Preserve zero, reserve −1 for full extents, use empty selections, propagate transfer errors, validate shapes or pack slices, use the actual character width and finalize Fortran HDF5 once after all users finish.
 
-## 3. Fix Proposals
+## 3. Git history
 
-1. In all `HDF5_allocatable_array*D_reading[_int]` routines, test `if (reqdims_in(ii) < 0)` (treating `0` as an exact zero-length allocation) and call `H5Sselect_none_f` on both memory and file dataspaces whenever `any(dims == 0)` in reads and collective writes.
-2. In all `HDF5_array*D_saving[_int]` routines, pass an explicit `mem_space_id` matching `shape(array)` with hyperslab `count = [dim1, ...]` (or pass contiguous slice `array2D(1:dim1, 1:dim2)`).
-3. Remove `call H5close_f(error)` from `HDF5_close` (`H5Fclose_f` suffices; libhdf5 cleans up at process exit).
-4. Set the HDF5 memory datatype size to `int(len(array1D), SIZE_T)` in `HDF5_array1D_reading_char_len`.
+[`52812f1566`](https://github.com/iterorganization/JOREK/commit/52812f1566322d5e6ee63b903cd792feecefa8cf) added packed 2D saving on 2012-04-10. [`f028f86206`](https://github.com/iterorganization/JOREK/commit/f028f86206a47cf15a38af5bda6c6638b28cc609) added per-file H5close_f on 2024-02-29. [`190aa99621`](https://github.com/iterorganization/JOREK/commit/190aa9962176abe6420cd650b093b686e313b8dd) added the count substitution on 2024-03-28. [`f1b059df07`](https://github.com/iterorganization/JOREK/commit/f1b059df073164a49163ffb279d49047b7dff805) introduced the explicit string width on 2024-12-17.
