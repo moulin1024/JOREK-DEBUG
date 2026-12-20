@@ -174,7 +174,7 @@
       }
     }
     if (base === "CHANGELOG.md") return "#/changelog";
-    if (base === "README.md") return "#/";
+    if (clean === "README.md") return "#/";
     return `${state.portal.meta.repo_url}/blob/main/${clean}`;
   }
 
@@ -985,12 +985,13 @@
           <h1>JOREK publication exposure (2020–2026)</h1>
           <p class="hero-subtitle">
             Across ${counts.studies} papers, ${counts.comparisons} comparisons yielded
-            <strong>${counts.rerun} rerun candidates</strong>, ${counts.check_inputs} input checks
+            <strong>${counts.rerun} conditional rerun candidates</strong>, ${counts.check_inputs} input checks
             and ${counts.excluded} exclusions. No corrected rerun has established a change to a published result.
             The letter grades retain the original review priorities.
           </p>
         </div>
         <div class="hero-actions">
+          <button type="button" class="btn" data-impact-jump="new t0 findings">${counts.new_t0} new T0 findings ↓</button>
           <button type="button" class="btn" data-impact-jump="figure comparisons">${counts.figures} source figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
@@ -1095,7 +1096,7 @@
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> report covers the ten promoted findings and earlier paper review priorities.</p>
+          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> report covers new T0 findings, earlier promotions and paper review priorities.</p>
         </div>
       </section>
 
