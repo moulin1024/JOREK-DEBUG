@@ -1,5 +1,7 @@
 # Deuterium recombination in model600 and kinetic_main
 
+See also the [1T and 2T temperature comparison](temperature.md) for PART-046 and the [ionisation pulse](../kinetic_gears/README.md) for PART-047. Both reuse this mesh and atomic data.
+
 ## Coupled simulation
 
 The [runtime report](coupled.md) gives the build and run commands for the full particle and fluid steps. It compares the integrated ion loss with the weights of the surviving neutral markers, verifies the nitrogen charge projection and measures the pressure response in [1T](coupled_1T.csv) and [2T](coupled_2T.csv).

@@ -62,6 +62,8 @@ CUES = {
     "PART-043": ("charge exchange|cx", IMP, KIN + "|neutral"),
     "PART-044": (KIN, NEUTRAL, "recombination", "deuterium|hydrogen|density floor|particle balance"),
     "PART-045": (KIN, NEUTRAL, IMP, "recombination|continuum radiation|continuum cooling"),
+    "PART-046": (KIN, NEUTRAL, TWO + "|ion temperature", "ionization|line radiation|atomic rate"),
+    "PART-047": (KIN, NEUTRAL, "ionization|particle balance", "gears|gear scheme|bdf2|time step|gas puff"),
     "SRC-001": ("asdex|aug|dmv", "mgi|massive gas injection|gas valve|valve opening"),
     "SRC-005": ("upper x point|upper divertor|upper single null|double null", "source|heating|private flux"),
     "SOLV-009": (FULL, "parallelization|mpi|rank|toroidal field|f profile|rmp"),

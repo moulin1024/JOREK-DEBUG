@@ -2,7 +2,7 @@
 
 Boxes mark quantities to recompute in the original runs. A solid outline indicates that the paper specifies a testable calculation. A dashed outline means at least one proposed mechanism depends on an unverified setting, code version or diagnostic. Neither style establishes that a published result changed. Select a figure to open the original without annotations.
 
-The [figure index (CSV)](./publication_plots.csv) identifies 178 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
+The [figure index (CSV)](./publication_plots.csv) identifies 182 figures in 98 works, including those referenced without reproduction. PDF page numbers include cover sheets. Each row links a plotted quantity to one error and its [evidence classification](./publication_evidence.md).
 
 ## Edge stability and heat transport
 
@@ -234,12 +234,16 @@ The [figure index (CSV)](./publication_plots.csv) identifies 178 figures in 98 w
 
 ![Y.C. Liang 2026, Fig. 9. Vertical profiles of radiation, temperature, neutral and impurity density, ionization and recombination during increased nitrogen seeding.](./figures/ycliang_2026_fig9.png)
 
-**Figure S53.** At 64 ms the recombination peak in (f) lies below the impurity radiation maximum in (a). Recover the original low-temperature cutoff before testing [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) in this cold region (b). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), separate deuterium volume births from recycling and gas fueling before comparing the neutral profiles in (c). The plotted neutral density cannot determine the ion density threshold. [Y.C. Liang et al. (2026), Fig. 9](https://doi.org/10.1063/5.0326876).
+**Figure S53.** At 64 ms the recombination peak in (f) lies below the impurity radiation maximum in (a). Recover the original low-temperature cutoff before testing [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) in this cold region (b). For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), separate deuterium volume births from recycling and gas fueling before comparing the neutral profiles in (c). The plotted neutral density cannot determine the ion density threshold. If the fluid used Gears, compare the moving ionization peak in (e) after matching the source history for [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md). [Y.C. Liang et al. (2026), Fig. 9](https://doi.org/10.1063/5.0326876).
 
 ![S.Q. Korving 2023, Fig. 7. Kinetic neutral calculations of inner, outer and total target power versus upstream density with and without drifts.](./figures/korving_2023_fig7.png)
 
 **Figure S54.** The inner target load with drifts falls toward zero as upstream density rises. For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md), first check the original ion sink, marker weights and group list. If the integrated sources differ, repeat the scan and compare the density at which the inner target load falls. The impurity-free benchmark cannot test the contribution of impurity electrons. [S.Q. Korving et al. (2023), Fig. 7](https://doi.org/10.1063/5.0135318).
 
-Figures S18–S54 reproduce the cited plots under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except for Figure S33, which uses [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The captions and removable boxes are our annotations.
+![S.Q. Korving 2023, Fig. 12. Total divertor power against upstream density after the gas puff. The color scale indicates time and red points show steady states.](./figures/korving_2023_fig12.png)
+
+**Figure S55.** The descending curve up to the 5 ms line is the first comparison for [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md). Record the ionization transfer at every fluid step. The displayed transient points are 100 steps apart. Red points are separate steady states. Korving’s thesis (PDF 137, Figure 3.12) reports the same trajectory. [S.Q. Korving et al. (2023), Fig. 12](https://doi.org/10.1063/5.0135318).
+
+Figures S18–S55 reproduce the cited plots under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except for Figure S33, which uses [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The captions and removable boxes are our annotations.
 
 [Main article](./publication_impact_report.md) · [Study selection and evidence](./publication_evidence.md)

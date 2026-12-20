@@ -7431,6 +7431,53 @@ def verify_part_045():
     return "At equal impurity charge and D density, recombination is 55.31% low at 2 eV. The corrected continuum term changes sign at 1.7 eV."
 
 
+def verify_part_046():
+    """Equal Ti and Te give one species temperature in 1T and in the fluid."""
+    # The pinned JOREK conversion uses this value of the elementary charge.
+    h = 4e-4 / (MU_ZERO * 1.602176565e-19 * 1e20)
+
+    def smooth(t):
+        return t if t >= h else h * (1 + math.exp(2 * t / h - 2)) / 2
+
+    assert_close(smooth(2 * 5) / 2, 6.806273351429068)
+    assert_close(smooth(5), 12.157584571530647)
+    assert h / 2 < 10 < h
+    assert_close(smooth(2 * 10) / 2, 10)
+    assert_close(smooth(10), 13.612546702858136)
+    assert_close(smooth(2 * 25) / 2, smooth(25))
+    # Measured 96_h rate coefficients at 10 and 13.61255 eV, in m^3/s.
+    reference, particle = 9.701078090352397e-15, 1.4811276416204225e-14
+
+    def loss(rate):
+        return -math.expm1(-rate * 5e19 * 5e-7)
+
+    assert_close(loss(reference), 0.2153574006)
+    assert_close(loss(particle), 0.3094603671)
+    assert_close(loss(particle) / loss(reference) - 1, 0.4369618423)
+    return "At 10 eV the 2T particle correction gives 13.61 eV and increases the ion gain by 43.70%."
+
+
+def verify_part_047():
+    """A closed pulse changes the fluid inventory when the Gears interval changes."""
+    for ratio, limit in ((0.1, 0.675), (1, 1), (2, 22 / 15)):
+        for mode in ("gears", "euler", "history"):
+            previous = increment = total = 0.0
+            for step in range(1, 51):
+                q = float(step == 3)
+                r = ratio if step == 4 else 1.0
+                z = 0.0 if mode == "euler" else r / (1 + r)
+                source = (1 + z) * q - z * r * previous if mode == "history" else q
+                increment = (source + z * r * increment) / (1 + z)
+                total += increment
+                if mode != "gears":
+                    assert_close(increment, q)
+                elif step == 3:
+                    assert_close(increment, 2 / 3)
+                previous = q
+            assert_close(total, limit if mode == "gears" else 1.0, rel_tol=1e-12)
+    return "Gears retains 67.5% or 146.67% of an isolated pulse after a step change. Matching the source history restores balance."
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -7568,6 +7615,8 @@ TESTS = [
     ("PART-043", verify_part_043),
     ("PART-044", verify_part_044),
     ("PART-045", verify_part_045),
+    ("PART-046", verify_part_046),
+    ("PART-047", verify_part_047),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),

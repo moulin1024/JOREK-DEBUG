@@ -2,19 +2,21 @@
 
 This repository tracks physics, mathematical, numerical and software findings in JOREK. Each record links to source evidence and describes the conditions under which the issue can occur.
 
-> **Registry · 20 December 2026.** The current registry contains **22 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
+> **Registry · 20 December 2026.** The current registry contains **24 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
 >
-> **New T0 reports.** [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) measure particle balance and the electron-density dependence of deuterium recombination. See the [coupled 1T and 2T runs](verification/kinetic_recombination/coupled.md) for reproduction commands, numerical controls and measured results.
+> **Kinetic ionisation.** [PART-046](particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) measures the change in ionisation and line radiation when a 2T plasma uses the full temperature threshold for each species. [PART-047](particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) measures a loss or excess of ions when the Gears timestep changes after a neutral pulse. See the [temperature comparison](verification/kinetic_recombination/temperature.md) and [pulse experiment](verification/kinetic_gears/README.md).
+>
+> **Kinetic recombination.** [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) measure particle balance and the electron-density dependence of deuterium recombination. See the [coupled 1T and 2T runs](verification/kinetic_recombination/coupled.md) for reproduction commands, numerical controls and measured results.
 >
 > **Mixed-species calculations.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
 >
-> **[Publication impact assessment](reports/publication_impact_report.md).** The report identifies 60 tests of 17 numerical errors across 46 of the 131 works examined, including a [deuterium recombination comparison](https://doi.org/10.1063/5.0326876) in ASDEX Upgrade. Each assessment links the error to a published calculation and identifies the observable that could change. No change in a published conclusion has been demonstrated. [Article (PDF)](output/pdf/jorek-publication-impact.pdf) · [Study assessments](reports/publication_assessments.csv) · [Methods](reports/publication_evidence.md) · [Figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
+> **[Publication impact assessment](reports/publication_impact_report.md).** The report identifies 62 comparisons for 18 numerical errors across 48 of the 131 works examined, including the [ITER gas-puff transient](https://doi.org/10.1063/5.0135318) and a [deuterium recombination comparison](https://doi.org/10.1063/5.0326876) in ASDEX Upgrade. Each assessment links the error to a published calculation and identifies the observable that could change. No change in a published conclusion has been demonstrated. [Article (PDF)](output/pdf/jorek-publication-impact.pdf) · [Study assessments](reports/publication_assessments.csv) · [Methods](reports/publication_evidence.md) · [Figures](reports/publication_figures.md) · [Bibliography](reports/publication_bibliography.csv)
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
 - [Software risk assessment](https://moulin1024.github.io/JOREK-DEBUG/) and [findings register](https://moulin1024.github.io/JOREK-DEBUG/#/findings). Select a severity or component to review the conditions, potential impact, source evidence and remediation for each finding. Print the executive brief or export the filtered register as CSV.
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **240** tracked bug records (**202** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**238/238 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **242** tracked bug records (**204** Open, **37** PR / Branched Fixes, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**240/240 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -47,8 +49,9 @@ JOREK-DEBUG/
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
 │   ├── mixed_species/                         # Optional pinned Fortran tests for three T0 findings
-│   ├── kinetic_recombination/                 # Deuterium particle balance and continuum cooling
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (238 checks)
+│   ├── kinetic_recombination/                 # Deuterium balance, continuum cooling and ionisation rates
+│   ├── kinetic_gears/                         # Time integration of kinetic ionisation
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (240 checks)
 ├── reports/                                   # T1 review, broad audit, publication and refactoring reports
 │   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
@@ -202,7 +205,9 @@ JOREK-DEBUG/
 │   ├── PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md
 │   ├── PART-043_kinetic_cx_impurity_electron_density.md
 │   ├── PART-044_kinetic_recombination_particle_balance.md
-│   └── PART-045_kinetic_recombination_impurity_electrons.md
+│   ├── PART-045_kinetic_recombination_impurity_electrons.md
+│   ├── PART-046_kinetic_2t_temperature_correction.md
+│   └── PART-047_kinetic_gears_ionisation_balance.md
 ├── sources_and_injection/                     # MGI, SPI, pellet, & core heat/particle source modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
@@ -492,6 +497,8 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`PART-043`** | [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | **Critical (T0)** | Open | `kinetic_main` with `model600` feedback in one or two temperatures | A hydrogenic `ncs` group with `use_kin_cx`, a nonzero CCD rate and positive projected charge from an `ics` group in the same cell. | [`2482a5222`](https://github.com/iterorganization/JOREK/commit/2482a5222bb12fc8e734a1f7a32a747c4d6048fe) | At 10 eV in the mixed test, the probability per 0.5 μs step is 58.57% versus 35.64% with hydrogenic partners. |
 | **`PART-044`** | [PART-044](particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Kinetic volume recombination at positive density below the smoothing threshold or with multiple receiving groups | [`afd1e2514`](https://github.com/iterorganization/JOREK/commit/afd1e2514838636d97434a0c4b82b199a583d705) | At 10¹⁶ m⁻³ and a smoothing threshold of 10¹⁷ m⁻³, one group gains 33.948 times the ion loss. Two receivers double the gain even above threshold. |
 | **`PART-045`** | [PART-045](particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Recombining kinetic D with projected impurity charge in the same cell | [`d36364b60`](https://github.com/iterorganization/JOREK/commit/d36364b608772313c59c1b953469403d0cffc803) | At 2 eV with impurity charge equal to the deuterium ion density the rate is 55.31% too low. At 1.7 eV the corrected continuum term changes sign. |
+| **`PART-046`** | [PART-046](particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (2T) | Kinetic D ionisation or line radiation below the total temperature threshold | [`9c44d29d8`](https://github.com/iterorganization/JOREK/commit/9c44d29d8457c52e8f344930be415ec82a4eba90) | At 10 eV the particle lookup uses 13.61 eV, giving 43.70% more ions and 36.44% more line power than the matched 1T case. |
+| **`PART-047`** | [PART-047](particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) | **Critical (T0)** | Open | `kinetic_main`, `model600` (1T and 2T) | Kinetic D ionisation with Gears and a changing source | [`3e1355ce8`](https://github.com/iterorganization/JOREK/commit/3e1355ce8b4ff342901068ed92163086a7e56c07) | After a pulse the fluid gains 67.5% or 146.67% of the ionised atoms when the next step is shortened tenfold or doubled. |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -643,7 +650,7 @@ The earlier audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https:
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 238 analytical and numerical checks):
+Run the full repository validator (README index check, link & line-bound check, plus all 240 analytical and numerical checks):
 
 ```bash
 python3 scripts/check_docs.py
@@ -655,7 +662,7 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`238/238 passed, 0 failed`).
+Expected exit code: `0` (`240/240 passed, 0 failed`).
 
 The [mixed-species tests](verification/mixed_species/README.md) and [kinetic recombination tests](verification/kinetic_recombination/README.md) compile selected JOREK terms against OPEN-ADAS data. Run them separately with the pinned checkout and tables.
 

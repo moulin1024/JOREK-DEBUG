@@ -2,7 +2,7 @@
 
 Five papers include a spurious recombination term in the parallel velocity equation (RMHD-002). First check whether the JOREK versions used for those simulations evaluated the term as printed. If they did, removing it could change predictions of divertor particle flux, halo current, tungsten erosion and thermal quench timing.
 
-We compared the equations and simulation settings reported in 131 works with 240 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 17 numerical errors, we identified 60 comparisons across 46 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
+We compared the equations and simulation settings reported in 131 works with 242 findings at JOREK revision [963d5790a](https://github.com/iterorganization/JOREK/tree/963d5790afd65acc1ee8d770ae205dab9f04b2be). For 18 numerical errors, we identified 62 comparisons across 48 works that could isolate the effect of a correction. We have not rerun the original cases or established a change in any published conclusion.
 
 ## Plasma flow and heat at the wall
 
@@ -84,6 +84,24 @@ Neither condition is established in the ASDEX Upgrade study. A nitrogen group do
 
 For the nitrogen-seeded divertor, distinguish three effects. Test recombination at fixed charge state populations, count deuterium nuclei before transport and repeat charge exchange separately. The [study assessments](./publication_assessments.csv) identify the original figures and the information needed for each test.
 
+## Ionization during a gas puff
+
+### [PART-047](../particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) · The fluid ion gain can lag the loss of neutral atoms
+
+In ITER PFPO-1 simulations, [Korving et al. (2023)](https://doi.org/10.1063/5.0135318) report a fall of about 8.3 MW in divertor power during the first 5 ms after gas reached the plasma. Upstream density rose by about 50%. Figure 12 and Figure 3.12 of Korving’s 2024 thesis show the same trajectory. These two publications provide one test.
+
+The calculation uses kinetic neutrals and the Gears method for the plasma. In the reviewed implementation, ionization removes atoms over one interval, while the fluid density update retains part of its preceding increment. At fixed step this can shift the timing of the transfer even if the inventories agree later. The paper’s steady power balance cannot resolve that difference.
+
+Figure 12 shows points 100 fluid steps apart. In a [controlled pulse](../verification/kinetic_gears/fixed_step.md) at the implied 2.246 μs interval, 99.08% of the pulse ionized during the first active step. The plasma gained ions equal to 66.05% of the pulse. Including the previous source restored the 99.08% gain. By step 100 after injection the difference was below one part per million of the pulse. This experiment measures the exchange in a closed torus. It gives no estimate of the change in megawatts in ITER.
+
+The first check is to recover the accepted fluid intervals and source history. The captions of Figures 12 and 13 imply different intervals. Compare the ion gain from this source with the lost marker weight on every step. Then rerun the first 5 ms with only the source history corrected and compare density and power at equal times.
+
+## Which other runs need checking?
+
+For the [ASDEX Upgrade radiator](https://doi.org/10.1063/5.0326876), the fluid time integrator remains unknown. If it was Gears, repeat the fueling ramp and track the moving ionization front in Figures 9(e) and 11(e). The separate particle and collision intervals do not establish a change in the fluid step.
+
+The [two-temperature correction](../particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) requires separate ion and electron temperatures in the JOREK particle calculation. Both the ITER and ASDEX Upgrade examples used one temperature. None of the 29 works examined for this mechanism establishes its use in a kinetic hydrogen reaction.
+
 ## Particle collisions, erosion and vessel forces
 
 ### [PART-003](../particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md) · The wall model treats deuterium as doubly charged
@@ -110,4 +128,4 @@ For RMHD-002, compare the original parallel momentum routines with Smith (Eq. 4)
 
 ## Supplementary material
 
-[Study index and numerical evidence](./publication_evidence.md) · [Study assessments with error mechanisms](./publication_assessments.csv) · [Bibliography](./publication_bibliography.csv) · [Source figures](./publication_figures.md) · [Coupled recombination tests](../verification/kinetic_recombination/coupled.md)
+[Study index and numerical evidence](./publication_evidence.md) · [Study assessments with error mechanisms](./publication_assessments.csv) · [Bibliography](./publication_bibliography.csv) · [Source figures](./publication_figures.md) · [Coupled recombination tests](../verification/kinetic_recombination/coupled.md) · [Time-resolved ionization test](../verification/kinetic_gears/fixed_step.md)

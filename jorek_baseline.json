@@ -1695,6 +1695,34 @@
         "validation": "Use the same projected electron density for both rate lookups and one external density factor. Test pure deuterium and a prescribed impurity charge."
       }
     },
+    "PART-046": {
+      "doc": "particles_and_rng/PART-046_kinetic_2t_temperature_correction.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Kinetic neutrals use too high a temperature in cold two-temperature plasmas",
+        "impact": "At 10 eV the particle lookup uses 13.61 eV, giving 43.70% more ions and 36.44% more line power than the matched 1T case.",
+        "validation": "Use half the correction of twice each species temperature in 2T. Compare matched 1T and 2T rates and ion gains at 5, 10 and 25 eV."
+      }
+    },
+    "PART-047": {
+      "doc": "particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Gears transfers the wrong number of ionised kinetic neutrals to the fluid",
+        "impact": "After a pulse the fluid gains 67.5% or 146.67% of the ionised atoms when the next step is shortened tenfold or doubled.",
+        "validation": "Give the exchanged mass the same time history as the fluid. Check the cumulative ion gain against neutral loss at every step with changing intervals."
+      }
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",

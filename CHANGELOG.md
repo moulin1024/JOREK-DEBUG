@@ -4,6 +4,10 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Added [58 comparisons of kinetic ionization](reports/publication_evidence.md) across 29 works for PART-046 and PART-047. The article and thesis reporting the ITER PFPO-1 transient give one physical test of the Gears update. The ASDEX Upgrade case depends on the fluid integrator. The [fixed-step measurements](verification/kinetic_gears/fixed_step.md) distinguish a temporary lag from the effect of changing the step.
+
+- **2026-12-20** — Added [PART-046](particles_and_rng/PART-046_kinetic_2t_temperature_correction.md) on the temperature used for kinetic deuterium reactions and [PART-047](particles_and_rng/PART-047_kinetic_gears_ionisation_balance.md) on the Gears ion balance. Both include coupled 1T and 2T measurements and experiments isolating the cause. The registry now contains 242 findings, including 24 T0 records, with 240 analytical and numerical checks.
+
 - **2026-12-20** — Added [51 comparisons of kinetic deuterium recombination](reports/publication_evidence.md) across 25 works for PART-044 and PART-045. The [article](reports/publication_impact_report.md) now identifies 60 testable comparisons across 46 works. [Figures S51–S54](reports/publication_figures.md) locate the ASDEX Upgrade and ITER results to check. The new [1T and 2T calculations](verification/kinetic_recombination/README.md) vary the fraction of electrons supplied by impurities.
 
 - **2026-12-20** — Reproduced PART-044 and PART-045 in [coupled 1T and 2T simulations](verification/kinetic_recombination/coupled.md). The runtime checks compare neutral weights, integrated ion loss, projected impurity charge and the solved pressure response.
