@@ -1027,6 +1027,22 @@
       link.appendChild(img);
     });
     buildToc(mdEl, root.querySelector("#impact-toc-list"));
+    if (!section) {
+      // Link each mechanism to the papers that could test this correction.
+      mdEl.querySelectorAll('h3 a[href^="#/bug/"]').forEach((a) => {
+        const bug = a.getAttribute("href").slice("#/bug/".length);
+        const count = report.summary.testable_by_bug[bug];
+        if (!count) return;
+        const link = document.createElement("a");
+        link.href = `reports/publication_assessments.html?bug=${encodeURIComponent(bug)}`;
+        link.textContent = count === 1 ? "View study evidence" : `View evidence for ${count} studies`;
+        link.className = "study-link";
+        link.setAttribute("aria-label", `${link.textContent} for ${bug}`);
+        link.target = "_blank";
+        link.rel = "noopener";
+        a.closest("h3").appendChild(link);
+      });
+    }
   }
 
   /* ---------- Companion Reports View ---------- */

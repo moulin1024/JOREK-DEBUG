@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Linked 16 errors to 59 testable comparisons in the [publication impact report](reports/publication_impact_report.md). The reader describes the underlying calculation for each of the 318 comparisons, including parallel inertia in the JET pellet plume of Bonfiglio et al. (2026).
+
 - **2026-12-20** — Expanded the [publication assessment](reports/publication_impact_report.md) to all 131 works available in the local JOREK collection. The [study assessments](reports/publication_assessments.csv) cite the pages behind 317 comparisons and explain 13 cases without a specific link. The portal supports searches by author, result and bug.
 
 - **2026-12-20** — Rewrote the [publication assessment](reports/publication_impact_report.md) as a scientific article with separate evidence tables, figures and bibliography. The 121 records include two versions of the same Wouters study, leaving 120 works, 111 available in full text and 104 with simulations. All 27 comparisons and their classifications are unchanged.

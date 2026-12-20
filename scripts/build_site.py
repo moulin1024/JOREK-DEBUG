@@ -122,7 +122,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "How errors in momentum, material and energy balances could affect published fusion plasma simulations.",
+        "How 16 errors in JOREK could change predictions of plasma cooling, instability and damage to the vessel wall.",
         "reports/publication_impact_report.md",
     ),
     (

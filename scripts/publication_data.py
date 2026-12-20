@@ -35,7 +35,7 @@ def check_tables(root, bugs, sources, outcomes, rows):
     a, b, total = map(sum, zip(*expected))
     require(f"| **Total** | **{a}** | **{b}** | **{total}** |" in table, "Incorrect work totals")
 
-    table = text.split("**Table S4.**", 1)[-1]
+    table = text.split("**Table S4.**", 1)[-1].split("\n## ", 1)[0]
     matches = re.findall(r"^\| \[.+?\]\(\.\./([^)]*)\) \| (\d+) \| (\d+) \| (\d+) \|$",
                          table, re.MULTILINE)
     counts = Counter((r["Bug"], r["Assessment"]) for r in rows)
@@ -83,6 +83,8 @@ def summary(root, bugs):
         require(work in ids and archive.get(number, {}).get("Work") == work, f"Unknown edition {number}")
         require(level in RESULTS and ((not bug) if level == RESULTS[-1] else bug in bugs),
                 f"Inconsistent assessment {number} {bug} {level}")
+        require(all(bool(r[key].strip()) == bool(bug) for key in ("Error", "Mechanism")),
+                f"Expected an explanation for every named error, PDF {number} {bug}")
         require(r["Evidence"].strip() and r["Implication"].strip(), f"Missing reasoning for {number}")
         for span in r["Pages"].split(","):
             require(re.fullmatch(r"\d+(-\d+)?", span), f"Invalid citation for PDF {number}")
@@ -111,8 +113,27 @@ def summary(root, bugs):
                     f"Inconsistent screening matrix for {bug}, work {work}")
 
     check_tables(root, bugs, sources, outcomes, rows)
+    testable = defaultdict(set)
+    for (bug, work), levels in comparisons.items():
+        if "Testable" in levels:
+            testable[bug].add(work)
+    article = (Path(root) / "reports" / "publication_impact_report.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^### \[([^]]+)\]\(\.\./([^)]+)\)", article, re.MULTILINE)
+    require(len(headings) == len(testable)
+            and dict(headings) == {bug: bugs[bug]["doc"] for bug in testable},
+            "Each error with a testable comparison must appear once in the main article")
+    index = (Path(root) / "reports" / "publication_evidence.md").read_text(encoding="utf-8").split("**Table S5.**")[-1]
+    by_work = {w["Work"]: w for w in works}
+    entries = re.findall(r"^\| \[([^]]+)\]\(\.\./[^)]+\) [^|]+\| (.+) \|$", index, re.MULTILINE)
+    require(len(entries) == len(testable) and set(dict(entries)) == set(testable),
+            "Table S5 must cover each error discussed in the main article")
+    for bug, references in entries:
+        expected = {by_work[k]["URL"] or "PDF " + k for k in testable[bug]}
+        actual = re.findall(r"\]\((https?://[^)]+)\)|\((PDF \d+)\)", references)
+        require(Counter(a or b for a, b in actual) == Counter(expected), f"Check study citations for {bug}")
     totals = Counter(min(levels, key=RESULTS.index) for levels in outcomes.values())
     return dict(papers=len(ids), full_text=len(ids), studies=len(ids), records=sum(bool(x["Work"]) for x in sources),
                 assessments=len(rows), comparisons=len(comparisons), mechanisms=len({b for b, w in comparisons}),
+                testable_by_bug={b: len(ids) for b, ids in testable.items()},
                 testable=totals[RESULTS[0]], conditional=totals[RESULTS[1]],
                 excluded_only=totals[RESULTS[2]], unlinked=totals[RESULTS[3]])

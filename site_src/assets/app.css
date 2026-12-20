@@ -1037,6 +1037,16 @@ th.sort-active .sort-ind { opacity: 1; color: var(--accent); }
 
 .md-body p { margin: 0 0 13px; }
 
+#impact-md h3 .study-link {
+  display: inline-block;
+  margin-left: .8em;
+  font-size: .8rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
 .publication-nav {
   display: flex;
   flex-wrap: wrap;

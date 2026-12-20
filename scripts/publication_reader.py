@@ -49,8 +49,18 @@ def _files(sources):
 
 def _assessment(row, bugs):
     result, bug = row["Assessment"], row["Bug"]
-    tier, reference = "", ""
+    tier, reference, mechanism = "", "", ""
+    consequence = {
+        "Testable": "What to compare",
+        "Conditional": "What remains unknown",
+        "Excluded": "Why this error does not apply",
+        "No specific link": "Limits of the evidence",
+    }[result]
     if bug:
+        mechanism = (
+            f'<div class="mechanism"><h4>{escape(row["Error"])}</h4>'
+            f'<p>{escape(row["Mechanism"])}</p></div>'
+        )
         item = bugs[bug]
         tier = f'T{item["tier"]}'
         link = REPO + quote(item["doc"])
@@ -67,8 +77,9 @@ def _assessment(row, bugs):
         {reference}
         <span class="pages">PDF {escape(row["PDF"])} · {prefix} {escape(pages)}</span>
       </div>
-      <div><h4>Evidence</h4><p>{escape(row["Evidence"])}</p></div>
-      <div><h4>Implication</h4><p>{escape(row["Implication"])}</p></div>
+      {mechanism}
+      <div><h4>What the study reports</h4><p>{escape(row["Evidence"])}</p></div>
+      <div><h4>{consequence}</h4><p>{escape(row["Implication"])}</p></div>
     </section>"""
 
 
@@ -146,7 +157,7 @@ def build_reader(repo_root, output_file):
   <div class="intro">
     <div>
       <h1>Evidence by study</h1>
-      <p>JOREK simulates magnetically confined plasmas. This review links published calculations to specific errors found in the code.</p>
+      <p>Each entry explains a numerical error in JOREK, identifies the published calculation and shows how to test whether its result could change.</p>
       <p>Each assessment applies only to the calculation described. We did not rerun the simulations. No change to a published conclusion has been demonstrated.</p>
     </div>
     <dl aria-label="How to interpret each result">{legend}</dl>
@@ -253,10 +264,14 @@ details[open] {width: 100%}
 details ul {margin: .5rem 0 0; padding: .15rem 1rem; background: #f1f5f4; list-style: none}
 details li {margin: .6rem 0}
 code {display: block; margin-top: .15rem; font-size: .81rem}
-.entry {display: grid; grid-template-columns: 11rem 1fr 1fr; gap: 1.8rem;
+.entry {display: grid; grid-template-columns: 11rem 1fr 1fr; gap: 1rem 1.8rem;
   border-top: 1px solid var(--line); padding: 1.25rem 0 1.5rem}
 .entry p {font-size: .98rem; line-height: 1.58}
 h4 {font-size: .75rem; color: var(--subtle); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .38rem}
+.context {grid-row: span 2}
+.mechanism {grid-column: 2/-1}
+.mechanism h4 {font-size: 1.09rem; font-weight: 650; color: var(--ink);
+  text-transform: none; letter-spacing: normal; line-height: 1.35}
 .reference {font: 600 .89rem/1.5 ui-monospace, Consolas, monospace; margin-top: .65rem}
 .reference span {font-weight: 500; color: var(--subtle); padding-left: .35rem}
 .pages {display: block; margin-top: .45rem; color: var(--subtle); font-size: .84rem}
@@ -274,7 +289,8 @@ footer {padding: 1rem 0 2.5rem; color: var(--subtle)}
   form {grid-template-columns: 1fr 1fr auto; gap: .6rem}
   .search {grid-column: 1/-1}
   .entry {grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem}
-  .context {grid-column: 1/-1; display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem}
+  .mechanism {grid-column: 1/-1}
+  .context {grid-row: auto; grid-column: 1/-1; display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem}
   .reference, .pages {margin: 0}
 }
 @media (max-width: 620px) {
@@ -378,6 +394,12 @@ result.addEventListener('change', refresh);
 tier.addEventListener('change', refresh);
 reset.addEventListener('click', () => {form.reset(); refresh(); query.focus();});
 printButton.addEventListener('click', () => window.print());
+// Article links select the specific comparisons discussed in the text.
+const initial = new URLSearchParams(location.search);
+if (initial.has('bug')) {
+  query.value = initial.get('bug');
+  result.value = 'Testable';
+}
 form.hidden = printButton.hidden = false;
 filter();
 """
