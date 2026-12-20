@@ -622,6 +622,7 @@ def build_site(repo_root, out_dir):
                         "body_md": markdown.replace("](./figures/", "](reports/figures/"),
                         "github_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{path}",
                     }
+                supplements["figures"]["highlights"] = publication_data.figure_highlights(repo_root)
                 figure_names.update(publication_figures)
                 report["supplements"] = supplements
                 report["summary"] = publication_data.summary(repo_root, manifest["bugs"])

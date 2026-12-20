@@ -966,6 +966,44 @@
   }
 
   /* ---------- Publication Impact View ---------- */
+  function showFigureHighlights(article, highlights) {
+    const controls = document.createElement("div");
+    controls.className = "figure-controls";
+    controls.innerHTML = `
+      <label><input type="checkbox" checked> Show highlights</label>
+      <span class="figure-key">Quantity to retest</span>
+      <span class="figure-key conditional">Depends on model settings</span>
+    `;
+    article.querySelector("p")?.after(controls);
+
+    article.querySelectorAll('img[src^="reports/figures/"]').forEach((img) => {
+      const spec = highlights?.[img.getAttribute("src").split("/").pop()];
+      const link = document.createElement("a");
+      link.className = "figure-plot";
+      link.href = img.src;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.title = "Open original figure at full resolution";
+      link.setAttribute("aria-label", link.title + ". " + img.alt);
+      img.replaceWith(link);
+      link.appendChild(img);
+      if (!spec) return;
+      const [width, height] = spec.size;
+      img.width = width;
+      img.height = height;
+      for (const [left, top, right, bottom] of spec.boxes) {
+        const box = document.createElement("span");
+        box.className = spec.conditional ? "figure-box conditional" : "figure-box";
+        box.setAttribute("aria-hidden", "true");
+        box.style.left = left / width * 100 + "%";
+        box.style.top = top / height * 100 + "%";
+        box.style.width = (right - left) / width * 100 + "%";
+        box.style.height = (bottom - top) / height * 100 + "%";
+        link.appendChild(box);
+      }
+    });
+  }
+
   function renderPublicationImpactView(section = "") {
     setActiveNav("publication-impact");
     const root = document.getElementById("app-root");
@@ -1015,17 +1053,7 @@
     const mdEl = root.querySelector("#impact-md");
     if (!mdEl) return;
     enhanceMarkdownContainer(mdEl);
-    // Keep fine axes and legends readable at the original resolution.
-    mdEl.querySelectorAll('img[src^="reports/figures/"]').forEach((img) => {
-      const link = document.createElement("a");
-      link.href = img.src;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.title = "Open full-size figure in a new tab";
-      link.setAttribute("aria-label", link.title + ". " + img.alt);
-      img.replaceWith(link);
-      link.appendChild(img);
-    });
+    if (section === "figures") showFigureHighlights(mdEl, active.highlights);
     buildToc(mdEl, root.querySelector("#impact-toc-list"));
     if (!section) {
       // Link each mechanism to the papers that could test this correction.

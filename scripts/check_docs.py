@@ -139,6 +139,8 @@ def main():
     errors = []
     try:
         counts = publication_data.summary(repo_root, manifest["bugs"])
+        figures = publication_data.figure_highlights(repo_root)
+        print(f"Checked highlight coordinates and study links for {len(figures)} supplementary figures.")
         print(f"Checked {counts['studies']} works, {counts['assessments']} assessments and their PDF page ranges.")
     except (ValueError, KeyError, OSError) as exc:
         errors.append(f"PUBLICATION EVIDENCE: {exc}")

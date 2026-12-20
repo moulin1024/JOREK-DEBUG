@@ -1,5 +1,7 @@
 """Check the local literature inventory, page citations and study classifications."""
 import csv
+import json
+import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 import re
@@ -17,6 +19,39 @@ def read_csv(root, name):
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
+
+
+def figure_highlights(root):
+    """Validate original PNG coordinates and classify boxes from the cited studies."""
+    reports = Path(root) / "reports"
+    specs = json.loads((reports / "publication_highlights.json").read_text(encoding="utf-8"))
+    text = (reports / "publication_figures.md").read_text(encoding="utf-8")
+    captions = re.findall(r"!\[[^\n]*?\]\(\./figures/([^/)]+)\)\s+\*\*Figure S\d+\.\*\* ([^\n]+)", text)
+    require(len(captions) == len(specs) and set(dict(captions)) == set(specs),
+            "Each supplementary figure needs a caption and a highlight specification")
+    levels = defaultdict(set)
+    for row in read_csv(root, "assessments"):
+        levels[row["Work"], row["Bug"]].add(row["Assessment"])
+    for name, caption in captions:
+        spec = specs[name]
+        with (reports / "figures" / name).open("rb") as image:
+            header = image.read(24)
+        require(len(header) == 24 and header[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG {name}")
+        w, h = struct.unpack(">II", header[16:])
+        require([w, h] == spec["size"], f"Check highlights after resizing {name}")
+        # Each box gives left, top, right, bottom in the original PNG.
+        for x0, y0, x1, y1 in spec["boxes"]:
+            require(0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h, f"Box outside {name}")
+        ids = re.findall(r"\[([A-Z]+-\d{3})\]\(", caption)
+        require(ids and all(levels[spec["work"], b] for b in ids), f"Unassessed study link in {name}")
+        if not spec["boxes"]:
+            require(caption.startswith("Context only."), f"Explain why {name} has no box")
+            continue
+        evidence = [levels[spec["work"], b] for b in ids]
+        require(all(level & {"Testable", "Conditional"} for level in evidence),
+                f"Excluded mechanism highlighted in {name}")
+        spec["conditional"] = any("Testable" not in level for level in evidence)
+    return specs
 
 
 def check_tables(root, bugs, sources, outcomes, rows):
