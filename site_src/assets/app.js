@@ -325,11 +325,16 @@
     });
   }
 
+  function publicationReport() {
+    return (state.portal.reports || []).find((r) => r.slug === "publication_impact_report");
+  }
+
   function renderExplorerView() {
     setActiveNav("explorer");
     const root = document.getElementById("app-root");
     const meta = state.portal.meta;
     const filtered = getFilteredBugs();
+    const papers = publicationReport()?.summary?.papers;
     const critCount = meta.severity_counts.critical || 0;
     const sevCount = meta.severity_counts.severe || 0;
     const highCount = meta.severity_counts.high || 0;
@@ -366,7 +371,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="export-csv-btn">Export CSV (${filtered.length})</button>
-          <a href="#/publication-impact" class="btn">Publication Impact (107 Papers)</a>
+          <a href="#/publication-impact" class="btn">Publication Impact${papers ? ` (${papers} papers)` : ""}</a>
           <a href="#/ledger" class="btn">Verification Ledger (${meta.math_passed}/${meta.math_total})</a>
         </div>
       </section>
@@ -380,7 +385,7 @@
         <button type="button" class="kpi-card kpi-critical ${f.severity === "critical" ? "active-kpi" : ""}" data-kpi="critical">
           <div class="kpi-label">T0 Critical</div>
           <div class="kpi-value">${critCount}</div>
-          <div class="kpi-sub">Flagship default-path corruption</div>
+          <div class="kpi-sub">Silent errors in flagship workflows</div>
         </button>
         <button type="button" class="kpi-card kpi-severe ${f.severity === "severe" ? "active-kpi" : ""}" data-kpi="severe">
           <div class="kpi-label">T1 Severe</div>
@@ -962,9 +967,7 @@
   function renderPublicationImpactView() {
     setActiveNav("publication-impact");
     const root = document.getElementById("app-root");
-    const report = (state.portal.reports || []).find(
-      (r) => r.slug === "publication_impact_report"
-    );
+    const report = publicationReport();
 
     if (!report) {
       root.innerHTML = `
@@ -975,52 +978,54 @@
       return;
     }
 
+    const counts = report.summary;
     root.innerHTML = `
       <section class="hero-header">
         <div>
-          <h1>4-Journal Publication Sensitivity Assessment (2020–2026)</h1>
+          <h1>JOREK publication exposure (2020–2026)</h1>
           <p class="hero-subtitle">
-            Timeline-strict review of <strong>107</strong> JOREK publications (2020–2026) across
-            <em>Nuclear Fusion</em>, <em>Physics of Plasmas</em>, <em>PPCF</em> (2021–2026), and <em>Physical Review Letters</em>
-            against all <strong>${state.portal.meta.total_bugs}</strong> verified upstream code findings — intended as a constructive guide for community re-verification.
+            Across ${counts.studies} papers, ${counts.comparisons} comparisons yielded
+            <strong>${counts.rerun} rerun candidates</strong>, ${counts.check_inputs} input checks
+            and ${counts.excluded} exclusions. No corrected rerun has established a change to a published result.
+            The letter grades retain the original review priorities.
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn" id="jump-exhibits-btn">24 Annotated Figures ↓</button>
+          <button type="button" class="btn" data-impact-jump="annotated figure comparisons">${counts.figures} annotated figures ↓</button>
           <a class="btn" href="${escapeHtml(report.github_url)}" target="_blank" rel="noopener">Markdown ↗</a>
         </div>
       </section>
 
-      <section class="kpi-grid" aria-label="Publication sensitivity summary metrics">
+      <section class="kpi-grid" aria-label="Code findings and legacy paper review priorities">
+        <button type="button" class="kpi-card kpi-math" data-impact-jump="publication exposure after the merge">
+          <div class="kpi-label">Promoted findings</div>
+          <div class="kpi-value">${counts.promoted}</div>
+          <div class="kpi-sub">${counts.promoted_t0} moved to T0 · ${counts.promoted_t1} moved to T1</div>
+        </button>
         <button type="button" class="kpi-card" data-impact-jump="executive summary">
-          <div class="kpi-label">Papers Reviewed</div>
-          <div class="kpi-value">107</div>
-          <div class="kpi-sub">98 full-text (91.6%) · 91 sim./mixed</div>
+          <div class="kpi-label">Papers cataloged</div>
+          <div class="kpi-value">${counts.papers}</div>
+          <div class="kpi-sub">${counts.full_text} full texts · ${counts.simulation} simulation or mixed studies</div>
         </button>
         <button type="button" class="kpi-card kpi-critical" data-impact-jump="priority tier a1">
-          <div class="kpi-label">Tier A · Primary</div>
-          <div class="kpi-value">27</div>
-          <div class="kpi-sub">29.7% of sim. · 19 direct matches</div>
+          <div class="kpi-label">Legacy tier A</div>
+          <div class="kpi-value">${counts.tier_a}</div>
+          <div class="kpi-sub">Primary review priority</div>
         </button>
         <button type="button" class="kpi-card kpi-severe" data-impact-jump="in tier b">
-          <div class="kpi-label">Tier B · Secondary</div>
-          <div class="kpi-value">37</div>
-          <div class="kpi-sub">40.7% of sim. · 6 direct matches</div>
+          <div class="kpi-label">Legacy tier B</div>
+          <div class="kpi-value">${counts.tier_b}</div>
+          <div class="kpi-sub">Secondary or conditional</div>
         </button>
-        <button type="button" class="kpi-card kpi-high" data-impact-jump="most frequent literature-relevant">
-          <div class="kpi-label">Elevated (Tier A+B)</div>
-          <div class="kpi-value">70.3%</div>
-          <div class="kpi-sub">64 of 91 reviewed simulation papers</div>
+        <button type="button" class="kpi-card" data-impact-jump="tier c">
+          <div class="kpi-label">Legacy tier C</div>
+          <div class="kpi-value">${counts.tier_c}</div>
+          <div class="kpi-sub">Lower review priority</div>
         </button>
-        <button type="button" class="kpi-card kpi-fixed" data-impact-jump="tier c">
-          <div class="kpi-label">Tier C · Low / Clean</div>
-          <div class="kpi-value">27</div>
-          <div class="kpi-sub">29.7% unaffected or mitigated</div>
-        </button>
-        <button type="button" class="kpi-card kpi-math" data-impact-jump="annotated figure comparisons">
-          <div class="kpi-label">Annotated Figures</div>
-          <div class="kpi-value">24</div>
-          <div class="kpi-sub">14 Tier A · 6 Tier B · 4 Other/Theses</div>
+        <button type="button" class="kpi-card" data-impact-jump="tier d">
+          <div class="kpi-label">Legacy tier D</div>
+          <div class="kpi-value">${counts.tier_d}</div>
+          <div class="kpi-sub">No simulation or full text unavailable</div>
         </button>
       </section>
 
@@ -1041,22 +1046,24 @@
     `;
 
     const mdEl = root.querySelector("#impact-md");
-    if (mdEl) {
-      enhanceMarkdownContainer(mdEl);
-      buildToc(mdEl, root.querySelector("#impact-toc-list"));
-    }
+    if (!mdEl) return;
+    enhanceMarkdownContainer(mdEl);
+    buildToc(mdEl, root.querySelector("#impact-toc-list"));
 
-    const scrollToSection = (needle) => {
-      if (!mdEl) return;
-      const target = Array.from(mdEl.querySelectorAll("h2, h3")).find((h) =>
-        h.textContent.toLowerCase().includes(needle)
-      );
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    const jumpBtn = root.querySelector("#jump-exhibits-btn");
-    if (jumpBtn) jumpBtn.addEventListener("click", () => scrollToSection("annotated figure comparisons"));
+    // Prefer a dedicated section over a combined heading that also names the tier.
+    const headings = Array.from(mdEl.querySelectorAll("h2, h3"), (el) => ({
+      el,
+      title: el.textContent.trim().toLowerCase().replace(/^[\d.]+\s+/, ""),
+    }));
     root.querySelectorAll("[data-impact-jump]").forEach((btn) => {
-      btn.addEventListener("click", () => scrollToSection(btn.getAttribute("data-impact-jump")));
+      const phrase = btn.getAttribute("data-impact-jump");
+      const target = headings.find((h) => h.title.startsWith(phrase))
+        || headings.find((h) => h.title.includes(phrase));
+      if (target) {
+        btn.addEventListener("click", () => target.el.scrollIntoView({ behavior: "smooth", block: "start" }));
+      } else {
+        btn.disabled = true;
+      }
     });
   }
 
@@ -1077,7 +1084,7 @@
       <section class="hero-header">
         <div>
           <h1>Companion Audit Reports</h1>
-          <p class="hero-subtitle">Full-length repository audit narratives and physics-agnostic math refactoring notes. For the 4-journal literature audit, see the <a href="#/publication-impact">Publication Impact</a> tab.</p>
+          <p class="hero-subtitle">Read the code reviews and numerical refactoring notes. The <a href="#/publication-impact">Publication Impact</a> report covers the ten promoted findings and earlier paper review priorities.</p>
         </div>
       </section>
 

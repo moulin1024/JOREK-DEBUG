@@ -102,8 +102,8 @@ STATUS_LABELS = {
 REPORT_SPECS = [
     (
         "t1_review",
-        "Interim T1 Review",
-        "Completed rounds, evidence for severity decisions and the remaining T1 records awaiting review.",
+        "T1 Review",
+        "Evidence, severity recommendations and findings from the review of all 104 original T1 records.",
         "reports/t1_review.md",
     ),
     (
@@ -115,7 +115,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Timeline-strict sensitivity assessment of 121 JOREK publications (2020–2026) across 11 peer-reviewed journals and arXiv preprints (excluding non-peer-reviewed theses), with 22 annotated figure comparisons.",
+        "Publication exposure for the ten promoted code findings, with the original review priorities and annotated figures.",
         "reports/publication_impact_report.md",
     ),
     (
@@ -167,6 +167,60 @@ def split_md_table_row(line):
         i += 1
     cells.append("".join(buf).strip())
     return cells
+
+
+def publication_summary(markdown):
+    """Derive the portal counts from the report's venue and exposure tables."""
+    keys = ("papers", "full_text", "simulation", "tier_a", "tier_b", "tier_c", "tier_d")
+    decisions = {"Rerun": 0, "Check inputs": 0, "Exclude": 0}
+    promotions = {}
+    pairs = set()
+    venues = []
+    counts = {}
+    for line in markdown.splitlines():
+        if not line.startswith("| "):
+            continue
+        row = split_md_table_row(line)
+        if len(row) == len(keys) + 1 and strip_md_inline(row[1]).isdigit():
+            values = [int(strip_md_inline(cell)) for cell in row[1:]]
+            if strip_md_inline(row[0]) == "Master Total":
+                counts = dict(zip(keys, values))
+            else:
+                venues.append(values)
+        elif len(row) == 3:
+            match = re.fullmatch(r"([A-Z]+-\d{3}) · (T[01])", strip_md_inline(row[0]))
+            if match:
+                promotions[match[1]] = match[2]
+        elif len(row) == 4 and re.fullmatch(r"[A-Z]+-\d{3}", row[1]):
+            doi = re.search(r"https://doi\.org/([^)]+)", row[0])
+            if not doi or row[2] not in decisions or row[1] not in promotions:
+                raise ValueError(f"Invalid publication comparison in {line}")
+            pair = (doi[1], row[1])
+            if pair in pairs:
+                raise ValueError(f"Duplicate publication comparison {pair}")
+            pairs.add(pair)
+            decisions[row[2]] += 1
+
+    if not counts or list(counts.values()) != [sum(col) for col in zip(*venues)]:
+        raise ValueError("The publication totals must equal the sum of the venue rows")
+    for papers, full, sim, a, b, c, other in venues:
+        if a + b + c != sim or sim + other != papers or not sim <= full <= papers:
+            raise ValueError("Inconsistent publication counts by venue")
+    if not promotions or not pairs:
+        raise ValueError("Missing promotion or publication comparison table")
+    figures = re.findall(r"!\[[^\n]*?\]\(\./figures/([^)]+)\)", markdown)
+    counts.update(
+        figures=len(set(figures)),
+        promoted=len(promotions),
+        promoted_t0=sum(t == "T0" for t in promotions.values()),
+        promoted_t1=sum(t == "T1" for t in promotions.values()),
+        comparisons=len(pairs),
+        studies=len({doi for doi, _ in pairs}),
+        rerun=decisions["Rerun"],
+        check_inputs=decisions["Check inputs"],
+        excluded=decisions["Exclude"],
+    )
+    return counts
 
 
 def parse_bug_markdown(filepath):
@@ -380,6 +434,8 @@ def infer_model_tags(bug_id, category, affected_text, trigger_text):
         or all_tok
     ):
         add("model305–307 / 333")
+    if (has_tok(r"\b(?:model)?199\b") and "inactive model199" not in low) or all_models:
+        add("model199")
     if (has_tok(r"\b(?:model)?750\b") or all_models or all_tok or all_imp or all_neut or all_fmhd) and bug_id != "RMHD-006":
         add("model750")
     if has_tok(r"\b(?:model)?712\b") or all_models or all_fmhd:
@@ -555,6 +611,7 @@ def build_site(repo_root, out_dir):
         "model401",
         "model303",
         "model305–307 / 333",
+        "model199",
         "model750",
         "model712",
         "model710 / 711",
@@ -579,18 +636,18 @@ def build_site(repo_root, out_dir):
         if os.path.exists(abs_path):
             with open(abs_path, "r", encoding="utf-8") as fh:
                 md_body = fh.read()
-            # Rewrite report-relative figure links (./figures/...) so they resolve from _site/ root
-            md_body = md_body.replace("](./figures/", "](reports/figures/")
-            reports_out.append(
-                {
-                    "slug": slug,
-                    "title": title,
-                    "description": desc,
-                    "doc": rel_path,
-                    "github_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{rel_path}",
-                    "body_md": md_body,
-                }
-            )
+            report = {
+                "slug": slug,
+                "title": title,
+                "description": desc,
+                "doc": rel_path,
+                "github_url": f"https://github.com/moulin1024/JOREK-DEBUG/blob/main/{rel_path}",
+                # Report-relative figure links must resolve from the site root.
+                "body_md": md_body.replace("](./figures/", "](reports/figures/"),
+            }
+            if slug == "publication_impact_report":
+                report["summary"] = publication_summary(md_body)
+            reports_out.append(report)
 
     math_table = [
         {"id": bid, "passed": res["passed"], "detail": res["detail"]}

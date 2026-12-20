@@ -1,76 +1,36 @@
-# VAC-001: Free-Boundary PF Coil Clamping Sign Flip & Ideal-Wall Guaranteed SIGSEGV (`vacuum/`)
+# VAC-001: Coil limits can reverse current and ideal-wall setup uses unallocated matrices
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `VAC-001` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Silent Sign Flip in Active PF Control; Guaranteed Crash in Ideal-Wall Mode)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Free-Boundary STARWALL / CARIDDI Vacuum Coupling (`vacuum/`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2492-L2497), [L2935-L3001](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2935-L3001), [L432](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L432); [vacuum/vacuum.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L402); [vacuum/mod_vacuum_fields.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/mod_vacuum_fields.f90#L700-L709) |
-| **Trigger Conditions** | **Bug A:** Free-boundary PF active feedback coil hitting `I_coils_max(i)`. **Bug B:** `freeboundary = .true.` with `resistive_wall = .false.` (ideal wall). **Bug C:** Vacuum-region synthetic diagnostics (`vacuum_plasma_fields`) |
-| **Git Provenance** | [`9059e01c8`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) (2020-11-18 — coil clamp); [`990f95de0`](https://github.com/iterorganization/JOREK/commit/990f95de02b504b9a883b430d80e01b342a3d4a0) (2024-08-14 — `vacuum_plasma_fields`) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90:2430-2446](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2430-L2446), [vacuum/vacuum_response.f90:2491-2512](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2491-L2512), [vacuum/vacuum_response.f90:2935-2947](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2935-L2947), [vacuum/vacuum_response.f90:2984-2999](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2984-L2999), [vacuum/vacuum_response.f90:369](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L369), [vacuum/vacuum_response.f90:410-432](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L410-L432), [vacuum/vacuum.f90:179-183](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L179-L183), [vacuum/vacuum.f90:400-408](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L400-L408), [vacuum/mod_vacuum_fields.f90:697-707](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/mod_vacuum_fields.f90#L697-L707) |
+| **Affected Models** | Free-boundary response with coil offsets or ideal wall, parallel response and axis input, IMAS vacuum extension |
+| **Trigger Conditions** | A requested current with a nonzero offset exceeds its configured limit, or the first free-boundary response update uses an ideal wall with retained harmonics. |
+| **Git Provenance** | [`9059e01c87`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) (2020-11-18), [`ef39df62ef`](https://github.com/iterorganization/JOREK/commit/ef39df62ef93f4d49862ce3775b738f1ccfe02d5) (2017-12-06), [`cbde61f87d`](https://github.com/iterorganization/JOREK/commit/cbde61f87d4f496ad892d1ebd27f7109c264bb82) (2017-06-22), [`990f95de02`](https://github.com/iterorganization/JOREK/commit/990f95de02b504b9a883b430d80e01b342a3d4a0) (2024-08-14) |
 
 ---
 
-## 1. Detailed Bug Descriptions & Mathematical Proofs
+## A. Coil saturation
 
-### Bug A: Active PF Coil Current Limit Clamping Flips Sign & Violates `I_coils_max` ([vacuum/vacuum_response.f90:L2492-L2497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2492-L2497))
-```fortran
-! vacuum/vacuum_response.f90:2492-2497 (BUGGY!)
-do i=1, n_coils
-  if ( abs( I_coils(i) + delta_Icoils_0(i)) .gt. I_coils_max(i) ) &
-      delta_Icoils_0(i) = ( I_coils(i) + delta_Icoils_0(i) ) / abs( I_coils(i) + delta_Icoils_0(i)) &
-                          * I_coils_max(i) - ( I_coils(i) + delta_Icoils_0(i) )   ! BUG: subtracted delta_Icoils_0(i) too!
-  I_coils(i) = I_coils(i) + delta_Icoils_0(i)
-end do
-```
+[Free-boundary assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L799-L803) calls the [source routine for a nonzero response coil count](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1956-L1968). Here $I$ is the [interpolated trace](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2430-L2446) and $d$ is a saved offset from initialization and subsequent feedback. [Clipping runs over every coil](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2491-L2512) even when feedback is inactive. If $|I+d|>M$, the code saves $sM-(I+d)$ and then adds that to $I$, giving $sM-d$ for $s=\operatorname{sign}(I+d)$. Save $sM-I$ instead.
 
-**Algebraic Proof:** Let $I = \texttt{I\_coils(i)}$, $\delta = \texttt{delta\_Icoils\_0(i)}$, $I_{\text{new}} = I + \delta$, and $s = \text{sign}(I_{\text{new}}) \in \{-1, +1\}$. When $|I_{\text{new}}| > I_{\max}$:
-- Required increment to clamp $I_{\text{clamped}} = I + \delta_{\text{clamped}} = s I_{\max}$:
-  $$\delta_{\text{clamped}} = s I_{\max} - I.$$
-- What `L2494-L2495` actually sets:
-  $$\delta_{\text{bug}} = s I_{\max} - (I + \delta) = s I_{\max} - I - \delta.$$
-- Plugging into `L2496` (`I_coils(i) = I + delta_bug`):
-  $$I_{\text{final}}^{\text{bug}} = I + (s I_{\max} - I - \delta) = \mathbf{s I_{\max} - \delta} \neq s I_{\max}!!$$
-- **Concrete example:** $I = 0$, $\delta = +5000\,\text{A}$, $I_{\max} = 1200\,\text{A}$ ($s = +1$):
-  - Expected: $I_{\text{final}} = +1200\,\text{A}$.
-  - Actual: $I_{\text{final}}^{\text{bug}} = 1200 - 5000 = \mathbf{-3800\,\text{A}}$ (**opposite sign** and **$3.17\times$ above `I_coils_max`**!).
-  - Worse: in active vertical-position control, flipping the coil sign turns negative feedback into **positive feedback**, accelerating a VDE!
+A GNU Fortran 15 extract of lines 2491–2497 with $M=1200$ A produced −3800 A for $(I,d)=(0,5000)$ and −800 A for $(500,2000)$ instead of +1200 A. The unsaturated $(500,300)$ gave 800 A. A reversal alone cannot establish closed-loop instability.
 
-### Bug B: Guaranteed SIGSEGV in Ideal-Wall Free-Boundary Mode ([vacuum/vacuum_response.f90:L2935-L3001](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2935-L3001))
-`response_m_e` and `response_m_j` are allocated only inside `matrix_multiplication` (`L991`), which is called only in `if (resistive_wall)`. In the `else ! (Ideal wall)` branch (`L2990–L2999`), both unallocated allocatables are assigned, sliced, and passed to `MPI_Allreduce` $\implies$ immediate SIGSEGV on step 0.
+## B. Ideal wall
 
-### Bug C: MPI Type Width Mismatches & Boundary Triangle Indexing
-- `vacuum_response.f90:L432`: broadcasts 64-bit `MPI_OFFSET_KIND` `disp` (`L369`) as 32-bit `MPI_INTEGER` (non-root ranks keep matching high 32 bits when adding array sizes at `L501`, so it only fails if a 4 GiB boundary falls inside a root-only header read; still should be `MPI_OFFSET`).
-- `vacuum.f90:L402`: broadcasts 4-byte `integer :: axis_position_ts%len` (`L180`) as 8-byte `MPI_DOUBLE_PRECISION` (on x86_64 the extra 4 bytes land in alignment padding before the 8-byte-aligned allocatable descriptor so there is no practical corruption today, but still UB/worth fixing).
-- `mod_vacuum_fields.f90:L706-L707`: uses `node%x(1, i_bas, 1:2)` instead of `direction(i_vertex, i_bas)` when constructing boundary triangles (`direction(:,2) = 3` on even sides).
+[Startup](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L502-L510) calls `update_response`, which [returns for zero retained harmonics](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2905-L2912). [Ideal response construction](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L740-L744) populates `sr%a_id`. Only [resistive products](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2964-L2978) [allocate](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L987-L991) `response_m_e` and `response_m_j`. [The ideal branch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2984-L2999) lacks both shapes. The first scalar assignment to unallocated `response_m_e` segfaulted in isolation with `-fcheck=all` and succeeded after allocation. A particular signal is compiler-dependent. Allocate both square matrices alongside `response_m_h`.
 
----
+[Model 600](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L245-L268) calls [vacuum presets](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L463-L501) before reading input. Free boundary defaults off, resistive wall on and limits to $10^{99}$ A. The [two-rank VDE case](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/freebound_vde_iter_199_starcoils_mpi2/input#L11-L15) enables resistive coupling without overriding those limits.
 
-## 2. Minimal Reproduction
+## C. MPI and geometry
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_vac_001`).
+Use `MPI_OFFSET` for [file displacement](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L410-L432) and `MPI_INTEGER` for [axis length](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L400-L408). With eight-byte offsets and four-byte integers, only half the offset is sent and the length transfer exceeds its field. A stale high word is possible after root-only reads. Padding and corruption depend on layout.
 
----
+[IMAS vacuum extension](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/communication/IMAS/jorek2_IDS.f90#L293-L305) uses [surface triangles](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/mod_vacuum_fields.f90#L697-L707) except where [volume results replace them](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/mod_vacuum_fields.f90#L1181-L1193). Use [boundary direction](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/mod_boundary.f90#L153-L167) for geometry. Even sides require derivative slot 3, odd sides already use 2.
 
-## 3. Impact Analysis
+## Git history
 
-- **Affected studies (`2020–2026`):** Free-boundary active vertical-position control / VDE mitigation runs **only if** PF coil current limits `I_coils_max` were actually exceeded during the run; post-Aug-2024 synthetic magnetic diagnostics using `vacuum_plasma_fields`. Ideal-wall crash is loud (cannot silently corrupt results).
-
----
-
-## 4. Fix Proposal
-
-```diff
---- a/vacuum/vacuum_response.f90
-+++ b/vacuum/vacuum_response.f90
-@@ -2492,6 +2492,6 @@
-     do i=1, n_coils
-       if ( abs( I_coils(i) + delta_Icoils_0(i)) .gt. I_coils_max(i) ) &
-           delta_Icoils_0(i) = ( I_coils(i) + delta_Icoils_0(i) ) / abs( I_coils(i) + delta_Icoils_0(i))&
--                                  *I_coils_max(i) - ( I_coils(i) + delta_Icoils_0(i) )
-+                                  *I_coils_max(i) - I_coils(i)
-       I_coils(i) = I_coils(i)  + delta_Icoils_0(i)
-     end do
-```
-Also allocate `response_m_e`/`response_m_j` before the `if (resistive_wall)` split, change `MPI_INTEGER` $\to$ `MPI_OFFSET` at `vacuum_response.f90:L432`, change `MPI_DOUBLE_PRECISION` $\to$ `MPI_INTEGER` at `vacuum.f90:L402`, and index `node%x(1, direction(i_vertex, i_bas), 1:2)` in `mod_vacuum_fields.f90:L706-L707`.
+[`cbde61f87d`](https://github.com/iterorganization/JOREK/commit/cbde61f87d4f496ad892d1ebd27f7109c264bb82) added the offset mismatch on 2017-06-22. [`ef39df62ef`](https://github.com/iterorganization/JOREK/commit/ef39df62ef93f4d49862ce3775b738f1ccfe02d5) removed both common allocations on 2017-12-06. [`9059e01c87`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) added clipping on 2020-11-18. All three persist at [`d8acd7a181`](https://github.com/iterorganization/JOREK/commit/d8acd7a181e45205952b957694bb6ba720cca05f) on 2023-12-08. [`990f95de02`](https://github.com/iterorganization/JOREK/commit/990f95de02b504b9a883b430d80e01b342a3d4a0) introduced triangle interpolation on 2024-08-14. [`76b3e3908b`](https://github.com/iterorganization/JOREK/commit/76b3e3908b8a94f183cfe83e32c7b39816eedbb8) added the length mismatch on 2026-08-18 and [`b67348f82e`](https://github.com/iterorganization/JOREK/commit/b67348f82eb691985475812b9db36b5bf371e3c9) carried it into the combined profile on 2026-08-20.

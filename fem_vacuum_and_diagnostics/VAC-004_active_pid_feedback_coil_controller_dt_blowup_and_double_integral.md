@@ -1,67 +1,44 @@
-# VAC-004: Free-Boundary Active PID Coil Controller Accumulates Full PID Output Every Step & Newton Iteration ($1/\Delta t$ Blow-Up, Unstable Double Integral, & `pos_FB_response` Bounds Overflow)
+# VAC-004: Radial coil feedback bypasses the controller period and matrix rebuilds advance feedback state
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `VAC-004` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (Active Vertical/Radial Magnetic Position Control Blows Up as $1/\Delta t$, Turns $K_I$ Into an Unstable $-180^\circ$ Double Integral, Mutates `SAVE` State $N_{\text{Newton}}\times$ per Step, & Overflows `pos_FB_response`)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Free-Boundary Vacuum & Active PF-Coil Feedback Control (`vacuum/vacuum_response.f90`) |
-| **Affected File(s)** | [vacuum/vacuum_response.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1961), [L2432-L2497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2432-L2497); [docs/physics/model_extensions/freebound/freebnd_tools.md](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L53-L67), [L111](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L111) |
-| **Affected Models** | **All free-boundary JOREK models** using STARWALL/CARIDDI active vertical (`pos_FB_Z`) or radial (`pos_FB_R`) magnetic position feedback (`freeboundary = .true.`) |
-| **Trigger Conditions** | Any active magnetic position-control simulation (`pos_FB_Z = .true.` or `pos_FB_R = .true.`) |
-| **Git Provenance** | [`d95ee6e18`](https://github.com/iterorganization/JOREK/commit/d95ee6e18f7d8f3f4ce444200c7e4c3e06ce294f) (2026-08-21, `vacuum_response.f90`) & [`e6a19b417`](https://github.com/iterorganization/JOREK/commit/e6a19b41778292036940ed9a2a04ab85eae72e21) (2026-11-04, `freebnd_tools.md`) |
+| **Affected File(s)** | [vacuum/vacuum_response.f90:2410-2497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2410-L2497), [matrix/construct_matrix_mod.f90:799-803](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L799-L803), [solvers/mod_newton_solver.f90:72-94](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_newton_solver.f90#L72-L94) |
+| **Affected Models** | Free-boundary models exposing `vert_FB_amp_ts` or `rad_FB_amp_ts` with STARWALL PF coils and n=0 |
+| **Trigger Conditions** | Time-dependent free-boundary PF control with axisymmetric response, active coil amplitudes and a finite action period, step-size change or repeated assembly. |
+| **Git Provenance** | [`9059e01c87`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) (2020-11-18), [`5d11557c22`](https://github.com/iterorganization/JOREK/commit/5d11557c229ca4d375bb1a34cb18f5246e834455) (2020-12-04), [`8f2dc1e462`](https://github.com/iterorganization/JOREK/commit/8f2dc1e462170afd673da93adfb1791a4f464061) (2023-03-01), [`76b3e3908b`](https://github.com/iterorganization/JOREK/commit/76b3e3908b8a94f183cfe83e32c7b39816eedbb8) (2026-08-21) |
 
 ---
 
-## 1. Detailed Bug Cluster & Mathematical Proofs
+## 1. Findings
 
-### 1.1 Accumulating `delta_Icoils_0 = delta_Icoils_0 + PID` Turns PID Control Into $(P/I/I^2)/\Delta t$
-The official JOREK free-boundary control specification ([docs/physics/model_extensions/freebound/freebnd_tools.md:L53-L67](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L53-L67)) defines a standard positional PID controller:
-$$I_{\text{coil},i}(t_n) = I_{\text{trace},i}(t_n) + \Delta I_{\text{rst},0,i} + A_i\left[K_P e_n + K_D \frac{e_n - e_{n-1}}{\Delta t} + K_I \sum_{k=1}^n e_k\,\Delta t\right], \qquad e_n \equiv Z(t_n) - Z_0.$$
+### 1.1 Control law and timing
 
-Instead, `coil_current_source` in [vacuum/vacuum_response.f90:L2432-L2497](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2432-L2497) stores the restart offset in a persistent `SAVE` array `delta_Icoils_0` (`L2432-2440`) and **accumulates the full positional PID output into `delta_Icoils_0` on every call** (`L2469, L2483`) without multiplying by $\Delta t$:
-```fortran
-! vacuum/vacuum_response.f90:2456-2470 (identical for radial control at L2473-2484)
-dZ_axis_integral = dZ_axis_integral + (ES%Z_axis - Z_0) * dt_SI
-sr%pos_FB_response(index_now, 1) = pos_FB_Z_KP * (ES%Z_axis - Z_0)
-sr%pos_FB_response(index_now, 2) = pos_FB_Z_KD * (ES%Z_axis - Z_p) / dt_SI
-sr%pos_FB_response(index_now, 3) = pos_FB_Z_KI * dZ_axis_integral
-...
-delta_Icoils_0(i) = delta_Icoils_0(i) + sum(sr%pos_FB_response(index_now, 1:3)) * pos_FB_Z_amp(i)
-...
-sr%I_coils(i) = I_trace + delta_Icoils_0(i)   ! L2496: sums full PID over all steps k = 1..n!
-```
+The [implementation equations](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L59-L76) explicitly add a PID increment to current. They give a periodic action option and describe radial control as equivalent. There is no prescribed trace-plus-instantaneous-output baseline or timestep warning at line 111. Replacing the incremental controller would change the control law.
 
-**Exact Closed-Form Proof:**
-After $n$ steps of physical step size $\Delta t = \texttt{dt\_SI}$ ($t_n = n\Delta t$), summing `pos_FB_response(k, 1:3)` over $k = 1\dots n$ yields:
-1. **"Derivative" gain $K_D$ collapses by telescoping sum into proportional control $\propto 1/\Delta t$:**
-   $$\sum_{k=1}^n K_D \frac{Z_k - Z_{k-1}}{\Delta t} = \mathbf{\frac{K_D}{\Delta t}\bigl(Z(t_n) - Z_0\bigr)} \quad \text{(zero damping of } \dot{Z} \text{!)}.$$
-2. **"Proportional" gain $K_P$ turns into integral control $\propto 1/\Delta t$:**
-   $$\sum_{k=1}^n K_P e_k = \frac{K_P}{\Delta t}\sum_{k=1}^n e_k\,\Delta t \approx \mathbf{\frac{K_P}{\Delta t}\int_0^{t_n} e(t)\,dt}.$$
-3. **"Integral" gain $K_I$ turns into an unconditionally destabilizing double integral $\propto 1/\Delta t$:**
-   $$\sum_{k=1}^n K_I \left(\sum_{j=1}^k e_j\,\Delta t\right) \approx \mathbf{\frac{K_I}{\Delta t}\int_0^{t_n}\!\!\int_0^{\tau} e(s)\,ds\,d\tau} \quad (-180^\circ\text{ phase lag!}).$$
+[Free-boundary assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L799-L803) requires a nonempty response. [The source](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L1947-L1965) requires STARWALL coils. Each [feedback branch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2458-L2485) requires `sr%i_tor(1)==1`, time past `start_PFB_ts` and the sum of absolute PF amplitudes above $10^{-6}$. [Gains and amplitudes default to zero](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum.f90#L493-L503). Model 600 [exposes both](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L201-L203). No supplied regression sets either time-dependent amplitude.
 
-Halving the simulation timestep $\Delta t \to \Delta t / 2$ **doubles ($2\times$) the physical coil current** at fixed physical time $t$ — directly explaining the unresolved warning noted in [freebnd_tools.md:L111](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/physics/model_extensions/freebound/freebnd_tools.md#L111) (*"feedback results depend on time step size"*). Even for a pure step offset $e = \text{const}$ over $n = 100$ steps, the coded $K_P$ term is $100\times$ larger than specified, the coded $K_D$ term remains locked at $K_D e/\Delta t$ instead of decaying to $0$, and the coded $K_I$ term grows quadratically as $\frac{n+1}{2} K_I T e = \mathbf{50.5\times}$ the true integral response!
+Only vertical control checks `t_now-t_last > pos_FB_tact`. For unit amplitude, unit proportional gain and fixed 0.02 m error, each action adds 20 A. With an initial call at time 0, start time 0, unit steps through time 6 and period 2, vertical acts at 3 and 6 for 40 A. Radial acts six times for 120 A.
 
-### 1.2 In-Place Mutation Inside `construct_matrix` Corrupts Newton Iterations & Step Retries (`L1961, L2451-L2486`)
-`coil_current_source` is invoked directly inside `vacuum_matrix_build` (`L1961`) on **every** matrix assembly. Under `use_newton = .true.` (`N_Newton` assemblies per timestep) or failed/retried GMRES timesteps:
-- `dZ_axis_integral`, `dR_axis_integral`, and `delta_Icoils_0` are incremented $N_{\text{Newton}}$ times per physical timestep with no rollback.
-- `Z_p = ES%Z_axis` and `R_p = ES%R_axis` (`L2471, L2485`) are overwritten on Newton iteration 1, making `(ES%Z_axis - Z_p) == 0` on Newton iterations $2\dots N_{\text{Newton}}$!
+For constant JOREK step $h$, $N$ consecutive unsaturated actions and zero initial integral, the accumulated terms at unit amplitude are
+$$10^3 K_P\sum e_k + 10^5 K_D(x_N-x_1)/h + 10^{-3}K_I h\sum_{k=1}^N(N-k+1)e_k.$$
+The first active derivative is zero. This demonstrates cadence sensitivity for prescribed trajectories. Neither a universal 589-fold error nor closed-loop instability follows. At a step change the derivative divides by the [upcoming step](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L680-L685) despite sampling the previous interval. Doubling the step halves the estimate for uniform motion.
 
-### 1.3 `sr%pos_FB_response(index_now, :)` Out-of-Bounds Write (`L2451, L2456-L2460`)
-`sr%pos_FB_response` is allocated as `(1 : index_start + nstep, 6)`. If `coil_current_source` is called during equilibrium/initialization (`index_now == 0`) or when variable-timestep scheduling (`tstep_n`/`nstep_n`) advances `index_now > index_start + nstep`, `sr%pos_FB_response(index_now, :)` writes **out of bounds**.
+### 1.2 Reassembly
 
----
+[Unconverged Newton iterations after the first](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_newton_solver.f90#L72-L94) rebuild the matrix. Each extra call at unchanged time updates both active integrals and radial increments. A nonnegative period suppresses duplicate vertical actions. [Failure exits the loop](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L775-L789) without an automatic retry.
 
-## 2. Minimal Reproduction
+### 1.3 Bounds
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_vac_004`).
+The [eight-column array](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/vacuum/vacuum_response.f90#L2450-L2457) covers normal [nonnegative schedules](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L307-L315). The index advances before assembly. Neither a demonstrated overrun nor a delay buffer supports the former bounds claim.
 
----
+## 2. Repair
 
-## 3. Fix Proposals
+Evaluate once per physical time level, commit on success, share the action clock, and use elapsed sample time. Test step changes and repeated assemblies with fixed axis histories.
 
-1. Keep `delta_Icoils_0` strictly immutable as the initial restart offset $\Delta I_{\text{rst},0}$, and compute instantaneous coil current directly from the positional PID sum:
-   `sr%I_coils(i) = I_trace + delta_Icoils_0(i) + pos_FB_Z_amp(i)*sum(pid_Z(1:3)) + pos_FB_R_amp(i)*sum(pid_R(1:3))`.
-2. Separate committed step-end state (`Z_prev`, `R_prev`, `dZ_int_prev`, `dR_int_prev`) from trial evaluation inside `construct_matrix` so Newton iterations and step retries are idempotent and $\Delta t$-convergent.
-3. Guard `index_now >= lbound(sr%pos_FB_response, 1) .and. index_now <= ubound(sr%pos_FB_response, 1)` (reallocating on demand when adaptive stepping exceeds `index_start + nstep`).
+## 3. Git history
+
+[`9059e01c87`](https://github.com/iterorganization/JOREK/commit/9059e01c87d8287f3ab78ad3ac34245e199ad896) (2020-11-18) introduced vertical accumulation. [`bc88f1a3e9`](https://github.com/iterorganization/JOREK/commit/bc88f1a3e9171f95e88c1d91cebc470d19f54016) removed extra normalization the next day. [`5d11557c22`](https://github.com/iterorganization/JOREK/commit/5d11557c229ca4d375bb1a34cb18f5246e834455) (2020-12-04) added the saved previous axis. The vertical recurrence exists in [`9f4a1a6456`](https://github.com/iterorganization/JOREK/commit/9f4a1a6456df7c85c342b73d36c4e7d323a8ca1c) and [`6aca44f3a1`](https://github.com/iterorganization/JOREK/commit/6aca44f3a1790c27e5018c95b097af6cebf9f4b5). [`8f2dc1e462`](https://github.com/iterorganization/JOREK/commit/8f2dc1e462170afd673da93adfb1791a4f464061) (2023-03-01) added Newton reassembly. [`76b3e3908b`](https://github.com/iterorganization/JOREK/commit/76b3e3908b8a94f183cfe83e32c7b39816eedbb8) (authored 2026-08-18, committed August 21) added ungated radial actions. [`d95ee6e18f`](https://github.com/iterorganization/JOREK/commit/d95ee6e18f7d8f3f4ce444200c7e4c3e06ce294f) renamed timing parameters.

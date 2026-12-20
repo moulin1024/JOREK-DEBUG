@@ -1,75 +1,32 @@
-# SOLV-013: `solvers/mod_mumps.f90` Unchecked `DMUMPS(JOB=1/2/3)` `INFOG(1) < 0` Silently Broadcasts Unmodified Raw RHS `b` as Linear Solution `x = A^{-1} b`
+# SOLV-013: Unchecked MUMPS failures can propagate invalid solutions and mark steps successful
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `SOLV-013` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Severe — T1 (Silent Catastrophic Solution Corruption in Opt-In MUMPS Direct Solver & Preconditioner Backend: `mumps_analyze`, `mumps_factorize`, `mumps_solve`, and `mumps_solve_multiple` Never Check `mmss%mumps_par%INFOG(1) < 0` — On Any Workspace Exhaustion [`INFOG(1) = -8/-9`] or Singular Matrix [`-10`], `mumps_factorize` Silently Marks `analyzed = .true.` and `mumps_solve` Broadcasts Unmodified Raw RHS `b` as `x = A^{-1} b` Into `update_values`; Plus Sticky `nrhs` Mutation & `icntl(4) = 0` Error Suppression in `mumps_solve_multiple`)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Direct Sparse Linear Solver (`solvers/mod_mumps.f90`) |
-| **Affected File(s)** | [solvers/mod_mumps.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L102-L193) |
-| **Affected Models** | All JOREK models compiled/run with MUMPS (`USE_MUMPS`, `use_mumps = .true.`, or MUMPS projection/preconditioner solves; strictly distinct from `SOLV-003` uninitialized ordering/BLR fields) |
-| **Trigger Conditions** | Any MUMPS analysis/factorization/solve error (`INFOG(1) < 0`, most commonly `-8`/`-9` real/integer workspace exhaustion with fixed `icntl(14) = 80` on 3D/high-resolution meshes, or `-10` structurally singular matrix); or calling `mumps_solve` after `mumps_solve_multiple` with `nrhs > 1` |
-| **Git Provenance** | Confirmed at `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) |
+| **Affected File(s)** | [solvers/mod_mumps.f90:39-57](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L39-L57), [solvers/mod_mumps.f90:69-108](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L69-L108), [solvers/mod_mumps.f90:120-133](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L120-L133), [solvers/mod_mumps.f90:151-164](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L151-L164), [solvers/mod_mumps.f90:177-193](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L177-L193), [solvers/mod_mumps.f90:200-207](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L200-L207), [solvers/solve_mumps_all.f90:33-76](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solve_mumps_all.f90#L33-L76), [solvers/mod_sparse.f90:82-116](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse.f90#L82-L116), [solvers/mod_solve_sparse_projection.f90:54-79](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_solve_sparse_projection.f90#L54-L79) |
+| **Affected Models** | Shared `USE_MUMPS` backend for selected fluid, equilibrium, preconditioner and particle projection solves |
+| **Trigger Conditions** | A selected MUMPS direct, equilibrium, preconditioner or particle projection solve returns a negative `INFOG(1)`. |
+| **Git Provenance** | [`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22), [`cf168295cf`](https://github.com/iterorganization/JOREK/commit/cf168295cfbfec5ea727ded258143fd6674ed514) (2022-07-04), [`c2e6d4db25`](https://github.com/iterorganization/JOREK/commit/c2e6d4db25800248e52b9d52f916f50f81a39148) (2022-07-07), [`9c298e19b7`](https://github.com/iterorganization/JOREK/commit/9c298e19b7dc00cb69b8d82fff494b6101699e4d) (2025-03-31) |
 
 ---
 
-## 1. Detailed Bug Analysis & Proof
+## Scope and failure path
 
-```fortran
-! solvers/mod_mumps.f90:102-193
-      mmss%mumps_par%icntl(14) = 80 ! memory relaxation parameter
-    ...
-    call DMUMPS(mmss%mumps_par)        ! L106: JOB=1 (analyze) — INFOG(1) NEVER checked!
-    mmss%analyzed = .true.             ! L108
-...
-    mmss%mumps_par%JOB = 2             ! L130: factorisation
-    call DMUMPS(mmss%mumps_par)        ! L131: INFOG(1) NEVER checked!
-    mmss%analyzed = .true.             ! L133
-...
-    mmss%mumps_par%JOB = 3             ! L153: Solve
-    call DMUMPS(mmss%mumps_par)        ! L155: INFOG(1) NEVER checked!
-    call MPI_Bcast(mmss%mumps_par%rhs, mmss%mumps_par%n, MPI_DOUBLE_PRECISION, 0, mmss%mumps_par%comm, ierr)
-```
+With `USE_MUMPS`, [fluid selection](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse_data.f90#L84-L100) follows the namelist. [Defaults](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L678-L689) select STRUMPACK for fluid solves and MUMPS for particle projection. [Equilibrium](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/initialise_and_broadcast_parameters.f90#L70-L89) normally inherits the fluid choice, with a MUMPS fallback under `USE_COMPLEX_PRECOND`. The [model 600 input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/particle_imp_xpoint_600/input#L24-L28) sets all three MUMPS switches. It demonstrates selection only.
 
-1. **Silent broadcast of raw RHS `b` as `x = A^{-1} b` (`L106, L131, L155, L191`):**
-   - None of the four `DMUMPS` calls ever inspect `mmss%mumps_par%INFOG(1) < 0`!
-   - When `mumps_factorize` (`JOB=2`) runs out of estimated workspace (`INFOG(1) = -8` or `-9` with fixed `icntl(14) = 80`) or detects a numerically/structurally singular matrix (`INFOG(1) = -10`), MUMPS aborts factorization without producing factors and returns `INFOG(1) < 0` synchronously on all ranks.
-   - `mumps_factorize` ignores `INFOG(1)`, sets `mmss%analyzed = .true.`, and returns cleanly to the caller.
-   - `mumps_solve` (`L155`) then calls `DMUMPS(JOB=3)` on the unfactorized instance. MUMPS immediately rejects the call (`INFOG(1) = -3`: JOB=3 called without valid prior JOB=2) **without modifying `mmss%mumps_par%rhs`**.
-   - Line `157` executes `MPI_Bcast` on the **unmodified RHS vector `b`**, silently returning `deltas = b` instead of `deltas = A^{-1} b`! For an axisymmetric direct solve (`n_tor = 1`), `update_values` adds the raw residual `b` directly to the MHD state with zero abort and zero error flag; inside 3D GMRES preconditioning, it silently corrupts the preconditioner action with `P^{-1} v = v` (identity) on failed harmonic blocks.
-2. **Error suppression & sticky `nrhs` in `mumps_solve_multiple` (`L178-L192`):**
-   - `L184` sets `icntl(4) = 0`, which suppresses **all** MUMPS error/warning output (even on `INFOG(1) < 0`), while `L178` sets `mmss%mumps_par%nrhs = rhs_vec%nrhs` (`> 1`) and `mumps_solve` (`L151-L155`) never resets `nrhs = 1`.
-3. **Critical Multi-Rank Retry Pitfall (`INFOG(1)` vs `INFO(1)`):**
-   - When adding an automatic workspace-relaxation retry loop (`icntl(14)`) around `DMUMPS(JOB=2)`, callers **MUST** test the globally synchronized **`INFOG(1)`** — **NEVER** rank-local `INFO(1)`! In MUMPS, a workspace failure sets `INFO(1) = -8/-9` only on the failing rank(s) while non-failing ranks receive `INFO(1) = -1` (error on another processor). Testing `INFO(1) == -8 .or. INFO(1) == -9` in a `do while` loop causes failing ranks to re-enter collective `DMUMPS(JOB=2)` while non-failing ranks exit the loop and enter `DMUMPS(JOB=3)` $\implies$ **immediate permanent MPI collective deadlock**!
+All six `DMUMPS` calls lack status checks, including initialization and finalization. [Analysis and factorization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L69-L133) each set `analyzed` true on return. Analysis sets `ICNTL(14)` to 50 for distributed input and 80 for projection. [The driver](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/solve_mumps_all.f90#L33-L76) proceeds to solve. [Single RHS](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L151-L164) broadcasts the returned buffer and divides by [column maxima](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/scale_by_cols.f90#L21-L35) when scaled. Even if the library leaves the input intact, the result is then generally different from the raw RHS. Error returns need not preserve any particular buffer contents.
 
----
+[Direct dispatch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_sparse.f90#L82-L116) copies that result and sets `step_success`, allowing [a non-Newton update](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L738-L773). [Equilibrium](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_poiss.f90#L726-L764) consumes the in-place result. [GMRES](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_gmres2.f90#L210-L222) can receive an invalid preconditioner action, though iterative convergence is checked separately. [Projection](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_solve_sparse_projection.f90#L54-L79) enables solve-only reuse and reports success. Its [multiple-RHS routine](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/solvers/mod_mumps.f90#L177-L193) sets `ICNTL(4)=0` and leaves `NRHS` set. Single-RHS calls lack a reset, but no normal switch from projection to fluid on one instance was identified.
 
-## 2. Minimal Reproduction
+## Verification and repair
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_solv_013`).
+A one-rank harness linked the pinned scaling and MUMPS routines to MUMPS 5.7.3 with minimal type modules and explicit ordering and BLR settings. For rows `(2,4),(2,4)` and RHS `(1,2)`, analysis, factorization and solve returned `0,-10,-3`. MUMPS printed both errors. JOREK retained `analyzed` and returned `(0.5,0.5)`, relative residual 1. Changing the bottom-right entry to 8 yielded three zeros and relative residual below `1e-15`. A separate singular projection probe printed the factor error and quietly returned `-3` with both RHS columns unchanged.
 
----
+Check global `INFOG(1)` after each job before reuse or output. Invalidate failed state and propagate failure collectively. Any bounded workspace retry for `-8/-9` must keep ranks synchronized since local `INFO(1)` can differ. Reset RHS dimensions per call.
 
-## 3. Fix Proposal
+## Git history
 
-```fortran
-! In mumps_factorize (solvers/mod_mumps.f90:130-135):
-integer :: max_retries, retry, mpi_ierr
-max_retries = 5
-do retry = 0, max_retries
-  mmss%mumps_par%JOB = 2
-  call DMUMPS(mmss%mumps_par)
-  ! MUST check globally synchronized INFOG(1), NEVER rank-local INFO(1)!
-  if (mmss%mumps_par%INFOG(1) == -8 .or. mmss%mumps_par%INFOG(1) == -9) then
-    if (retry == max_retries) exit
-    mmss%mumps_par%icntl(14) = mmss%mumps_par%icntl(14) * 2
-  else
-    exit
-  endif
-enddo
-if (mmss%mumps_par%INFOG(1) < 0) then
-  if (mmss%mumps_par%myid == 0) write(*,*) 'ERROR: MUMPS JOB=2 failed, INFOG(1:2)=', mmss%mumps_par%INFOG(1:2)
-  call MPI_ABORT(mmss%mumps_par%comm, mmss%mumps_par%INFOG(1), mpi_ierr)
-endif
-```
-Apply the same `INFOG(1) < 0` check + `MPI_ABORT` after `DMUMPS` in `mumps_analyze` (`L106`), `mumps_solve` (`L155`, also setting `mmss%mumps_par%nrhs = 1`), and `mumps_solve_multiple` (`L191`, setting `icntl(4) = 1` so fatal errors are printed).
+[`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22) imported unchecked jobs. [`cf168295cf`](https://github.com/iterorganization/JOREK/commit/cf168295cfbfec5ea727ded258143fd6674ed514) (2022-07-04) added unconditional direct success. [`c2e6d4db25`](https://github.com/iterorganization/JOREK/commit/c2e6d4db25800248e52b9d52f916f50f81a39148) (2022-07-07) introduced the stateful wrappers and broadcast. [`9c298e19b7`](https://github.com/iterorganization/JOREK/commit/9c298e19b7dc00cb69b8d82fff494b6101699e4d) (authored 2025-03-11, committed 2025-03-31) added multiple-RHS handling. The module matches the 2026-09-29 develop snapshot [`66489c9187`](https://github.com/iterorganization/JOREK/commit/66489c9187c89c4ab00f3ff5cf7a60003fe7fde7).

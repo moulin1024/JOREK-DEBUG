@@ -1,53 +1,34 @@
-# DIAG-002: Live Simulation `integrals_3D.f90` 2T Drops Electron Energy ($2\times$) & Omits `n_period`, `energy.f90` Hardcoded `eq_g(5)` OOB, & Full-MHD `determine_q_profile.f90` Omits Perturbed $B_\phi$
+# DIAG-002: Legacy thermal and pellet integrals, modal density and full-MHD q use inconsistent fields
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `DIAG-002` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (Live Simulation Feedback & Energy/Safety-Factor Corruption Across 2T, Periodic, Reduced-MHD, & Full-MHD Runs)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Live-Simulation Core Diagnostics (`diagnostics/integrals_3D.f90`, `diagnostics/energy.f90`, `diagnostics/determine_q_profile.f90`) |
-| **Affected File(s)** | [diagnostics/integrals_3D.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L128), [L302-L387](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L302-L387), [L463-L531](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L463-L531); [diagnostics/energy.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L80-L82); [diagnostics/determine_q_profile.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L90-L105) |
-| **Affected Models** | **LIVE SIMULATIONS:** All 2T (`WITH_TiTe`), `n_period > 1`, `with_rho = .false.` / `model001–004`, and Full-MHD (`model710–750`) runs |
-| **Trigger Conditions** | **Live Default** during `jorek2_main` time stepping (`core/mod_jorek_timestepping.f90:378, 446`, `models/pellet_module.f90:152`, `models/mod_neutral_source.f90:326`, `models/mod_bootstrap_functions.f90:734`, `models/equilibrium.f90:700`) |
-| **Git Provenance** | Legacy core diagnostics ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Affected File(s)** | [diagnostics/integrals_3D.f90:302-336](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L302-L336), [diagnostics/integrals_3D.f90:363-385](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L363-L385), [diagnostics/integrals_3D.f90:413-435](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L413-L435), [diagnostics/integrals_3D.f90:488-531](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L488-L531), [diagnostics/energy.f90:74-82](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L74-L82), [diagnostics/energy.f90:146-151](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L146-L151), [diagnostics/determine_q_profile.f90:75-105](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L75-L105) |
+| **Affected Models** | Legacy two-temperature and periodic integrals, reduced modal energy (600 without density and 001–004 layouts), full-MHD q |
+| **Trigger Conditions** | Legacy two-temperature or periodic integrations, reduced energy with density outside slot five and full-MHD q with varying toroidal field expose distinct errors. |
+| **Git Provenance** | [`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22), [`2b198602de`](https://github.com/iterorganization/JOREK/commit/2b198602de43386e9a55a787f4fb9be9b9551081) (2011-05-11), [`cd0b9631f6`](https://github.com/iterorganization/JOREK/commit/cd0b9631f67134f181de020d7a765c20c3acbc3b) (2013-02-05), [`bd4ad6fd29`](https://github.com/iterorganization/JOREK/commit/bd4ad6fd299c0c37828503e2853aa4d78db25236) (2021-01-28) |
 
 ---
 
-## 1. Detailed Bug Descriptions & Mathematical Proofs
+### 1.1 Legacy integrals and feedback
 
-### 1.1 `diagnostics/integrals_3D.f90`: 2T Drops Electron Thermal Energy ($2\times$), Uses $T_i$ for Ohmic/Pellet, & Omits `* n_period` on Volume & Live Pellet/Neutral Totals ([L128, L302-L387, L463-L531](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L302-L387))
-```fortran
-#ifdef WITH_TiTe
-        T0      = eq_g(mp,var_Ti,ms,mt)                  ! BUG: drops var_Te!
-        T0_corr = corr_neg_temp1(T0)
-        Te0     = corr_neg_temp1(eq_g(mp,var_Te,ms,mt))  ! computed, NEVER used!
-#endif
-        eta_T_ohm = eta_ohmic * (T0_corr/T_0)**(-1.5d0)  ! BUG: uses Ti/T0 instead of Te/Te_0!
-        P_tot     = P_tot + r0 * T0 * xjac * BigR * wst * delta_phi ! BUG: 2x too low!
-        call pellet_source2(..., r0_corr, T0_corr/2.d0, ...)        ! BUG: Ti/2 instead of Te!
-```
-1. **2T (`WITH_TiTe`) errors:** Setting `T0 = var_Ti` silently drops the entire electron thermal energy (**$2\times$ underestimate** of `P_tot`/`P_int`/`P_ext`/`betap(1)` when $T_i = T_e$), evaluates Spitzer Ohmic resistivity at $(T_i/T_0)^{-3/2}$ (**$2\sqrt{2} = 2.83\times$ error** at $T_i = T_e$ since $T_0 \approx 2 T_{e,0}$), and passes `Ti/2` to `pellet_source2` (cutting NGS ablation rate $\propto T_e^{1.64}$ by **$3.12\times$**!). Also `L333-336` hardcode `eq_s(mp, 6, ...)` and `eq_s(mp, 5, ...)`.
-2. **Missing `* n_period` (`L128, L463, L488-531`):** Every integral integrates a single field period (`delta_phi = 2*PI/(n_plane*n_period)`). `L505-531` multiply currents/energies by `n_period`, but **NEVER multiply `Volume`, `total_pellet_particles`, `total_plasma_particles`, `total_pellet_volume`, `total_n_particles_inj`, or `total_n_particles`** — leaving all six off by exact factor **$1/n_{\text{period}}$**! Crucially, `total_pellet_particles` / `total_pellet_volume` feed live pellet depletion (`pellet_module.f90:152-172`) and `total_n_particles_inj` feeds live neutral injection (`mod_neutral_source.f90:326-329`)!
+[Main output](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/jorek2_main.f90#L886-L888) uses `int3d_new`, which [sums both temperatures](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D.f90#L1295-L1297) for ordinary two-temperature plasma. Legacy `Integrals_3D` runs in [jorek2_diagno](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/jorek2_diagno.f90#L99-L104), the [pellet-enabled stepper](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_jorek_timestepping.f90#L376-L380) and [moving-pellet updates](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L150-L172). Positive fixed amplitude bypasses depletion. Pellets default off and `pellet_303_aug` uses one period.
 
-### 1.2 `diagnostics/energy.f90`: Hardcoded `eq_g(5,ms,mt)` Causes OOB Read or Uses Temperature as Density ([L80-L82](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L80-L82))
-`density_eq(ms,mt) = abs(eq_g(5,ms,mt))` is executed on every Gauss point during live `jorek2_main` runs:
-- In `model001` (`n_var=2`), `model002`/`004` (`n_var=3`), `model003` (`n_var=4`): **out-of-bounds memory read** past `eq_g(1:n_var,:,:)`.
-- When `with_rho = .false.` (e.g., `model600` with `var_rho = 0`), index `5` is **`var_T`/`var_Ti`**, weighting kinetic energy $W_{\text{kin}}(n)$ by temperature instead of $\rho = 1$! *(Also `#ifdef fullmhd` includes $\pi$ in `W_mag/W_kin` whereas `#else` omits $\pi$.)*
-  - **Live `DEBUG=1` + MUMPS Verification (`jorek_model600`, `with_rho = .false., with_vpar = .true.`):** In `macroscopic_vars.dat`, `E_{kin,00} * (pi/mu0) = 1.7537e-3 J` vs exact `int3d_new` `Kinetic perpendicular = 1.6328 J` — **`931.0×` too small** because `eq_g(5)` reads $T \sim 10^{-3}$ instead of $\rho = 1$!
+[Legacy quadrature](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L302-L369) computes electron temperature but uses ion temperature for pressure and Ohmic heating. Equal positive temperatures halve total, inner and outer thermal energies and the printed reduced-MHD poloidal beta. For uncapped Spitzer scaling with $T_0=2T_{e0}$, the resistivity factor is $2^{3/2}$ too large. Derivative slots 6 and 5 also assume a fixed layout. [Pellet ablation](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L98-L107) receives corrected $T_i/2$ versus [model 600's corrected $T_e$](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1339-L1344), reducing the equal-temperature rate by $2^{1.64}$ at fixed volume.
 
-### 1.3 `diagnostics/determine_q_profile.f90`: Full-MHD Omits Perturbed $B_\phi$ & Factors `Fgi` Outside Quadrature Loop ([L90-L105](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L90-L105))
-In Full-MHD, $B_\phi = F_{\text{eq}}/R + (\partial_R A_Z - \partial_Z A_R)$, yet `L91` interpolates ONLY static equilibrium `Fprof_eq` (`ivar=710`), missing all dynamical $B_\phi$ evolution during TQ/CQ/VDEs, AND `L105` multiplies `q(i)` by `Fgi` *outside* the flux-surface integral loop — using only the single last Gauss point's `Fgi` (or the previous surface's stale `Fgi` if all points on surface `i` triggered `cycle`). Directly feeds live bootstrap (`mod_bootstrap_functions.f90:734`) and equilibrium/postproc `q` profiles!
+[One-period weights](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L128) leave plasma volume, three pellet/plasma totals and two neutral totals [unscaled](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals_3D.f90#L488-L531). Repeated identical sectors give $1/n_{period}$ of full totals. Pellet normalization can cancel this factor. Neutral sums require neutrals without impurities. No caller of `total_neutrals` was found, so live injection feedback is unproven.
 
----
+### 1.2 Modal energy
 
-## 2. Minimal Reproduction
+[Slot five](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L74-L82) is temperature for [model 600 without density](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L56-L79). A checked affine one-point fixture linked to pinned `energy` gave 0.008 versus 8 for weights 0.001 and 1. Four fields trapped at line 81. Layouts 001–004 have 2/3/4/3 fields and also lack a valid flux index. Full MHD uses named density and [includes π](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/energy.f90#L125-L151). Raw branch units differ.
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_diag_002`).
+### 1.3 Safety factor and repairs
 
----
+[Quadrature](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/determine_q_profile.f90#L75-L105) uses the last accepted equilibrium $F$, initialized to zero on line 44. Empty contours contribute zero for finite fields. Constant flux functions are a control. For evolving axisymmetric fields accumulate $F_{eq}+R(\partial_R A_Z-\partial_Z A_R)$ inside the weighted sum and handle empty surfaces. Equilibrium output is gated by `nice_q`. Full-MHD namelists omit `bootstrap`, which defaults off. Use named fields, unit density when absent, electron transport inputs and explicitly documented sector normalization.
 
-## 3. Fix Proposals
+### Git history
 
-1. In `integrals_3D.f90`: under `WITH_TiTe`, set `T0 = Ti + Te`, compute `eta_T_ohm` from `Te0/Te_0`, pass `Te0` to `pellet_source2`, use `var_rho`/`var_T` at `L333-336`, and multiply `Volume`, `total_pellet_*`, `total_plasma_particles`, and `total_n_particles*` by `n_period` after `MPI_AllReduce`.
-2. In `energy.f90:80-82`: set `density_eq = abs(eq_g(var_rho,ms,mt))` if `with_rho`, else `1.d0`.
-3. In `determine_q_profile.f90`: inside the `(k, ig)` loop under `#ifdef fullmhd`, evaluate `F_tot = Fgi + RRgi*(AZ_R - AR_Z)` and accumulate `wgs(ig) * F_tot / (RRgi * grad_psi) * dl`.
+[`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22) imported slot five. [`2b198602de`](https://github.com/iterorganization/JOREK/commit/2b198602de43386e9a55a787f4fb9be9b9551081) (2011-05-11) introduced sector weights. [`cd0b9631f6`](https://github.com/iterorganization/JOREK/commit/cd0b9631f67134f181de020d7a765c20c3acbc3b) (2013-02-05) factored interpolated $F$ outside quadrature. [`bd4ad6fd29`](https://github.com/iterorganization/JOREK/commit/bd4ad6fd299c0c37828503e2853aa4d78db25236) (2021-01-28) explicitly selected $T_i$ after legacy restoration. [`a0f3681001`](https://github.com/iterorganization/JOREK/commit/a0f36810019062d11324b3a416fa810068c7d676) (2024-08-20) made model 600 density optional.

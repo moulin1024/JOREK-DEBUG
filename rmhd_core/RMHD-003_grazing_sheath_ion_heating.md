@@ -1,128 +1,46 @@
-# RMHD-003: Sign Reversal (Artificial Ion Heating) in Grazing-Angle Sheath Minimum Heat Flux (`model600` & `model500`)
+# RMHD-003: The grazing sheath minimum adds ion pressure in two-temperature `model600`
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-003` |
-| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — T2 (Opt-In Open Sheath BC: Sign-Reversed Ion Heat Flux in 2T)** |
-| **Category** | Reduced-MHD Open-Boundary Natural Sheath BC (`var_Ti`, `var_T`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L346-L358) (+ Jacobians `L436-458`); [models/model500/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L266) |
-| **Affected Models** | `model600` (sign-reversed **heating** in 2T for all $\gamma_{sh,i} < 4.17$; weak cooling at typical 1T $\gamma_{sh}=7\text{–}8$, reversed only for $\gamma_{sh} < 6.67$); `model500` (1T, hardcodes `c_angle = 0.0174524 = sin 1°`, cools weakly at typical $\gamma_{sh}=7\text{–}8$) |
-| **Trigger Conditions** | **Opt-in** `bc_natural_open = .true.` (defaults `.false.` in [preset_parameters.f90:L79](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L79)), `bcs(i)%natural%Ti = .true.` (or `%T`); triggers automatically once enabled because `min_sheath_angle = 1.d0` ([L97](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L97)) and `gamma_sheath_i = -1.11d-1` ([L85](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L85)) are defaults |
-| **Git Provenance** | Present since initial `model600` open BC implementation (`gamma_sheath_i` default from Stangeby $\gamma_{sh,i} = 2.5$) |
+| **Status** | Open (verified against `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Severity** | **Critical — T0**. The AUG shattered pellet injection (SPI) configuration silently adds an ion pressure source at a boundary where the minimum flux should remove energy. |
+| **Category** | Reduced-MHD natural sheath boundary conditions and Jacobian |
+| **Affected File(s)** | [model600 boundary residual](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L340-L375), [model600 matrix](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L411-L460), [model500 residual](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L260-L268), [model500 matrix](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L331-L336) |
+| **Affected Models** | `model600` (two or one temperature), `model500` (one temperature) |
+| **Trigger Conditions** | Enable `bc_natural_open` on an open edge. In `model600` enable `with_vpar`, the relevant natural temperature row and a positive `min_sheath_angle`. The ion sign reversal occurs with `with_TiTe` and `gamma_sheath_i < 1`. |
+| **Git Provenance** | [`57da210e4`](https://github.com/iterorganization/JOREK/commit/57da210e4b49a0c0abbdb862160eeab81a56f5da) (`model500`), [`410a75142`](https://github.com/iterorganization/JOREK/commit/410a75142207550a0731ad9c4f1411f0e925e351) and [`f1a6f283f`](https://github.com/iterorganization/JOREK/commit/f1a6f283f7a5912463763a3bb4c801b7f07eb71d) (`model600` introduction and restoration) |
 
 ---
 
-## 1. Detailed Bug Description
+## 1. Which flux changes
 
-In [models/model600/mod_boundary_matrix_open.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L346-L358), the natural sheath heat-flux boundary integral adds both the field-aligned conductive sheath term (`vpar0 * ps0_s * normal_sign3`) and the grazing-angle minimum diffusive heat-flux floor (`cs0 * BigR * dl * c_angle`, where `c_angle = min_sheath_angle * pi / 180` defaults to $1^\circ = 0.01745\,\text{rad}$):
+The [boundary dispatcher](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/matrix/construct_matrix_mod.f90#L85-L93) uses `bc_natural_open`, [off by default](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L79-L97). In `model600` a natural temperature flag on [either endpoint](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L132-L140) selects the whole edge. The [defaults](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L479-L498) include types 1, 4, 5, 9, 11, 15 and 19. [AUGSPI_600_vpar_TiTe_rhon](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/AUGSPI_600_vpar_TiTe_rhon/settings.sh#L2-L4) enables parallel flow, fluid neutrals and two temperatures. Its [input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/AUGSPI_600_vpar_TiTe_rhon/input#L10-L28) enables open boundaries. `gamma_stangeby=8` sets only the single-temperature option, so the two-temperature defaults remain in force.
 
-```fortran
-! models/model600/mod_boundary_matrix_open.f90:347-358 (BUGGY on lines 349, 353, 356)
-if (with_TiTe) then
-  rhs_ij(var_Ti)  = - v * (gamma_sheath_i-1.d0) * r0 * Ti0 * vpar0 * ps0_s * normal_sign3 * tstep &
-                    - v * (gamma_sheath_i-1.d0) * r0 * Ti0 * cs0    * BigR * dl * c_angle * tstep & ! BUG: POSITIVE (HEATING)!
-                    - v * (GAMMA - 1.d0) * vpar0 * visco_par_heating * gradvpar0dotn * BigR * dl  * tstep  
+The [sheath guide](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L220-L236) specifies an additive, purely diffusive minimum even at zero parallel flux. The [species split](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L127-L146) describes the parallel flux separately. The code reuses the conductive coefficient `1 - gamma_sheath_s` in both terms. The parallel contribution accounts for energy already carried by flow. At zero normal parallel flux that transport vanishes, but the subtraction remains in the minimum.
 
-  rhs_ij(var_Te)  = - v * (gamma_sheath_e-1.d0) * r0 * Te0 * vpar0 * ps0_s * normal_sign3 * tstep &
-                    - v * (gamma_sheath_e-1.d0) * r0 * Te0 * cs0  * BigR * dl * c_angle   * tstep   ! BUG: wrong coeff!
-else
-  rhs_ij(var_T)   = - v * (gamma_sheath  -1.d0) * r0 * T0  * vpar0 * ps0_s * normal_sign3 * tstep &
-                    - v * (gamma_sheath  -1.d0) * r0 * T0  * cs0    * BigR * dl * c_angle * tstep & ! BUG: wrong/reversed!
-                    - v * (GAMMA - 1.d0) * vpar0 * visco_par_heating * gradvpar0dotn * BigR * dl  * tstep  
-endif
-```
+## 2. Isolated boundary control
 
----
+A compiled unit-edge test set density and both temperatures to one, $R=2$, zero normal parallel flux and unit time step. Normalize by $R\,dl\,c_s\,c_{\rm angle}$ at the unperturbed state. Use [the code's angle in radians](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L77) in both columns to isolate the coefficient. Applying the species split to the documented minimum gives pressure coefficients $-(\gamma-1)\gamma_{sh,s}$ with $\gamma=5/3$ and the [converted physical factors](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L288-L305).
 
-## 2. Mathematical Derivation & Proof
+| Contribution | Pinned minimum | Minimum with species split |
+|---|---:|---:|
+| Ion pressure | +1.111 | −1.66678 |
+| Electron pressure | −2.000 | −3.66667 |
+| Pressure sum | −0.889 | −5.33344 |
 
-### 2.1 Why `(gamma_sheath_i - 1.0)` Is Negative
-As documented in [docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L175-L218) and implemented in [models/model600/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L288-L305), the JOREK conductive sheath factors are obtained by subtracting the parallel convective + kinetic enthalpy flux carried by $\mathbf{v}_\parallel\cdot\mathbf{n}$ from the physical Stangeby sheath transmission factors ($\gamma = 5/3$):
+The density contribution is −1. The ion row gains energy while the sum still cools. Setting `min_sheath_angle=0` or disabling `with_vpar` removes these terms. Disabling only the natural ion row leaves the electron sink. These local results do not establish a hot boundary layer, a discharge outcome or any change to stored regression data.
 
-$$\gamma_{\text{sheath},i} = (\gamma - 1)\left(\gamma_{sh,i}^{\text{Stangeby}} - 1 - \gamma\right), \qquad \gamma_{\text{sheath},e} = (\gamma - 1)\left(\gamma_{sh,e}^{\text{Stangeby}} - 1\right),$$
-$$\gamma_{\text{sheath}} = (\gamma - 1)\left(\frac{1}{2}\gamma_{sh}^{\text{Stangeby}} - 1 - \frac{\gamma}{2}\right).$$
+## 3. Single-temperature controls
 
-Evaluating `-(gamma_sheath_* - 1.0)` for standard Stangeby values ($\gamma = 5/3$):
+Here $T=T_i+T_e$ and the reference coefficient per unit $T$ is $-(\gamma-1)\gamma_{sh}/2$. At physical `gamma_stangeby=8` the code gives −0.44444 versus −2.66667, a sixfold shortfall. Both [AUGSPI_600_vpar_T_rhon](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/AUGSPI_600_vpar_T_rhon/input#L10-L27) and [particle_imp_xpoint_600](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/particle_imp_xpoint_600/input#L32-L34) specify that value. The default internal 4.5 gives a 1.63× shortfall. The sign reverses below physical $20/3$.
 
-| Species / Mode | Physical Stangeby $\gamma_{sh}$ | Internal $\gamma_{\text{sheath}}$ | Code's grazing coeff `-(gamma_sheath - 1)` | True physical grazing coeff for $\partial_t(n T)$ | Error |
-|---|---|---|---|---|---|
-| **Ions (2T, default)** | $\gamma_{sh,i} = 2.5$ | `-0.111` | **`+1.111` (HEATING!)** | `-1.667` (or `-1.0` convective-free) | **Wrong sign!** |
-| **Ions (2T, Stangeby 2.8)** | $\gamma_{sh,i} = 3.0$ | `+0.222` | **`+0.778` (HEATING!)** | `-2.000` | **Wrong sign!** |
-| **Electrons (2T)** | $\gamma_{sh,e} = 5.0$ | `+2.667` | `-1.667` | `-3.333` | $2.0\times$ too small |
-| **Single-$T$ (1T)** | $\gamma_{sh} = 7.0$ | `+1.111` | `-0.111` | `-2.333` | **$21\times$ too small** |
-| **Single-$T$ (1T)** | $\gamma_{sh} = 6.0$ | `+0.778` | **`+0.222` (HEATING!)** | `-2.000` | **Wrong sign!** |
+`model500` [fixes the angle factor at 0.0174524](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L69). [SPI_500](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/SPI_500/input#L222-L223) sets **internal** `gamma_sheath=8`, [equivalent to](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/initialise_parameters.f90#L233-L238) physical 27.6667. The result is −7 versus −9.22222, a 1.32× shortfall. [model307](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model307/mod_boundary_matrix_open.f90#L253-L254) and [model502](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model502/mod_boundary_matrix_open.f90#L291-L304) contain similar expressions. Their configurations were outside these controls.
 
-### 2.2 Why the Subtraction Is Invalid at Grazing Angles
-At normal incidence ($\mathbf{v}_\parallel\cdot\mathbf{n} > 0$), the volume advection + compression terms already carry outward enthalpy + kinetic flux $\left(\frac{\gamma}{\gamma-1} + \gamma\right) n_i T_i \mathbf{v}_\parallel\cdot\mathbf{n} = 4.167\,n_i T_i \mathbf{v}_\parallel\cdot\mathbf{n}$. Because $4.167 > \gamma_{sh,i} \in [2.5, 3.0]$, the conductive flux $-\kappa_i\nabla T_i\cdot\mathbf{n}$ must be **inward** (`gamma_sheath_i - 1 < 0`) so that the *sum* of convective + kinetic + conductive equals $+2.5\text{–}3.0\,n_i T_i \mathbf{v}_\parallel\cdot\mathbf{n}$.
+## 4. Correction and verification
 
-At **grazing incidence** ($\mathbf{b}\cdot\mathbf{n} \to 0$, where `c_angle` is designed to provide a minimum diffusive sink):
-1. There is **zero** parallel velocity flux across the wall ($\mathbf{v}_\parallel\cdot\mathbf{n} = 0$), so **zero** convective enthalpy or kinetic energy leaves via the volume terms!
-2. Instead, the `c_angle` term in `var_rho` ([L344](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L344)) applies a diffusive particle sink $\left.\partial_t \rho\right|_{\text{min}} = -\rho c_s \theta_{\min}$.
-3. Using the JOREK pressure-equation identity $\rho\partial_t T_i = \partial_t(\rho T_i) - T_i \partial_t \rho$, the temperature evolution driven by the grazing-angle boundary terms at [L344](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L344) and [L349](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L349) is:
-   $$\left.\rho\frac{\partial T_i}{\partial t}\right|_{\text{grazing}} = \left[ -(\gamma_{\text{sheath},i} - 1) - (-1) \right] \rho T_i c_s \theta_{\min} = (2 - \gamma_{\text{sheath},i}) \rho T_i c_s \theta_{\min}.$$
-   For default $\gamma_{\text{sheath},i} = -0.111$, this equals **`+2.111 * r0 * Ti0 * cs0 * c_angle > 0`**!
-4. By contrast, to impose the documented purely diffusive minimum heat flux ([sheath_heatflux_bc.md:L226](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/docs/howto/physics_options/boundary_conditions/sheath_heatflux_bc.md#L226)):
-   $$\left.\mathbf{Q}_s\cdot\mathbf{n}\right|_{\min} = -\frac{\kappa_s}{\gamma - 1}\nabla T_s\cdot\mathbf{n} = \gamma_{sh,s}^{\text{Stangeby}} n_s k_B T_s c_s \sin\theta_{\min},$$
-   the boundary integral $+\oint v (\kappa_s \nabla T_s\cdot\mathbf{n})\,dS$ in the pressure equation $\partial_t(n_s T_s)$ must be:
-   - Ions (2T): $-(\gamma - 1)\gamma_{sh,i}^{\text{Stangeby}}\, r_0 T_i c_s R\,dl\,\sin\theta_{\min}$ (always strictly negative = cooling; with $\gamma_{sh,i} = 2.5$, coeff $= -1.667$, driving $\rho\partial_t T_i = -0.667\,\rho T_i c_s\theta_{\min} < 0$).
-   - Electrons (2T): $-(\gamma - 1)\gamma_{sh,e}^{\text{Stangeby}}\, r_0 T_e c_s R\,dl\,\sin\theta_{\min}$ (with $\gamma_{sh,e} = 5.0$, coeff $= -3.333$).
-   - Single-$T$ (1T): $-(\gamma - 1)\frac{1}{2}\gamma_{sh}^{\text{Stangeby}}\, r_0 T c_s R\,dl\,\sin\theta_{\min}$ (with $\gamma_{sh} = 7.0$, coeff $= -2.333$).
+Keep the parallel term unchanged. Use the physical coefficients above for the minimum only, document the species split and reconcile the small-angle convention with the guide. Update the matching density and temperature columns in both models. In two temperatures include both cross derivatives of $c_s=\sqrt{\gamma(T_i+T_e)}$. At the test state with implicit weight one, the pinned matrix has zeros for (ion, electron) and (electron, ion). Negative finite differences of the pinned residual give −0.27775 and +0.5. Recompute those derivatives with the new coefficients. Run `python3 verification/verify_all_derivations.py` for the independent `verify_rmhd_003` check.
 
----
+## Git history
 
-## 3. Minimal Reproduction
-
-1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_003`).
-2. **JOREK Divertor/Grazing-Wall Test:**
-   - Run `model600` (`with_TiTe = .true.`) with `bc_natural_open = .true.`, `bcs(i)%natural%Ti = .true.`, `bcs(i)%natural%rho = .true.`, `gamma_i_stangeby = 2.5` (or default `gamma_sheath_i = -0.111`), and default `min_sheath_angle = 1.0` on any wall/limiter/divertor segment with grazing field lines ($|\mathbf{b}\cdot\mathbf{n}| \ll 0.017$).
-   - Observe the boundary heat flux integral on `var_Ti`: it is **positive** (heat flowing from the wall *into* the plasma), producing an artificial hot ion boundary layer along grazing wall segments.
-
----
-
-## 4. Impact Analysis
-
-- **Affected studies:** Every 2T `model600` open-boundary divertor/SOL/wall simulation using opt-in `bc_natural_open = .true.` with default `min_sheath_angle = 1.0`, plus 1T `model500`/`model600` open-boundary runs (weakened cooling at typical $\gamma_{sh} = 7\text{–}8$, e.g. $21\times$ too small at $\gamma_{sh} = 7.0$; sign-reversed only if $\gamma_{sh} < 6.67$).
-- **Physical consequences:**
-  - Directly violates the Second Law / dissipative boundary condition at grazing incidence: instead of preventing unphysical energy accumulation (the entire stated purpose of `min_sheath_angle`!), it **actively injects ion thermal energy** at grazing targets and first walls.
-  - Even on strike-point divertor targets with typical incidence angles $\alpha \approx 2^\circ\text{–}3^\circ$, `c_angle = 1°` is 33%–50% of the field-line angle — so flipping its sign cancels a large fraction of ion cooling and severely distorts $T_i / T_e$ at the divertor target!
-
----
-
-## 5. Fix Proposal
-
-Use the Stangeby sheath transmission coefficients (already computed and stored in `phys_module` by [initialise_parameters.f90:L288-L305](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L288-L305)) for the purely diffusive `c_angle` minimum heat flux (note: keeping `c_angle = min_sheath_angle * PI / 180.d0` vs `sin(...)` is cosmetic at $1^\circ$, differing by $5\times 10^{-5}$):
-
-```diff
---- a/models/model600/mod_boundary_matrix_open.f90
-+++ b/models/model600/mod_boundary_matrix_open.f90
-@@ -52,6 +52,7 @@
- real*8 :: c_angle
-+real*8 :: gamma_min_i, gamma_min_e, gamma_min_T
-@@ -74,6 +75,11 @@
- c_angle = min_sheath_angle     * PI / 180.d0 ! --- angle factor for minimum heat and particle fluxes (in radians here)
-+if (with_TiTe) then
-+  gamma_min_i = (gamma - 1.d0) * gamma_i_stangeby
-+  gamma_min_e = (gamma - 1.d0) * gamma_e_stangeby
-+else
-+  gamma_min_T = (gamma - 1.d0) * 0.5d0 * gamma_stangeby
-+endif
-@@ -346,15 +352,15 @@
-             if (with_TiTe) then
-               rhs_ij(var_Ti)  = - v * (gamma_sheath_i-1.d0) * r0 * Ti0 * vpar0 * ps0_s * normal_sign3 * tstep &
--                                - v * (gamma_sheath_i-1.d0) * r0 * Ti0 * cs0    * BigR * dl * c_angle * tstep & 
-+                                - v * gamma_min_i           * r0 * Ti0 * cs0    * BigR * dl * c_angle * tstep & 
-                                 - v * (GAMMA - 1.d0) * vpar0 * visco_par_heating * gradvpar0dotn * BigR * dl  * tstep  
- 
-               rhs_ij(var_Te)  = - v * (gamma_sheath_e-1.d0) * r0 * Te0 * vpar0 * ps0_s * normal_sign3 * tstep &
--                                - v * (gamma_sheath_e-1.d0) * r0 * Te0 * cs0  * BigR * dl * c_angle   * tstep  
-+                                - v * gamma_min_e           * r0 * Te0 * cs0  * BigR * dl * c_angle   * tstep  
-             else
-               rhs_ij(var_T)   = - v * (gamma_sheath  -1.d0) * r0 * T0  * vpar0 * ps0_s * normal_sign3 * tstep &
--                                - v * (gamma_sheath  -1.d0) * r0 * T0  * cs0    * BigR * dl * c_angle * tstep & 
-+                                - v * gamma_min_T           * r0 * T0  * cs0    * BigR * dl * c_angle * tstep & 
-                                 - v * (GAMMA - 1.d0) * vpar0 * visco_par_heating * gradvpar0dotn * BigR * dl  * tstep  
-             endif
-```
-
-Update the matching `c_angle` terms in `amat(var_Ti, var_rho/Ti/Te)`, `amat(var_Te, var_rho/Te/Ti)`, and `amat(var_T, var_rho/T)` ([L436-L458](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_boundary_matrix_open.f90#L436-L458)) — note also that `amat(var_Ti, var_Te)` and `amat(var_Te, var_Ti)` should include `+ v * gamma_min_i * r0 * Ti0 * cs_Te * BigR * dl * c_angle * theta * tstep` (and symmetric for `Te`) since $c_s = \sqrt{\gamma(T_i + T_e)}$. Apply the same 1T fix to [models/model500/mod_boundary_matrix_open.f90:L266](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/mod_boundary_matrix_open.f90#L266).
+[`57da210e4`](https://github.com/iterorganization/JOREK/commit/57da210e4b49a0c0abbdb862160eeab81a56f5da) added the `model500` minimum on 2020-09-08, present on `develop` by 2020-09-26 ([`da0a3e0c4`](https://github.com/iterorganization/JOREK/commit/da0a3e0c49e4137275e34086bc80584a2040a959), parent of [`4273c29b3`](https://github.com/iterorganization/JOREK/commit/4273c29b311b47612dd6f36324426fa3acd5c3c9)). [`410a75142`](https://github.com/iterorganization/JOREK/commit/410a75142207550a0731ad9c4f1411f0e925e351) added it to `model600` on 2021-06-02. [`985da52b4`](https://github.com/iterorganization/JOREK/commit/985da52b4bb4c3c7c54601186e30a88fac90a496) disabled it on June 10. [`f1a6f283f`](https://github.com/iterorganization/JOREK/commit/f1a6f283f7a5912463763a3bb4c801b7f07eb71d) restored it with an input angle on July 30 and [`a0c59156a`](https://github.com/iterorganization/JOREK/commit/a0c59156a9241cc56f9d96db7fe40efa5c2e10cc) renamed the parameter on August 3. The restored form was on `develop` by 2021-08-04 ([`16dfdcdd9`](https://github.com/iterorganization/JOREK/commit/16dfdcdd9c9580289d43cb52634009396d628e48), parent of [`ebb927f6a`](https://github.com/iterorganization/JOREK/commit/ebb927f6a1d5b5febbe2d51452786b04223f889b)).

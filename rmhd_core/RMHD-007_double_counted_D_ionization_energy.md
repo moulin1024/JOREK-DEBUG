@@ -1,85 +1,51 @@
-# RMHD-007: Double-Counted Deuterium Ionization Energy ($27.3\,\text{eV}$) and $+13.6\,\text{eV}$ Free Electron Heating on Recombination (`model600`)
+# RMHD-007: `model600` counts the deuterium ionization potential twice
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-007` |
-| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — T2 (Energy Conservation Violation in Combined Neutral+Impurity Runs)** |
-| **Category** | Reduced-MHD Core PDE RHS (`var_Te`, `var_T`) |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5377-L5390), [L1909-L1911](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1909-L1911), [L1947-L1973](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1947-L1973), [L2046-L2048](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2046-L2048), [L2085-L2111](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2085-L2111); [models/mod_atomic_coeff_deuterium.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L285-L286) |
-| **Affected Models** | `model600` (and `model750` if both flags enabled) |
-| **Trigger Conditions** | `with_impurities = .true.` **AND** `with_neutrals = .true.` (allowed for MGI, divertor detachment with impurities + fluid D neutrals, and pure-impurity SPI with fluid D neutrals; only SPI with `spi_quantity_bg > 0` stops at [initialise_parameters.f90:L399](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L399)) |
-| **Git Provenance** | **Two-part provenance:** Ionization double-counting dates to the 2021 `model600` merge of `with_impurities` (`E_ion_bg = 13.6 eV`) and `with_neutrals` (`ksi_ion_norm`). The recombination **$+13.6\,\text{eV}$ unphysical electron heating** appeared in **April 2025** ([`29d73b377`](https://github.com/iterorganization/JOREK/commit/29d73b3772d9bc2228afa40986edf73d40a67b88) / [`67f303374`](https://github.com/iterorganization/JOREK/commit/67f30337480bccedbf625fc39e0789c5eb32aa7f)), when `LradDcont_corr` began subtracting `Srec_T * ksi_ion_norm` (prior to April 2025, uncorrected PRB with `E_ion_bg` handled recombination consistently). |
+| **Status** | Open (verified against `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Severity** | **Critical — T0**. In the configured neon SPI workflow, evolving the main-ion potential alongside the neutral reaction terms silently changes the energy balance of reacting deuterium. |
+| **Category** | Reduced-MHD reaction energy, density coupling and radiation |
+| **Affected File(s)** | [model600 density](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1668-L1669), [electron energy](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1909-L1947), [single-temperature energy](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2046-L2085), [potential initialization](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5368-L5401), [deuterium coefficients](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L267-L286) |
+| **Affected Models** | `model600` in one or two temperatures. `model750` shares the ionization overlap only. |
+| **Trigger Conditions** | Evolve density with `with_neutrals` and `with_impurities`, an allocated `imp_adas(1)%ionisation_energy` array, nonzero `ksi_ion` and active D ionization or recombination. |
+| **Git Provenance** | [`da58d1848`](https://github.com/iterorganization/JOREK/commit/da58d1848f846e13113f0239821649d1ca111a58) and [`98367df1c`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) added potential energy to the two formulations. [`2c08f3287`](https://github.com/iterorganization/JOREK/commit/2c08f3287a0723eb3ee01e87938c316b82854a7e) and [`a9fd5b29e`](https://github.com/iterorganization/JOREK/commit/a9fd5b29e13e9f9f4beff201c329a226bd015608) coupled the new density step. [`b3011f7a5`](https://github.com/iterorganization/JOREK/commit/b3011f7a5251802a9b72dfe3fd61699393058fd7) applied the continuum correction to the default fit. |
 
 ---
 
-## 1. Detailed Bug Description
+## 1. Two contributions to the same potential
 
-In `construct_imp_charge_states()` ([L5368-L5390](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L5368-L5390)), `model600` unconditionally sets the background-Deuterium ionization potential energy `E_ion_bg = 13.6 eV` whenever `with_impurities = .true.` and ADAS ionization energies are loaded:
+The [model600 defaults](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L6-L10) enable density evolution but leave fluid neutrals and impurities off. The [OpenADAS reader](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/tools/mod_openadas.f90#L153-L181) tries both full and stripped `ion<suffix>.dat` names. If neither supplies the energy array, `E_ion_bg` is zero. When allocated, the code sets the background potential $E_b=13.6$ eV even at zero local impurity density.
 
-```fortran
-! L5377, L5390:
-E_ion_bg = 13.6 ! We neglect the small difference between hydrogen and deuterium
-...
-E_ion_bg = E_ion_bg * EL_CHG*MU_ZERO*central_density*1.d20
-```
+Consider a spatially uniform reaction step above the density floors, with unit equation factors. The D part of the density increment is proportional to $R_{\rm ion}-R_{\rm rec}$. The [two-temperature](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3680-L3690) and [single-temperature](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4121-L4131) matrices charge $E_b$ for that increment. Separately, [fluid-neutral assembly](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1353-L1367) charges $\xi$ on ionization and uses `LradDcont_corr`, which subtracts the same $\xi$ times the recombination coefficient from continuum losses.
 
-This variable enters the LHS time derivative, advection, and diffusion of `var_Te` ([L1947-L1973](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1947-L1973)) and `var_T` ([L2085-L2111](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2085-L2111)) as the ionization potential energy density $E_{\text{ion,bg}} (\rho - \rho_{\text{imp}})$ of ionized main-species Deuterium.
+Dividing `ksi_ion` by $\mu_0 e(\gamma-1)$ gives $\xi$ in eV per event. The [default](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L791) gives 13.7085 eV. **Ionization costs 27.3085 eV in potential alone.** The recombination contribution is $E_b+\xi-L$, where $L=\mathrm{PRB}/(\mathrm{ACD}\,e)$ in SI units. PRB includes bremsstrahlung and recombination radiation. ACD is the recombination rate coefficient.
 
-At the **exact same time**, when `with_neutrals = .true.`, `var_Te` ([L1909-L1911](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1909-L1911)) and `var_T` ([L2046-L2048](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2046-L2048)) ALSO include the explicit neutral-D ionization sink `- ksi_ion_norm * n_e * rn0 * Sion_T` ($13.7\,\text{eV}$) AND use `LradDcont_corr = LradDcont_T - Srec_T * ksi_ion_norm` ([mod_atomic_coeff_deuterium.f90:L285](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L285)), which **already subtracted** the $13.7\,\text{eV}$ cascade potential energy from `LradDcont_T` on the assumption that D potential energy is **not** evolved on the LHS!
+## 2. Default fit at $10^{20}$ m⁻³
 
----
+An isolated compilation of the [D fit](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L73-L137) gives the following energy contributions per recombination. Positive numbers add thermal energy.
 
-## 2. Mathematical Derivation & Proof
+| Electron temperature | Continuum $L$ | Both terms | Only $E_b$ | Only $\xi$ |
+|---|---:|---:|---:|---:|
+| 1 eV | 12.5214 | +14.7870 | +1.0786 | +1.1870 |
+| 5 eV | 18.1086 | +9.1998 | −4.5086 | −4.4002 |
 
-Let $\rho_D = \rho - \rho_{\text{imp}}$ denote the ionized Deuterium density. Subtracting `var_rhoimp` ([L2171-L2198](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2171-L2198)) from `var_rho` ([L1654-L1687](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1654-L1687)) yields the main-ion conservation law:
-$$\frac{\partial \rho_D}{\partial t} + \nabla\cdot(\rho_D \mathbf{v}) - \nabla\cdot(D_D \nabla \rho_D) = S_{\text{bg}} + R_{\text{ion}} - R_{\text{rec}}.$$
+At **5 eV** the duplicate potential turns cooling into heating. At 1 eV all three balances heat. These terms enter electron energy in 2T and total thermal energy in 1T. Line radiation, the [separate ion thermal sink](./RMHD-009_recombination_ion_energy_gamma_factor_and_density.md), transport and other sources are excluded. Density also changes, so these numbers alone cannot predict a temperature change.
 
-In `var_Te` (`L1909-L1973`), dividing the pressure equation by $(\gamma - 1)$ gives the electron internal-energy balance:
-$$\frac{\partial}{\partial t}\left(\frac{p_e}{\gamma-1}\right) + E_{\text{ion,bg}}\underbrace{\left[\frac{\partial\rho_D}{\partial t} + \nabla\cdot(\rho_D\mathbf{v}) - \nabla\cdot(D_D\nabla\rho_D)\right]}_{= \; S_{\text{bg}} + R_{\text{ion}} - R_{\text{rec}}} + \dots = -\frac{\xi_{\text{ion}}}{\gamma-1} R_{\text{ion}} - \frac{L_{\text{rad,D,cont}} - \xi_{\text{ion}} S_{\text{rec}}}{\gamma-1} n_e \rho_D + \dots$$
+## 3. Configuration and limits
 
-Moving the $E_{\text{ion,bg}}$ bracket to the RHS (where $E_{\text{ion,bg}} = 13.6\,\text{eV}$ and $\xi_{\text{ion}}/(\gamma-1) = 13.7\,\text{eV}$ per particle):
-$$\frac{\partial}{\partial t}\left(\frac{p_e}{\gamma-1}\right) = \dots - E_{\text{ion,bg}} S_{\text{bg}} - \underbrace{(13.6 + 13.7)\,\text{eV}}_{\mathbf{27.3\,\text{eV}}\text{ (2}\times\text{ cost!)}} R_{\text{ion}} - \left(\frac{L_{\text{rad,D,cont}}}{\gamma-1} - \underbrace{(13.6 + 13.7)\,\text{eV}}_{\mathbf{27.3\,\text{eV}}\text{ subtracted!}}\right) R_{\text{rec}}.$$
+[SPI_600_rhon_TiTe](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/SPI_600_rhon_TiTe/settings.sh#L3-L9) requests both switches and lists `ion_ne.dat` as an external file. Its [input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/SPI_600_rhon_TiTe/input#L51) sets `ksi_ion=1.8d-24`, giving **27.0105 eV** with the array loaded. This establishes configuration exposure. Neither reference data nor a paired discharge rerun was available.
 
-Because `LradDcont_T` contains Bremsstrahlung plus the recombination photon power $E_{\text{ion}} + \langle E_{e,\text{cap}}\rangle \approx 13.6\,\text{eV} + \frac{3}{2}T_e$:
-- **On every D ionization:** Electrons lose **$27.3\,\text{eV}$** instead of $13.6\,\text{eV}$ ($2\times$ double-counting).
-- **On every D recombination:** Electrons **GAIN $+13.6\,\text{eV}$ of free unphysical heat** (since $L_{\text{rad,D,cont}} - 27.3\,\text{eV} \approx \frac{3}{2}T_e - 13.6\,\text{eV} < 0$ for all $T_e < 9\,\text{eV}$, which is the entire recombination temperature range!).
+The [startup check](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/initialise_parameters.f90#L396-L402) stops positive `spi_quantity_bg` with both fluids. A [plume file](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L1109-L1112) can set D₂ independently. Under [Ne ablation model 3](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/pellet_module.f90#L1171-L1186) one third D₂ by mole gives half D by atom. The [species split](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L384-L391) feeds the [neutral source](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1376-L1387). The [non-SPI gas source](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_injection_source.f90#L408-L427) goes to impurities with both options enabled.
 
----
+## 4. Correction and verification
 
-## 3. Minimal Reproduction
+Keep the explicit D terms and zero `E_ion_bg` for fluid neutrals while retaining impurity potential energy. Alternatively, when evolving $E_b$, omit the explicit D cost and use the uncorrected continuum and derivative. Apply one convention consistently in the residual, matrix, transport and [2D](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/integrals.f90#L224-L247) and [3D diagnostics](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/diagnostics/mod_integrals3D.f90#L1117-L1132). Check [`old_deuterium_atomic`](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L177-L185) separately. Its bremsstrahlung-only continuum also receives the subtraction.
 
-1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_007`).
-2. **JOREK 0D Test:** Compile `model600` with both `WITH_Impurities` and `WITH_Neutrals`, set $\rho_{\text{imp}} \equiv 0$, $T_e = 1.0\,\text{eV}$, $\rho = 1.0$, $\rho_n = 0$: as D recombines, electrons gain $\sim +13.6\,\text{eV}$ of unphysical *energy* per recombined ion (causing $T_e$ to rise instead of cool)! At $T_e = 20\,\text{eV}$ with $\rho_n = 1.0$, ionizing neutrals drains $27.3\,\text{eV}$ per ionization instead of $13.6\,\text{eV}$.
+With both fluids and [potential data](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L5079-L5111), `model750` combines the [explicit ionization cost](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L1946-L1960) with [density coupling](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L3928-L3931) in 2T and likewise in [1T](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L2001-L2016) with its [density column](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4207-L4210). Its [own continuum](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/mod_elt_matrix_fft.f90#L4885-L4893) lacks the `model600` subtraction. Treat the [rate-fit error](../full_mhd/FMHD-002_deuterium_ionization_27eV_and_recomb_sqrt2.md) separately.
 
----
+Run `python3 verification/verify_all_derivations.py`. `verify_rmhd_007` evaluates the default fits, the SPI override and the missing-array control.
 
-## 4. Impact Analysis
+## Git history
 
-- **Affected studies:** Any `model600` simulation combining fluid impurities and fluid neutrals (e.g., seeded divertor detachment with fluid D neutrals + Ne/Ar impurities, or MGI/SPI with background fluid D neutrals + fluid impurities).
-- **Physical consequences:** Destroys energy conservation in recombining divertor legs ($+13.6\,\text{eV}$ spurious electron heating prevents detachment!) and doubles ionization cooling in neutral-rich regions.
-
----
-
-## 5. Fix Proposal
-
-When `with_neutrals = .true.`, either:
-- **(Recommended — clean & minimal):** Set `E_ion_bg = 0.d0` in `construct_imp_charge_states()` whenever `with_neutrals = .true.` (so fluid D ionization/recombination energy is accounted for **once** by `ksi_ion_norm` and `LradDcont_corr`, while impurity charge-state potential energy continues to be evolved by `E_ion * rho_imp`), OR
-- **(Alternative):** Keep `E_ion_bg = 13.6 eV` and disable `ksi_ion_norm` + use uncorrected `LradDcont_T` (no `Srec_T * ksi_ion_norm` subtraction).
-
-Option 1 is far cleaner because it preserves identical D-neutral thermodynamics regardless of whether `with_impurities` is compiled in (and note `initialise_parameters.f90:399` already forbids `spi_quantity_bg > 0` when both flags are active):
-
-```diff
---- a/models/model600/mod_elt_matrix_fft.f90
-+++ b/models/model600/mod_elt_matrix_fft.f90
-@@ -5374,7 +5374,11 @@ subroutine construct_imp_charge_states()
-      ! Calculate the ionization potential energy and its derivative wrt. temperature
-      E_ion     = 0.
-      dE_ion_dT = 0.
--     E_ion_bg  = 13.6 ! We neglect the small difference between hydrogen and deuterium
-+     if (with_neutrals) then
-+       E_ion_bg = 0.d0 ! Neutral-D ionization/recombination energy is handled by ksi_ion_norm & LradDcont_corr
-+     else
-+       E_ion_bg = 13.6d0 ! We neglect the small difference between hydrogen and deuterium
-+     endif
-```
+[`507bce723`](https://github.com/iterorganization/JOREK/commit/507bce7237074603e5e2651ec3df1f59d81583c0) supplied the neutral sink on 2021-06-02. [`6dd52f5b8`](https://github.com/iterorganization/JOREK/commit/6dd52f5b8437423e153bd8a46c2b9b5f8a220301) declared the background potential on August 18. [`da58d1848`](https://github.com/iterorganization/JOREK/commit/da58d1848f846e13113f0239821649d1ca111a58) (2T) and [`98367df1c`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) (1T) added the energy terms on 2022-02-18. [`2c08f3287`](https://github.com/iterorganization/JOREK/commit/2c08f3287a0723eb3ee01e87938c316b82854a7e) and [`a9fd5b29e`](https://github.com/iterorganization/JOREK/commit/a9fd5b29e13e9f9f4beff201c329a226bd015608) followed on February 20. Both paths were on `develop` by 2023-01-26 ([`7ddd95a49`](https://github.com/iterorganization/JOREK/commit/7ddd95a4980df8e2ad76458b28ec12e93d037375)). [`29d73b377`](https://github.com/iterorganization/JOREK/commit/29d73b3772d9bc2228afa40986edf73d40a67b88) added the continuum correction on 2025-04-07. [`67f303374`](https://github.com/iterorganization/JOREK/commit/67f30337480bccedbf625fc39e0789c5eb32aa7f) moved it into the OpenADAS path on April 8 and [`b3011f7a5`](https://github.com/iterorganization/JOREK/commit/b3011f7a5251802a9b72dfe3fd61699393058fd7) extended it to all options on April 10. [`b8f7f4a39`](https://github.com/iterorganization/JOREK/commit/b8f7f4a39cbc8bf15fe03c73ab360fd0d3f5ae2e) was a `develop` parent of [`29769873a`](https://github.com/iterorganization/JOREK/commit/29769873a04cdb3090f2122c5fb94981d8e6623a) by April 28.

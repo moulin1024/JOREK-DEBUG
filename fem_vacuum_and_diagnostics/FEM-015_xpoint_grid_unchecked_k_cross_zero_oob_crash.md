@@ -1,50 +1,32 @@
-# FEM-015: X-Point Grid Generators Unchecked `m = k_cross(i2, j2) == 0` Indexes `R_polar(0, ...)` / `Z_polar(0, ...)` (Live `DEBUG=1` Bounds Crash)
+# FEM-015: Failed X-point crossings can index polar segments at zero
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FEM-015` |
 | **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **Severe — T1 (`LIVE DEBUG=1` Out-of-Bounds Array Access `R_polar(0, 1:4, j2)` / `Z_polar(0, 1:4, j2)` Crashing Official `inxflow_600_novpar_TiTe_rhon_all` and Silently Reading Adjacent Heap Memory in Release Builds)** |
+| **Severity** | **Severe — T1** |
 | **Category** | Flux-Aligned X-Point Grid Construction (`grids/`, `grids/grid_utils/`) |
-| **Affected File(s)** | [grids/grid_xpoint.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L957-L962), [L1009-L1014](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L1009-L1014); [grids/grid_xpoint_wall.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L1089-L1094), [L1147-L1152](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L1147-L1152); [grids/grid_upper_xpoint_wall.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L1014-L1019), [L1072-L1077](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L1072-L1077); [grids/grid_utils/create_new_node.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/create_new_node.f90#L29-L34) |
-| **Affected Models** | **All JOREK models** building single-null or wall-extended flux-aligned X-point grids |
-| **Trigger Conditions** | **Live Default** on any X-point equilibrium where a ray/flux-surface crossing lookup leaves `k_cross(i2, j2) == 0` (directly triggered on official `reg_tests/testcases/inxflow_600_novpar_TiTe_rhon_all` under `DEBUG=1`) |
-| **Git Provenance** | X-point polar-ray cubic-spline node placement (`grid_xpoint*` & `create_new_node`, [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Affected File(s)** | [grids/grid_xpoint.f90:674-735](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L674-L735), [grids/grid_xpoint.f90:785-790](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L785-L790), [grids/grid_xpoint.f90:898-903](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L898-L903), [grids/grid_xpoint.f90:957-965](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L957-L965), [grids/grid_xpoint.f90:1009-1017](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L1009-L1017), [grids/grid_xpoint_wall.f90:810-872](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L810-L872), [grids/grid_xpoint_wall.f90:1089-1094](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L1089-L1094), [grids/grid_xpoint_wall.f90:1147-1152](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L1147-L1152), [grids/grid_upper_xpoint_wall.f90:735-797](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L735-L797), [grids/grid_upper_xpoint_wall.f90:1014-1019](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L1014-L1019), [grids/grid_upper_xpoint_wall.f90:1072-1077](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L1072-L1077), [grids/grid_utils/create_new_node.f90:29-39](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/create_new_node.f90#L29-L39) |
+| **Affected Models** | Tokamak X-point flux grids, including wall and double-null paths |
+| **Trigger Conditions** | An X-point builder consumes a ray and flux surface pair for which no segment succeeded and no fallback was assigned. |
+| **Git Provenance** | [`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22), [`3f01dc6332`](https://github.com/iterorganization/JOREK/commit/3f01dc6332fd4b9265bb55345e65c5f0ac05c5da) (2011-11-08), [`0b977fe4a6`](https://github.com/iterorganization/JOREK/commit/0b977fe4a6655de22a101c45ed89f1dac53e78c4) (2012-07-20), [`36c33307ee`](https://github.com/iterorganization/JOREK/commit/36c33307ee58e3c55a220344a91569e266804cf7) (2026-03-02) |
 
 ---
 
-## 1. Detailed Bug Analysis & Live `DEBUG=1` Reproduction
+### 1. Failure path and scope
 
-In all three X-point grid builders (`grid_xpoint.f90`, `grid_xpoint_wall.f90`, `grid_upper_xpoint_wall.f90`) and their shared helper `create_new_node.f90`, the crossing-segment lookup array `k_cross(i2, j2)` is zero-initialized (`0` = no crossing found on that ray/flux surface). However, when reconstructing the 1D cubic Bézier tangent along the polar ray (`R_polar(1:n_seg, 1:4, j2)`, lower bound `1`), **none** of the 7 call sites check `m > 0` before indexing `R_polar(m, ...)` and `Z_polar(m, ...)`:
+[Flux-grid dispatch](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/core/mod_flux_grid.f90#L38-L73) selects the compact single-null builder for a lower X-point with the default wall options disabled. The [polar arrays](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L543-L545) have segment indices 1 through 3. The [lookup](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L674-L735) initializes zero except for row one and records the first successful segment. [find_crossing](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/find_crossing.f90#L23-L41) can return 9 for coincident endpoints or 99 after exhausting surface pieces. A warning permits construction to continue.
 
-```fortran
-! grids/grid_xpoint.f90:957-962 (and L1009-1014; identical in grid_xpoint_wall, grid_upper_xpoint_wall, create_new_node)
- 957:     m = k_cross(i2,j2)
- 958:
- 959:     R_cub1d = (/ R_polar(m,1,j2), 3.d0/2.d0 *(R_polar(m,2,j2)-R_polar(m,1,j2)), &
- 960:                  R_polar(m,4,j2), 3.d0/2.d0 *(R_polar(m,4,j2)-R_polar(m,3,j2))  /)
- 961:     Z_cub1d = (/ Z_polar(m,1,j2), 3.d0/2.d0 *(Z_polar(m,2,j2)-Z_polar(m,1,j2)), &
- 962:                  Z_polar(m,4,j2), 3.d0/2.d0 *(Z_polar(m,4,j2)-Z_polar(m,3,j2)) /)
-```
+Both [right](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L941-L966) and [left](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint.f90#L1006-L1017) legs dereference `m` before evaluating the tangent. In column-major storage an unchecked subscript zero can alias the preceding column. A specific release result cannot be inferred. Even clamping the segment would leave the crossing parameter and element lookup unreliable.
 
-### Live `DEBUG=1` + MUMPS Crash Transcript
-Running `jorek_model600` (`963d5790a`, compiled with `DEBUG=1`, `-fcheck=bounds,do,mem,pointer,recursion`) on official `reg_tests/testcases/inxflow_600_novpar_TiTe_rhon_all` aborts immediately during grid generation:
-```text
-At line 959 of file grids/grid_xpoint.f90
-Fortran runtime error: Index '0' of dimension 1 of array 'r_polar' below lower bound of 1
-```
-In release builds (without `-fcheck=bounds`), `R_polar(0, 1:4, j2)` silently reads out-of-bounds memory before `R_polar(1, :, j2)` (which belongs to either `j2 - 1` or adjacent heap allocations), feeding garbage control points into `CUB1D` and silently corrupting the tangential Bézier derivatives `(dR/dt, dZ/dt)` of X-point mesh nodes!
+The seven reported `m` sites include the corresponding [lower](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_xpoint_wall.f90#L1089-L1094) and [upper](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_upper_xpoint_wall.f90#L1014-L1019) wall pairs, indexed by `i+1,j2`, plus [create_new_node](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/create_new_node.f90#L29-L39) in other grid paths. That helper uses distinct `nwpts` storage with [some explicit fallbacks](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/grids/grid_utils/define_new_grid_points.f90#L1285-L1303). The seven sites are not exhaustive. Central nodes also use unchecked `k` at lines 785 and 898 in the compact builder and 921 and 1031 in the lower wall builder.
 
----
+### 2. Focused check
 
-## 2. Minimal Reproduction
+The [model 600 input](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_600_novpar_TiTe_rhon_all/input#L68-L72) gives a first right-leg lookup at `(65,79)`. A checked Fortran fixture used the pinned crossing solvers, `cub1D`, affine geometry and extracted lookup and placement statements. Three vertical segments spanning $Z=0$ to $0.75$ missed a horizontal piece at $0.85$. Warning 99 preceded an index-zero bounds failure at the expression from line 959. Moving the piece to $0.375$ selected segment 2. This tests the mechanism, without reproducing the full equilibrium. The [regression script](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_600_novpar_TiTe_rhon_all/settings.sh#L26-L38) separates fresh initialization from restart runs.
 
-1. **Analytical / Unit Check:** Run `python3 verification/verify_all_derivations.py` (test `verify_fem_015`).
-2. **Live `DEBUG=1` JOREK Reproduction:** Build `jorek_model600` (`DEBUG=1`, `with_TiTe=.true., with_neutrals=.true.`) and run `reg_tests/testcases/inxflow_600_novpar_TiTe_rhon_all/input` $\to$ deterministic Fortran bounds crash at `grids/grid_xpoint.f90:959`.
+Reject missing required crossings with ray and surface diagnostics before interpolation. Validate the complete crossing data in any fallback.
 
----
+### Git history
 
-## 3. Fix Proposals
-
-1. In `grids/grid_xpoint.f90` (`L957`, `L1009`), `grids/grid_xpoint_wall.f90` (`L1089`, `L1147`), `grids/grid_upper_xpoint_wall.f90` (`L1014`, `L1072`), and `grids/grid_utils/create_new_node.f90` (`L29`): assert `m >= 1 .and. m <= size(R_polar, 1)` immediately after `m = k_cross(i2, j2)`.
-2. Fix the upstream crossing search (`find_crossing`) so missing/tangent boundary intersections either clamp cleanly to the nearest valid segment or report a clean diagnostic error instead of leaving `k_cross(i2, j2) = 0`.
+[`779aa2f008`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008-07-22) imported the unchecked compact path. [`3f01dc6332`](https://github.com/iterorganization/JOREK/commit/3f01dc6332fd4b9265bb55345e65c5f0ac05c5da) (2011-11-08) added the helper, [`0b977fe4a6`](https://github.com/iterorganization/JOREK/commit/0b977fe4a6655de22a101c45ed89f1dac53e78c4) (2012-07-20) the lower wall version and [`36c33307ee`](https://github.com/iterorganization/JOREK/commit/36c33307ee58e3c55a220344a91569e266804cf7) (2026-03-02) the upper wall version.
