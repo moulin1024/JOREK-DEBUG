@@ -115,7 +115,7 @@ REPORT_SPECS = [
     (
         "publication_impact_report",
         "Publication Impact Assessment",
-        "Publication exposure for the ten promoted code findings, with the original review priorities and annotated figures.",
+        "Publication exposure for new T0 records and the ten promoted findings, with source figures, benchmark observations and proposed tests.",
         "reports/publication_impact_report.md",
     ),
     (
@@ -169,11 +169,21 @@ def split_md_table_row(line):
     return cells
 
 
+def report_figures(markdown):
+    """Use the same report image references for counting and for deployment."""
+    names = set(re.findall(r"!\[[^\n]*?\]\(\./figures/([^)]+)\)", markdown))
+    for name in names:
+        if os.path.basename(name) != name or name in (".", ".."):
+            raise ValueError(f"Expected a report figure filename, got {name!r}")
+    return names
+
+
 def publication_summary(markdown):
     """Derive the portal counts from the report's venue and exposure tables."""
     keys = ("papers", "full_text", "simulation", "tier_a", "tier_b", "tier_c", "tier_d")
     decisions = {"Rerun": 0, "Check inputs": 0, "Exclude": 0}
     promotions = {}
+    new_t0 = set()
     pairs = set()
     venues = []
     counts = {}
@@ -188,12 +198,20 @@ def publication_summary(markdown):
             else:
                 venues.append(values)
         elif len(row) == 3:
-            match = re.fullmatch(r"([A-Z]+-\d{3}) · (T[01])", strip_md_inline(row[0]))
+            match = re.fullmatch(r"([A-Z]+-\d{3}) · (new T0|T[01])", strip_md_inline(row[0]))
             if match:
-                promotions[match[1]] = match[2]
+                bug_id, grade = match.groups()
+                if bug_id in promotions or bug_id in new_t0:
+                    raise ValueError(f"Duplicate publication finding {bug_id}")
+                if grade == "new T0":
+                    new_t0.add(bug_id)
+                else:
+                    promotions[bug_id] = grade
         elif len(row) == 4 and re.fullmatch(r"[A-Z]+-\d{3}", row[1]):
             doi = re.search(r"https://doi\.org/([^)]+)", row[0])
-            if not doi or row[2] not in decisions or row[1] not in promotions:
+            if not doi or row[2] not in decisions or (
+                row[1] not in promotions and row[1] not in new_t0
+            ):
                 raise ValueError(f"Invalid publication comparison in {line}")
             pair = (doi[1], row[1])
             if pair in pairs:
@@ -206,11 +224,13 @@ def publication_summary(markdown):
     for papers, full, sim, a, b, c, other in venues:
         if a + b + c != sim or sim + other != papers or not sim <= full <= papers:
             raise ValueError("Inconsistent publication counts by venue")
+    if new_t0 - {bug_id for _, bug_id in pairs}:
+        raise ValueError("A new T0 finding has no publication comparison")
     if not promotions or not pairs:
         raise ValueError("Missing promotion or publication comparison table")
-    figures = re.findall(r"!\[[^\n]*?\]\(\./figures/([^)]+)\)", markdown)
     counts.update(
-        figures=len(set(figures)),
+        figures=len(report_figures(markdown)),
+        new_t0=len(new_t0),
         promoted=len(promotions),
         promoted_t0=sum(t == "T0" for t in promotions.values()),
         promoted_t1=sum(t == "T1" for t in promotions.values()),
@@ -631,11 +651,13 @@ def build_site(repo_root, out_dir):
     ]
 
     reports_out = []
+    figure_names = set()
     for slug, title, desc, rel_path in REPORT_SPECS:
         abs_path = os.path.join(repo_root, rel_path)
         if os.path.exists(abs_path):
             with open(abs_path, "r", encoding="utf-8") as fh:
                 md_body = fh.read()
+            figure_names.update(report_figures(md_body))
             report = {
                 "slug": slug,
                 "title": title,
@@ -701,10 +723,12 @@ def build_site(repo_root, out_dir):
         else:
             shutil.copy2(src_path, dst_path)
 
-    # Copy companion report figures (reports/figures/ -> _site/reports/figures/)
-    rep_figs_src = os.path.join(repo_root, "reports", "figures")
-    if os.path.isdir(rep_figs_src):
-        shutil.copytree(rep_figs_src, os.path.join(out_dir, "reports", "figures"))
+    # Unlinked figures must not remain accessible at their old public URLs.
+    if figure_names:
+        dest = os.path.join(out_dir, "reports", "figures")
+        os.makedirs(dest, exist_ok=True)
+        for name in sorted(figure_names):
+            shutil.copy2(os.path.join(repo_root, "reports", "figures", name), dest)
 
     # Stamp live bug & proof counts into built index.html meta description
     built_index = os.path.join(out_dir, "index.html")

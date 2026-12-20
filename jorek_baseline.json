@@ -12,7 +12,7 @@
     "models/model500/mod_boundary_matrix_open.f90",
     "models/model303/mod_elt_matrix_fft.f90",
     "models/mod_impurity.f90",
-    "models/mod_coronal.f90",
+    "tools/mod_coronal.f90",
     "models/mod_bootstrap_functions.f90",
     "models/mod_atomic_coeff_deuterium.f90",
     "models/equilibrium.f90",
@@ -550,6 +550,15 @@
       "pr": null,
       "fix_sha": null
     },
+    "RMHD-039": {
+      "doc": "rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "open",
@@ -915,6 +924,15 @@
       "status": "open",
       "severity": "high",
       "tier": 2,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "FMHD-022": {
+      "doc": "full_mhd/FMHD-022_model750_impurity_thermalization.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1402,6 +1420,15 @@
       "status": "open",
       "severity": "medium",
       "tier": 3,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null
+    },
+    "PART-043": {
+      "doc": "particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

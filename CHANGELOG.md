@@ -4,6 +4,11 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Added [`RMHD-039`](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [`FMHD-022`](full_mhd/FMHD-022_model750_impurity_thermalization.md), [`PART-043`](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) as open T0 records. The registry now has 238 findings, including 20 T0. Added three numerical checks and [optional compiled tests](verification/mixed_species/README.md) with checksummed OPEN-ADAS tables. Corrected the watched path for `mod_coronal.f90`.
+- **2026-12-20** — [Examined publication exposure for the three new findings](reports/publication_impact_report.md#three-new-t0-findings). Twelve comparisons add one conditional rerun, two input checks and nine exclusions. Check Y.C. Liang’s original kinetic charge-exchange routine first. The portal counts the new findings separately from the ten promotions and deduplicates papers across both tables. No corrected discharge or change of publication grade is claimed.
+
+- **2026-12-20** — [Reviewed all 22 publication comparisons](reports/publication_impact_report.md). Replaced the annotated images with 17 source figures and separate captions. Four comparisons now appear as benchmark notes and the Zhang comparison as a methods note. Artola shows the minimum-angle scan and Ramasamy shows both mode initializations. Corrected the Nikulsin and Stein-Lubrano DOI links, the related evidence tables and the source history. No bug grades or rerun decisions changed.
+
 - **2026-12-20** — [Updated publication impact](reports/publication_impact_report.md) for all 39 merged records. The ten promotions prompted 15 comparisons across 14 papers. The three rerun candidates concern sheath heat, D ionization and physical carbon sputtering. Six checks require more input data and six suggested links were excluded for the described setups. The portal now derives these counts, the 121-paper inventory and 22 figures from the report. Earlier letter grades remain screening priorities.
 
 - **2026-12-20** — Aligned 25 further numerical checks with the merged records, including the recombination chronology, withdrawn hyper-resistivity claim and limits of standalone wall and diagnostic examples.
@@ -279,7 +284,7 @@ All notable additions, mathematical verification updates, and bug-status transit
     - Added **`CORE-012`** (present `2023-08-03`) on **D. Bonfiglio *et al.* (2026 NF)** ($<1\,\text{eV}$ radiation cutoff & late-TQ convergence limits), and **`STEL-007` Bug 1** (present `2020-04-30`, verified at `46688a037:model183`) on **N. Nikulsin *et al.* (2022 PoP)**.
   - **Git Chronology & Zero-Hit Exclusions:** Verified `VAC-004` (`delta_Icoils_0` PID accumulation) was present since **`2020-11-18`** (`9059e01c87`, active pre-kick in *Artola 2021 PPCF* & *Schwarz 2023 PPCF/NF*), `CORE-012` `T_min` changed `-1e20 -> +1e-20` on **`2021-02-19`** (`7ac6e15d0`), and `PART-021`–`023`, `PART-025`, `FMHD-014`, `RMHD-026`, `RMHD-028`, and `RMHD-034` have **0 confirmed Tier-A hits** in 2021–2026 publications.
 - **Portal Front-Page Tab & 20 Annotated Figures (14 Tier A + 6 Tier B):**
-  - Promoted **Publication Impact** to a dedicated top-level front-page tab (`#/publication-impact`) with clickable KPI jump cards and a sticky section TOC, and added neutral technical annotations across all **20 figures**: 14 Tier-A figures (`01`–`14`, including [`13_wieschollek_2022_rmhd023.png`](reports/figures/13_wieschollek_2022_rmhd023.png) and [`14_zhang_2025_fmhd015.png`](reports/figures/14_zhang_2025_fmhd015.png)) plus all **6 Tier-B direct-correspondence figures** (`15_becoulet_2026_part009.png` through `20_steinlubrano_2024_core001.png`).
+  - Added the **Publication Impact** tab (`#/publication-impact`) with jump cards, a sticky table of contents and annotations for 14 Tier A and six Tier B figures. The [20 December figure review](reports/publication_impact_report.md) supersedes these annotations.
 
 ## [0.19.0] - 2026-12-18 — Deep Audit Round 14: Final Global T0 Cross-Cut Verification Sweep (3 New T0 Critical + 3 New T1 Severe Bug Records; 165 Total)
 

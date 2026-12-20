@@ -7304,6 +7304,74 @@ def verify_num_019():
     return f"tr_allocate(5:2) accounts {bytes_buggy} B vs {bytes_fixed} B; allocate_check keeps {size_after_buggy}<{req_size}; 'P_10' corrupts '{corrupted}'"
 
 
+def verify_rmhd_039():
+    """RMHD-039 uses SCD/ACD pairs from the pinned 96_h interpolation test."""
+    n0, rho, neon, neutral = 1e20, 1.0, 0.8, 0.028
+    at_mass = (5.74871480e-18, 7.75242911e-19)
+    for charge, at_electrons, expected in (
+        (2.68055401, (4.49675345e-18, 6.44339378e-19), (2.45161733e19, -1.22624921e19)),
+        (0.29173280, (3.79977939e-18, 5.71201646e-19), (1.32114451e19, -1.75242789e19)),
+    ):
+        ne = rho + (0.1 * charge - 1) * neon
+        ion = rho - neon
+
+        # The zero of each net source brackets the chosen neutral density.
+        assert ion * at_mass[1] / at_mass[0] < neutral < ion * at_electrons[1] / at_electrons[0]
+        for (scd, acd), result in zip((at_mass, at_electrons), expected):
+            plasma = n0**2 * ne * (neutral * scd - ion * acd)
+            neutral_row = n0**2 * ne * (ion * acd - neutral * scd)
+            assert_close(plasma, result)
+            assert plasma + neutral_row == 0.0
+    return "D–Ne local D+ source flips sign with electron density for both temperature treatments"
+
+
+def verify_fmhd_022():
+    """FMHD-022 sums the two collision frequencies at equal Coulomb logs."""
+    mean_z, mean_z2 = 15.974992795398538, 255.34091606483130
+    me = MASS_ELECTRON / ATOMIC_MASS_UNIT
+
+    def exchange(fraction, ti, te):
+        def weight(mass):
+            return math.sqrt(mass) / (me * ti + mass * te) ** 1.5
+
+        deuterium, argon = 1 - fraction, fraction / 20
+        ne = deuterium + argon * mean_z
+        mixture = deuterium * weight(2) + argon * mean_z2 * weight(40)
+        return (ti - te) * weight(2), (ti - te) * ne * mixture
+
+    for fraction, ratio in ((0, 1), (0.1, 1.0587896), (0.5, 1.3570091), (0.9, 1.8095591)):
+        pinned, mixed = exchange(fraction, 1500, 1000)
+        assert_close(pinned / mixed, ratio)
+        assert exchange(fraction, 1000, 1000) == (0, 0)
+        assert all(q < 0 for q in exchange(fraction, 1000, 1500))
+    return "50% Ar by mass gives 1.3570 times the species sum, with exact pure-D agreement"
+
+
+def verify_part_043():
+    """PART-043 keeps the 96_h CCD lookup fixed and varies only the partners."""
+    rate, dt, ni = 1.762503548e-14, 5e-7, 5e19
+
+    def probability(density):
+        return -math.expm1(-rate * density * dt)
+
+    hydrogen = probability(ni)
+    assert_close(hydrogen, 0.356366547)
+    for projected in (-ni, 0, ni / 10, ni):
+        extra = max(0, projected)
+        pinned = probability(ni + extra)
+        assert_close(pinned - hydrogen, (1 - hydrogen) * probability(extra))
+        assert (pinned > hydrogen) == (projected > 0)
+    assert_close(pinned, 0.585735978)
+    draw = 0.47105126244549833
+    assert hydrogen < draw < pinned
+    # Unit weight and one thermal standard deviation along the field at 10 eV.
+    mass = 2.01410174369812 * ATOMIC_MASS_UNIT
+    speed = math.sqrt(10 * EL_CHG / mass)
+    assert_close(-0.5 * mass * speed**2 / EL_CHG, -5)
+    return "Mixed cell gives 58.57% vs 35.64% CX probability. Pure-D controls agree."
+
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -7343,6 +7411,7 @@ TESTS = [
     ("RMHD-036", verify_rmhd_036),
     ("RMHD-037", verify_rmhd_037),
     ("RMHD-038", verify_rmhd_038),
+    ("RMHD-039", verify_rmhd_039),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -7383,6 +7452,7 @@ TESTS = [
     ("FMHD-019", verify_fmhd_019),
     ("FMHD-020", verify_fmhd_020),
     ("FMHD-021", verify_fmhd_021),
+    ("FMHD-022", verify_fmhd_022),
     ("STEL-001", verify_stel_001),
     ("STEL-002", verify_stel_002),
     ("STEL-003", verify_stel_003),
@@ -7436,6 +7506,7 @@ TESTS = [
     ("PART-040", verify_part_040),
     ("PART-041", verify_part_041),
     ("PART-042", verify_part_042),
+    ("PART-043", verify_part_043),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),

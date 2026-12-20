@@ -2,15 +2,17 @@
 
 This repository tracks physics, mathematical, numerical and software findings in JOREK. Each record links to source evidence and describes the conditions under which the issue can occur.
 
-> **Merged audit · 20 December 2026.** The current registry contains **17 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
+> **Registry · 20 December 2026.** The current registry contains **20 T0, 110 T1, 59 T2, 40 T3 and 9 T4** records. The review of 39 original T2 records moved three to T0, seven to T1, fifteen to T3 and one to T4.
 >
-> **[Publication impact update](reports/publication_impact_report.md).** For the ten promotions, 15 comparisons in 14 papers yielded three rerun candidates, six input checks and six exclusions. No corrected rerun establishes a change to a published result.
+> **New T0 findings.** [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md), [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md), [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) cover the deuterium ADAS lookup, electron–ion heating and kinetic charge exchange in mixed plasmas. See the [compiled controls](verification/mixed_species/README.md).
+>
+> **[Publication impact update](reports/publication_impact_report.md).** The three new T0 records add one conditional rerun for Y.C. Liang’s X-point radiator, two input checks and nine exclusions. Together with the ten promotions, 27 comparisons in 17 papers yield four rerun candidates, eight input checks and fifteen exclusions. No corrected rerun establishes a change to a published result.
 >
 > **T1 review complete · 20 December 2026.** The [T1 review report](reports/t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions.
 
 - **Interactive Web Portal (GitHub Pages):** **[https://moulin1024.github.io/JOREK-DEBUG/](https://moulin1024.github.io/JOREK-DEBUG/)** — filterable by severity, status, category, & JOREK model with full-text search, KaTeX math rendering, syntax-highlighted diffs, and live verification badges (auto-deployed via `.github/workflows/pages.yml`)
-- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **235** tracked bug records (**228** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
-- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**233/233 analytical & numerical checks passing**)
+- **Audit Baseline Manifest:** [jorek_baseline.json](jorek_baseline.json) — pinned to `iterorganization/JOREK` `develop` (`963d5790a`) · **238** tracked bug records (**231** Open, **1** Open PR, **5** Branched, **1** Fixed & Archived) · The original audit covered 915+ source, script and build files.
+- **Automated Verification Suite:** [verification/verify_all_derivations.py](verification/verify_all_derivations.py) (**236/236 analytical & numerical checks passing**)
 - **Upstream Sync & Drift Detector:** [scripts/sync_jorek.py](scripts/sync_jorek.py) + `.github/workflows/watch-jorek.yml`
 - **Companion Audit Archives:** [reports/deep_bug_audit_report.md](reports/deep_bug_audit_report.md) · [reports/publication_impact_report.md](reports/publication_impact_report.md) · [reports/math_refactoring_report.md](reports/math_refactoring_report.md)
 
@@ -42,7 +44,8 @@ JOREK-DEBUG/
 │   ├── install_jorek_watch_hook.sh            # Optional local post-merge hook installer for JOREK checkouts
 │   └── hooks/pre-commit                       # Local pre-commit hook (enable via core.hooksPath)
 ├── verification/
-│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (233 checks)
+│   ├── mixed_species/                         # Optional pinned Fortran tests for three T0 findings
+│   └── verify_all_derivations.py              # Standalone stdlib-only math verification suite (236 checks)
 ├── reports/                                   # T1 review, broad audit, publication and refactoring reports
 │   ├── t1_review.md
 │   ├── deep_bug_audit_report.md
@@ -87,6 +90,7 @@ JOREK-DEBUG/
 │   ├── RMHD-036_model305_306_missing_eccd_bcs_and_2t_tmin_unhalved_floor.md
 │   ├── RMHD-037_model501_mach1_bcsr_slot_clobber_corner_double_ve_upper_xpoint_inflow_and_rmp_spectrum.md
 │   ├── RMHD-038_model002_003_uninit_2d_deltas_missing_bigr_hypervisco_missing_jacobians_and_zxpoint2_fpe.md
+│   ├── RMHD-039_model600_deuterium_adas_mass_density.md
 │   └── RMHD-TIER3_minor_and_jacobian_issues.md
 ├── core_physics/                              # Shared physics: ADAS radiation, bootstrap, D atomic, GS eq, Vloop, resistivity, Poisson/F_prof
 │   ├── CORE-001_adas_radiation_clamped_density_cancellation.md
@@ -129,7 +133,8 @@ JOREK-DEBUG/
 │   ├── FMHD-018_model750_712_jacobians_neo_bootstrap_and_namelist_bugs.md
 │   ├── FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md
 │   ├── FMHD-020_fullmhd_default_mach1_zero_3d_rhs_and_freeboundary_rmp_drop.md
-│   └── FMHD-021_bc_natural_flux_noop_regrid_restart_wipeout_and_disabled_adaptive_time.md
+│   ├── FMHD-021_bc_natural_flux_noop_regrid_restart_wipeout_and_disabled_adaptive_time.md
+│   └── FMHD-022_model750_impurity_thermalization.md
 ├── stellarator/                               # Stellarator JOREK3D (model180, model183, mod_chi, mod_semianalytical)
 │   ├── STEL-001_semianalytical_gencode_precedence_drops_Bv2.md
 │   ├── STEL-002_model180_open_bc_curlB_missing_Bp_over_R.md
@@ -185,7 +190,8 @@ JOREK-DEBUG/
 │   ├── PART-039_generate_input_files_for_soft_unnormalized_line_integral_inverted_lfs_filter_and_hermite_coords.md
 │   ├── PART-040_orbits_3d_unscaled_potential_divb_violation_test_bump_reversed_force_and_e_diagnostic_tq_cancel.md
 │   ├── PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md
-│   └── PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md
+│   ├── PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md
+│   └── PART-043_kinetic_cx_impurity_electron_density.md
 ├── sources_and_injection/                     # MGI, SPI, pellet, & core heat/particle source modules
 │   ├── SRC-001_asdex_mgi_valve_exponential_formula.md
 │   ├── SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md
@@ -354,6 +360,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`RMHD-036`** | [RMHD-036](rmhd_core/RMHD-036_model305_306_missing_eccd_bcs_and_2t_tmin_unhalved_floor.md) | **Severe (T1)** | Open | ECCD `305`, `306` and strong Mach rows in `401`, `502`, `600`, `711`, `712`, `750` | The defects require an incoming ECCD characteristic or a strong Mach condition with a species below `T_min`. | [`bba126e631`](https://github.com/iterorganization/JOREK/commit/bba126e631ea9f97e535a57e78aea7b94725df10) (2013-04-03), [`304b2db356`](https://github.com/iterorganization/JOREK/commit/304b2db3569a761773bbd76a3945b1dc40c158aa) (2014-03-05), [`39eb3109b8`](https://github.com/iterorganization/JOREK/commit/39eb3109b87be226d84a61765092913e1691d6bc) (2020-08-25), [`c495d59fb3`](https://github.com/iterorganization/JOREK/commit/c495d59fb3daad7095af5c1161ff6ec196f864c7) (2022-10-23) | The ECCD rows omit inflow data and the strong Mach condition couples velocity to temperatures held fixed by a clamp. |
 | **`RMHD-037`** | [RMHD-037](rmhd_core/RMHD-037_model501_mach1_bcsr_slot_clobber_corner_double_ve_upper_xpoint_inflow_and_rmp_spectrum.md) | **Severe (T1)** | Open | `model501` | Mach constraints on s targets expose the row mismatch, while corner geometry, fixed-boundary RMP spectra and 64-bit matrix indices expose separate defects. | [`fa32a4f65a`](https://github.com/iterorganization/JOREK/commit/fa32a4f65a451e6385e36eca2a66b912f1519d30) (2016-03-09), [`72ae448de0`](https://github.com/iterorganization/JOREK/commit/72ae448de08e957452179d52d27fe3cc7b65e8df) (2018-10-05), [`5580a81fa7`](https://github.com/iterorganization/JOREK/commit/5580a81fa7c5b822538a7e9359219fcbfae809ec) (2020-03-11), [`8bbc77c1ac`](https://github.com/iterorganization/JOREK/commit/8bbc77c1ac646a9936e33a1234449b935a70a416) (2020-12-22) | Block multiplication couples parallel velocity to impurity density while coordinate assembly doubles the density penalty, and some requested magnetic boundary modes lack a constraint. |
 | **`RMHD-038`** | [RMHD-038](rmhd_core/RMHD-038_model002_003_uninit_2d_deltas_missing_bigr_hypervisco_missing_jacobians_and_zxpoint2_fpe.md) | **Severe (T1)** | Open | `model002`, `model003` and the inactive `model199` velocity stub | Fresh model002/003 starts at order ≥5 or with multiple harmonics and model003 runs with temperature-dependent transport expose separate defects. | [`8ce521d662`](https://github.com/iterorganization/JOREK/commit/8ce521d66228e86a54e44956ee37207e703c0293) (2021-11-10), [`039c9d592f`](https://github.com/iterorganization/JOREK/commit/039c9d592f261310fc7c41c58fdcf4548b41c808) (2022-04-09), [`28306a6ba1`](https://github.com/iterorganization/JOREK/commit/28306a6ba1c345ec3b2bebe0b8d2b4e379c6be25) (2022-07-30) | Projection reads field zero, the perturbation solve repeatedly selects harmonic one and the temperature Jacobian can disagree with the residual. |
+| **`RMHD-039`** | [RMHD-039](rmhd_core/RMHD-039_model600_deuterium_adas_mass_density.md) | **Critical (T0)** | Open | `model600` in one or two temperatures | Fluid neutrals and impurities with `deuterium_adas=.true.`, `deuterium_adas_1e20=.false.` and distinct mass and electron densities in a density-sensitive region. | [`98367df1c`](https://github.com/iterorganization/JOREK/commit/98367df1cdcc13e7f0ef86e20104e094f73272b5) | At 1.5 eV in the D–Ne test the net D⁺ source is +2.45 × 10¹⁹ versus −1.23 × 10¹⁹ m⁻³ s⁻¹. |
 | **`RMHD-TIER3`** | [RMHD-TIER3](rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md) | **Low (T4)** | Open | `model600`, `model500`, `model750` | Various edge cases & Jacobians | Various | `d2Z_imp_dT2` zeroed (`L5409`), `with_rho=.false.` open BC OOB, `Dn_perp_num` factor, 6 Jacobian-only bugs (incl. Full-MHD `Ti` wrong sign `+3.5` vs `-1.11`) |
 
 ### 2. Shared Core Physics, Atomic Data, Bootstrap & Equilibrium (`core_physics/`)
@@ -405,6 +412,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`FMHD-019`** | [FMHD-019](full_mhd/FMHD-019_model750_dual_neutral_impurity_source_duplication_pellet_loss_and_2t_friction.md) | **Critical (T0)** | Open | **`model750`**, `model712` | **Silent `exit=0`:** `with_neutrals` + `with_impurities` (pure-imp SPI/MGI or $\text{D}_2$ MGI, `drift_distance>0`); `use_pellet` w/o neutrals; 2T `particlesource/=0` (`750`/`712`) | [`1b7814be1`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02) | Dual `total_neutral_source` + `total_imp_source` injects **`100%` phantom $\text{D}$ neutrals** in every pure-impurity Ne/Ar SPI/MGI & **`200%` mass** in $\text{D}_2$ MGI + drops `drift_distance`; `with_neutrals=.false.` loses **`100%` of pellet mass**; 2T `var_Ti` omits `particle_source` kinetic-friction heating |
 | **`FMHD-020`** | [FMHD-020](full_mhd/FMHD-020_fullmhd_default_mach1_zero_3d_rhs_and_freeboundary_rmp_drop.md) | **High (T2)** | Open | **All Full-MHD (`710`–`750`)**, `model600`, `model303` | 3D Full-MHD open-field-line runs with explicit `Mach1_openBC=.false.` (set in all 4 `inxflow_7*` regtests; default `.true.`); `model600`/`303` `freeboundary=.true.` + non-STARWALL `RMP_on=.true.` | [`1b7814be1`](https://github.com/iterorganization/JOREK/commit/1b7814be133538eb880981418a2d2421b11db520) (2023-02) | Strong-form Mach-1 (`Mach1_openBC=.false.`) hardcodes **`RHS = 0.d0` on all 3D harmonics `in > 1`**, accumulating $O(\Delta\ln T_0\cdot\tilde{U}_n)$ drift under transient $n=0$ cooling/heating & freezing initial 3D violations (**live 3D `jorek_model750` `84.6%` single-step $n=1$ $u_\phi$ discrepancy**); `(.not. freeboundary)` drops both RMP & Dirichlet BCs on non-STARWALL RMP modes *(+ latent `710–750` `AR/AZ` unpin)* |
 | **`FMHD-021`** | [FMHD-021](full_mhd/FMHD-021_bc_natural_flux_noop_regrid_restart_wipeout_and_disabled_adaptive_time.md) | **High (T2)** | Open | `model710`–`750` (`bc_natural_flux`), **all 21 models** (`regrid`, `adaptive_time`) | Setting `bc_natural_flux=.true.`, `restart=.true. + regrid=.true.` (documented broken since 2010), or `adaptive_time=.true.` in `/in1/`; all default `.false.` and no tracked file sets them | [`779aa2f00`](https://github.com/iterorganization/JOREK/commit/779aa2f008156e6fd1b62ce8640b57e0a42d139d) (2008) / [`35bfdc30e`](https://github.com/iterorganization/JOREK/commit/35bfdc30e41ec3283435ad664da837b22e372677) (2010) / [`217f5aeff`](https://github.com/iterorganization/JOREK/commit/217f5aeffbb9be4567a44fb0ce32263866af3273) (2020) / [`cf168295c`](https://github.com/iterorganization/JOREK/commit/cf168295cfbfec5ea727ded258143fd6674ed514) (2022) | The obsolete natural-flux flag has no active readers. Restart regridding clears values except axisymmetric poloidal flux before solving. The original model600 report gives the later state. The numerical check isolates the earlier reset. |
+| **`FMHD-022`** | [FMHD-022](full_mhd/FMHD-022_model750_impurity_thermalization.md) | **Critical (T0)** | Open | `model750` in two temperatures | `with_TiTe`, `with_impurities` and `thermalization` enabled, finite impurity mass and unequal ion and electron temperatures. | [`d75a378c0`](https://github.com/iterorganization/JOREK/commit/d75a378c0ade9f3235cea23403a401dae7f948e7) | At 50% Ar by mass, electron heating exceeds the species sum by 35.70% at a common Coulomb logarithm. |
 
 ### 4. Stellarator JOREK3D (`stellarator/`)
 
@@ -469,6 +477,7 @@ Each bug record is assigned a strict 1-to-1 priority tier (`T0`–`T4`):
 | **`PART-040`** | [PART-040](particles_and_rng/PART-040_orbits_3d_unscaled_potential_divb_violation_test_bump_reversed_force_and_e_diagnostic_tq_cancel.md) | **Medium (T3)** | Open | `particles/examples/{orbits_3d,test_bump,E_diagnostic}.f90` | **Manual examples:** `orbits_3d` energy printout & `E_diagnostic` unconditional; `test_bump` items need hard-coded `full_orbit`/`jorek_data` changed | [`ac552bb72`](https://github.com/iterorganization/JOREK/commit/ac552bb727692054b954bc023c4c5c28d1e3e90a) (2026-02) / [`8340c309f`](https://github.com/iterorganization/JOREK/commit/8340c309f0d2039470d538a35b3e8e827266ac59) (2022-12) / [`f8162dbf3`](https://github.com/iterorganization/JOREK/commit/f8162dbf3810039e135968e100f1553ba43dd03b) (2018-08) | In the example, a 100-fold fall in axis temperature hides a factor of 1000 in the reconstructed resistive term. The orbit energy printout uses a potential factor of −1/F₀. These diagnostics do not change the evolved field. |
 | **`PART-041`** | [PART-041](particles_and_rng/PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md) | **Medium (T3)** | Open | `particles/benchmarks/**` (7 Penning, Cartesian pusher, & FEM projection benchmarks) | Only when a benchmark program is built and run explicitly (not in unit or regression tests) | [`88f871fd0`](https://github.com/iterorganization/JOREK/commit/88f871fd0a87daa178a38a1e0069df722c5c2dd6) (2020-10) / [`052ce75fd`](https://github.com/iterorganization/JOREK/commit/052ce75fd64863c9ad0f2d7918f0dde1670a0af7) (2017-04) / [`c413d6e6f`](https://github.com/iterorganization/JOREK/commit/c413d6e6fb93030075cbcce6a66bff3f0843c670) (2015-09) | The projection benchmark constrains a nonzero boundary trace to zero. A 1D analogue gives L² order 0.5. The built Penning norm detects axial errors. The driver that omits them fails to build. |
 | **`PART-042`** | [PART-042](particles_and_rng/PART-042_mod_particle_sorting_omp_chunk_nondeterminism_create_temp_example_and_particle_examples_bugs.md) | **Medium (T3)** | Open | `mod_particle_sorting.f90`, `create_temporary_example.py`, 7 `particles/examples/*.f90` drivers | Changing `OMP_NUM_THREADS` (`N>100`); `create_temporary_example.py`; `proj_f_rad`, `phi_zero*`, `ex2`, `ex6/7_jorek` | [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be) | Cyclic `schedule(static,100)` permutes RNG order across thread counts; `create_temporary_example.py` `FileNotFoundError`; `proj_f_rad` uninit `ad` `SIGSEGV`; `phi_zero_write` infinite loop; `phi_zero` $2\pi$ jump; `ex2` `shared(particle)` race; `ex6/7` `N_part×` clock |
+| **`PART-043`** | [PART-043](particles_and_rng/PART-043_kinetic_cx_impurity_electron_density.md) | **Critical (T0)** | Open | `kinetic_main` with `model600` feedback in one or two temperatures | A hydrogenic `ncs` group with `use_kin_cx`, a nonzero CCD rate and positive projected charge from an `ics` group in the same cell. | [`2482a5222`](https://github.com/iterorganization/JOREK/commit/2482a5222bb12fc8e734a1f7a32a747c4d6048fe) | At 10 eV in the mixed test, the probability per 0.5 μs step is 58.57% versus 35.64% with hydrogenic partners. |
 
 ### 6. Gas & Pellet Injection Sources (`sources_and_injection/`)
 
@@ -612,15 +621,15 @@ The earlier audit of `model600` ([models/model600/mod_elt_matrix_fft.f90](https:
    - Ballooning / curvature pressure drive $\mathbf{e}_\phi\cdot\nabla\times(-R^2\nabla p) = +R^2[p, \cdot]$ (`+BigR**2*(v_s*p0_t - v_t*p0_s)`).
    - Inertial polarization advection $\partial_t(\nabla\cdot(\rho R^2 \nabla u)) + \dots$ for pure MHD without fluid neutrals. RMHD-002 covers neutral drag, RMHD-025 covers diamagnetic initialization and gyroviscosity, and RMHD-022 covers the missing radius weight with `visco_num`.
 5. **Core parallel pressure gradient & advection (`var_vpar`):** $-\mathbf{B}\cdot\nabla p$ (`-F0/R*P0_p - [P0, psi]`) and $\rho(\mathbf{v}\cdot\nabla)(v_\parallel\mathbf{B})\cdot\mathbf{B}$ spatial terms. See RMHD-004 for the mass matrix and RMHD-022 for the unnormalized parallel viscosity option.
-6. **Mass continuity (`var_rho`, `var_rhoimp`, `var_rhon`):** $E\times B$ advection, parallel compression $-\nabla\cdot(\rho v_\parallel\mathbf{B})$, isotropic/parallel diffusion, and neutral ionization/recombination sources/sinks *(toroidal SC impurity term tracked in `RMHD-013`; 3D $\psi(\phi=0)$ source evaluation in `RMHD-023`; `model600` open-BC missing `var_rhoimp` in `RMHD-026`)*.
+6. **Mass continuity (`var_rho`, `var_rhoimp`, `var_rhon`):** $E\times B$ advection, parallel compression $-\nabla\cdot(\rho v_\parallel\mathbf{B})$, isotropic/parallel diffusion, and neutral ionization/recombination sources/sinks *(toroidal SC impurity term tracked in `RMHD-013`; 3D $\psi(\phi=0)$ source evaluation in `RMHD-023`; `model600` open-BC missing `var_rhoimp` in `RMHD-026`)*. RMHD-039 covers the density supplied to deuterium rate tables.
 7. **Core thermal advection, compression, & Braginskii conduction (`var_Ti`, `var_Te`, `var_T`):** $\mathbf{v}_{E\times B}\cdot\nabla p$, $\gamma p\nabla\cdot\mathbf{v}$, Ohmic heating $\eta j^2$, and anisotropic parallel heat conduction $\kappa_\parallel \hat{\mathbf{b}}\hat{\mathbf{b}}:\nabla\nabla T$. Check RMHD-001, RMHD-005, RMHD-007 and RMHD-009 for exchange and loss terms, RMHD-021 for local viscous heating, RMHD-023 for source phase and RMHD-026 for the impurity boundary.
-8. **Kinetic-to-fluid impurity radiation feedback (`mod_particle_evolution.f90`):** Verified that `E_Te_idx_kin` / `E_idx_kin` MHD electron cooling does **not** suffer the double-timestep division (which affects diagnostic slot 7 `imp_P_rad` only; see `PART-005`).
+8. **Kinetic-to-fluid impurity radiation feedback (`mod_particle_evolution.f90`):** Verified that `E_Te_idx_kin` / `E_idx_kin` MHD electron cooling does **not** suffer the double-timestep division (which affects diagnostic slot 7 `imp_P_rad` only; see `PART-005`). PART-043 concerns the probability of hydrogen charge exchange when impurity charge is present.
 
 ---
 
 ## Running the Automated Checks
 
-Run the full repository validator (README index check, link & line-bound check, plus all 233 math/numerical proofs):
+Run the full repository validator (README index check, link & line-bound check, plus all 236 math/numerical proofs):
 
 ```bash
 python3 scripts/check_docs.py
@@ -632,7 +641,9 @@ Or run only the standalone mathematical verification suite ([verification/verify
 python3 verification/verify_all_derivations.py
 ```
 
-Expected exit code: `0` (`233/233 passed, 0 failed`).
+Expected exit code: `0` (`236/236 passed, 0 failed`).
+
+The [mixed-species tests](verification/mixed_species/README.md) also compile the pinned JOREK terms against OPEN-ADAS data. Run them separately when the checkout and tables are available.
 
 ### Local Preview of the GitHub Pages Portal
 
