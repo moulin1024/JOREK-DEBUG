@@ -229,8 +229,8 @@
     "RMHD-003": {
       "doc": "rmhd_core/RMHD-003_grazing_sheath_ion_heating.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -265,8 +265,8 @@
     "RMHD-007": {
       "doc": "rmhd_core/RMHD-007_double_counted_D_ionization_energy.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -301,8 +301,8 @@
     "RMHD-011": {
       "doc": "rmhd_core/RMHD-011_diamagnetic_viscosity_Wdia_gradTi_and_R2_mismatch.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -346,8 +346,8 @@
     "RMHD-016": {
       "doc": "rmhd_core/RMHD-016_fft_toroidal_deriv_model500_307_333_and_btheta2_metric.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -427,8 +427,8 @@
     "RMHD-025": {
       "doc": "rmhd_core/RMHD-025_model600_diamagnetic_init_gyroviscous_metric_hall_imp_and_jacobians.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -490,8 +490,8 @@
     "RMHD-032": {
       "doc": "rmhd_core/RMHD-032_model307_333_500_199_initial_conditions_tauic_renorm_mixed_deriv_deltas_and_namelists.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -625,8 +625,8 @@
     "CORE-008": {
       "doc": "core_physics/CORE-008_f_profile_fb_force_balance_xpoint_overwrite_and_neutral_dz.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -652,8 +652,8 @@
     "CORE-011": {
       "doc": "core_physics/CORE-011_openadas_coronal_splinear_and_tools_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -787,8 +787,8 @@
     "FMHD-007": {
       "doc": "full_mhd/FMHD-007_model710_eq_aux_stack_overflow_elmpnn_and_ohmic_cap.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -841,8 +841,8 @@
     "FMHD-013": {
       "doc": "full_mhd/FMHD-013_model750_712_711_600_init_live_data_uninit_z_xpoint_profile_wipe_and_711_namelist.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -949,8 +949,8 @@
     "STEL-004": {
       "doc": "stellarator/STEL-004_biquintic_elm_stride_scramble_openbc_side_chi_ohmic_jacobian_and_semianalytical_div.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1049,8 +1049,8 @@
     "PART-003": {
       "doc": "particles_and_rng/PART-003_fluid_sputtering_deuterium_tritium_charge.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1175,8 +1175,8 @@
     "PART-017": {
       "doc": "particles_and_rng/PART-017_recomb_openmp_mp_race_and_neutral_collision_perp_basis_atan_and_oob.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "low",
+      "tier": 4,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1202,8 +1202,8 @@
     "PART-020": {
       "doc": "particles_and_rng/PART-020_fieldline_euler_uninit_b_stellarator_phi_phase_space_and_particle_diag_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1229,8 +1229,8 @@
     "PART-023": {
       "doc": "particles_and_rng/PART-023_camera_utils_11x_light_oob_soft_618x_pdf_flipped_bfield_and_stats_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1238,8 +1238,8 @@
     "PART-024": {
       "doc": "particles_and_rng/PART-024_camera_example_drivers_zero_particles_unalloc_ub_uninit_tnorm_and_i_elm0_oob.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1310,8 +1310,8 @@
     "PART-032": {
       "doc": "particles_and_rng/PART-032_mod_event_timestep_stalled_unpack_oneshot_overwrite_dgetrf_drop_and_xerbla.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1319,8 +1319,8 @@
     "PART-033": {
       "doc": "particles_and_rng/PART-033_re_gc_init_7x_weight_paren_typo_inverted_pitch_cdf_missing_nmpi_and_dropped_rk45_dt.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1328,8 +1328,8 @@
     "PART-034": {
       "doc": "particles_and_rng/PART-034_3d_wall_loads_trial_push_50pct_strike_shadowing_frozen_sim_time_and_exb_sign_flip.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1337,8 +1337,8 @@
     "PART-035": {
       "doc": "particles_and_rng/PART-035_particle_verification_gamma_for_ptot_nan_double_amu_scaling_and_pre_alloc_msd.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1346,8 +1346,8 @@
     "PART-036": {
       "doc": "particles_and_rng/PART-036_particles_utils_unfiltered_dead_slots_sliced_coord_for_flag_and_camera_filter_lens_bugs.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1373,8 +1373,8 @@
     "PART-039": {
       "doc": "particles_and_rng/PART-039_generate_input_files_for_soft_unnormalized_line_integral_inverted_lfs_filter_and_hermite_coords.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1382,8 +1382,8 @@
     "PART-040": {
       "doc": "particles_and_rng/PART-040_orbits_3d_unscaled_potential_divb_violation_test_bump_reversed_force_and_e_diagnostic_tq_cancel.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1391,8 +1391,8 @@
     "PART-041": {
       "doc": "particles_and_rng/PART-041_penning_omitted_z_error_velocity_angle_mixing_wrong_rzphi_halfstep_and_projection_dirichlet_bc.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "medium",
+      "tier": 3,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1409,8 +1409,8 @@
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "critical",
+      "tier": 0,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null
@@ -1418,8 +1418,8 @@
     "SRC-002": {
       "doc": "sources_and_injection/SRC-002_spi_rotation_sign_and_pellet_phi_mutation.md",
       "status": "open",
-      "severity": "high",
-      "tier": 2,
+      "severity": "severe",
+      "tier": 1,
       "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
       "pr": null,
       "fix_sha": null

@@ -1,6 +1,6 @@
 # JOREK Code Audit — Empirical Publication Sensitivity Assessment (2020–2026)
 
-Audit baseline: `upstream/develop` ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be), **235 catalog records from Rounds 1–18 & Live Minimal-Engine Audit [14 pure-silent 1T+2T-flagship T0 Critical, 103 T1 Severe, 85 T2 High, 25 T3 Medium, 8 T4 Low]**, updated 2026-12-19).
+Audit baseline: `upstream/develop` ([`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be), **235 catalog records from Rounds 1–18 & Live Minimal-Engine Audit [17 T0 Critical, 110 T1 Severe, 59 T2 High, 40 T3 Medium, 9 T4 Low]**, updated 2026-12-20).
 
 > **T1 review complete · 20 December 2026.** The [T1 review report](./t1_review.md) covers **all 104 original T1 records**. RMHD-014 moved to T2. The other 22 proposed grade changes await decisions. Publication tiers describe potential sensitivity. This review did not reproduce the published simulations.
 

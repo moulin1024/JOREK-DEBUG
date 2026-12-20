@@ -8,7 +8,7 @@ The review follows the [original manifest at `455571e`](https://github.com/mouli
 
 Our recommendations for the 104 reviewed records are **81** at T1, **18** at T2, **4** at T3 and **1** at T4. Only **[RMHD-014](../rmhd_core/RMHD-014_model501_502_nan_d2z_r4_ohmic_and_2t_ohms_law.md)** has changed in the [registry](../README.md), from T1 to T2. Charge curvature and conditional Jacobian errors are confirmed. The model502 division requires an exactly zero second charge moment, and the review found no evidence of a default cold-plasma crash.
 
-The registry still lists **103 records at T1**. We recommend retaining 81 of those grades and changing 22. Of the proposed changes, 17 are to T2, four to T3 and one to T4.
+The registry lists **110 records at T1**. Of these, **103** belong to the original cohort and seven came from the separate T2 review. For the 103 original records still at T1, we recommend retaining 81 grades and changing 22. Of the proposed changes, 17 are to T2, four to T3 and one to T4.
 
 ### Proposed changes still listed as T1
 
