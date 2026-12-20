@@ -2157,31 +2157,48 @@ def verify_diag_005():
 
 
 def verify_solv_002():
-    """SOLV-002: 156-byte MPI .bss overflow, HDF5 column-major shift, & 32-bit INT_MAX*9 overflow."""
-    # 1. broadcast_phys: 20 * 8 = 160 bytes vs 4-byte integer => 156-byte overflow
-    assert 20 * 8 - 4 == 156
-    # 2. HDF5 2D read of (index_start=10, 2) into (index_start+nstep=20, 2) column-major buffer
-    idx_start, nstep = 10, 10
-    flat_file = [float(i + 1) for i in range(idx_start)] + [100.0 + float(i + 1) for i in range(idx_start)]
-    col1 = flat_file[: idx_start + nstep]  # holds col1 + ALL of col2!
-    col2 = [0.0] * (idx_start + nstep)     # 100% zero!
-    assert col1[idx_start] == 101.0 and all(v == 0.0 for v in col2), "Column 2 wiped to 0!"
-    # 3. 32-bit signed overflow at i = 9 * 250,000,000
-    INT_MAX = 250_000_000
-    val64 = 9 * INT_MAX
-    val32 = ((val64 + (1 << 31)) % (1 << 32)) - (1 << 31)
-    assert val32 < 0, f"9 * INT_MAX overflows signed 32-bit to {val32}"
-    return f"156B .bss overflow; HDF5 col2=0 (shifted into col1); 9*INT_MAX -> {val32} (32-bit wrap)"
+    """SOLV-002 checks MPI widths, X-point strides and split matrix offsets."""
+    assert 20*8 - 4 == 156
+    root = 'Homma2013'*20
+    worker = 'Homma2020'*20
+    copied = root[:20] + worker[20:]
+    assert copied[:18] == root[:18] and copied[18:] == worker[18:]
+    def history(steps):
+        flat = [1,2,3,4,101,102,103,104] + [0]*(2*steps)
+        return flat[4+steps:]
+    assert history(0) == [101,102,103,104]
+    assert history(2) == [103,104,0,0,0,0] and history(4) == [0]*8
+    chunk, limit = 250_000_000, 2**31 - 1
+    def broadcast(n):
+        return (n//chunk)*chunk + 1
+    assert broadcast(2**31) == broadcast(9*chunk - 1) == 2_000_000_001
+    assert 8*chunk < limit < 9*chunk < broadcast(9*chunk)
+    def final_displacement(per_rank):
+        splits = (2*per_rank)//chunk + 1
+        return per_rank + (splits - 1)*(per_rank//splits)
+    assert final_displacement(2**30) < limit < final_displacement(1_500_000_000)
+    return "156 additional bytes, 20 of 180 characters, upper history starts at 103 after two added steps, 32-bit broadcast fails at chunk nine"
 
 
 def verify_solv_003():
-    """SOLV-003: mod_preconditioner row_factor overwrite & num_rhon_len broadcast mismatch."""
-    weights = [1.0, 2.0, 4.0]
-    row_factor_bug = None
-    for w in weights:
-        row_factor_bug = w
-    assert row_factor_bug == 4.0 and row_factor_bug != weights[0], "Family 1 wrongly gets last family's weight 4.0"
-    return "mod_preconditioner assigns last weight (4.0) to all families; mod_mumps uninit; num_rhon crash"
+    """SOLV-003 models the non-projection control selection and manual weight loop."""
+    configured = (7, False, 0.0)
+    seeded = (5, True, 0.125)
+    def analyze(fields, projection):
+        order, compress, epsilon = fields
+        if projection:
+            return 7, 0, 0.0
+        return order, int(compress), epsilon if compress else 0.0
+    assert analyze(seeded, False) == (5, 1, 0.125)
+    assert analyze(seeded, True) == analyze(configured, False) == (7, 0, 0.0)
+    def combine(weights, rhs):
+        for weight in weights:
+            row_factor = weight
+        return [r*row_factor for r in rhs], [r*w for r,w in zip(rhs,weights)]
+    assert combine([1,2,4], [2,3,5]) == ([8,12,20], [2,6,20])
+    current, expected = combine([1,1,1], [2,3,5])
+    assert current == expected
+    return "Seeded non-projection BLR 0.125 vs disabled projection. Manual (1,2,4) becomes (4,4,4), unit weights agree."
 
 
 def verify_fem_002():
@@ -2564,30 +2581,25 @@ def verify_core_010():
 # =============================================================================
 
 def verify_solv_006():
-    """SOLV-006: mod_gmres2 false abort on totit=0/restarts, ||r0|| scaling, & 32-bit V overflow."""
-    # 1. Exact initial guess (totit=0, rho < atol) leaves iter_gmres = iter_max => step_success = False!
-    iter_max = 100
-    iter_gmres = iter_max
-    rho0 = 1e-40
-    atol = 1e-36
-    if rho0 < atol:
-        pass  # exits without setting iter_gmres = totit
-    step_success_bug = iter_gmres < iter_max
-    assert step_success_bug is False, "Converged solve at totit=0 falsely rejected!"
+    """Compare actual scalar GMRES convergence to the driver's reported-count predicate."""
+    def solve(x, b, limit):
+        reported = limit
+        residual = b - 2 * x
+        if abs(residual) >= 1e-36:
+            v = residual / abs(residual)
+            h = v * (2 * v)
+            assert 2 * v - h * v == 0.0
+            x += v * (abs(residual) / h)
+            reported = 1
+        return abs(b - 2 * x), reported, reported < limit
 
-    # 2. ||r0|| normalization with accurate preconditioner (||I - M^-1 A|| = 1e-11, rtol = 1e-6):
-    # demands 1e-17 * ||M^-1 b|| < machine eps!
-    rtol = 1e-6
-    eps_pc = 1e-11
-    target_rel_to_b = eps_pc * rtol
-    assert target_rel_to_b < 2.22e-16, "Target residual drops below IEEE-754 double epsilon!"
-
-    # 3. 32-bit signed overflow of V(n*(restart+1)) for restart=20, n=105_000_000
-    n, restart = 105_000_000, 20
-    sz64 = n * (restart + 1)
-    sz32 = ((sz64 + (1 << 31)) % (1 << 32)) - (1 << 31)
-    assert sz32 < 0, f"n*(restart+1) overflows int32 to {sz32}"
-    return f"totit=0 step_success={step_success_bug}; ||r0|| target={target_rel_to_b:.1e}<eps; V size wraps to {sz32}"
+    assert solve(0.0, 0.0, 200) == (0.0, 200, False)
+    assert solve(0.5, 1.0, 200) == (0.0, 200, False)
+    assert solve(1.0, 1.0, 1) == (0.0, 1, False)
+    assert solve(1.0, 1.0, 200) == (0.0, 1, True)
+    entries = 105_000_000 * (20 + 1)
+    assert entries > 2**31 - 1
+    return f"Exact initial and exact-cap solves rejected, one step below cap accepted, {entries} workspace elements exceed int32"
 
 
 def verify_solv_007():
@@ -3045,50 +3057,36 @@ def verify_fem_011():
 
 
 def verify_solv_008():
-    """SOLV-008: mod_preconditioner n_mpi<n_families crash, DIRECT_CONSTRUCTION rank inversion, n_per_rank overlap, int32 overflow."""
-    # 1. n_tor=3 (2 families), n_mpi=1: ranks_per_family=[1,0], telescoping check passes, ranks_tmp=[0,0] -> MPI_GROUP_INCL abort
-    n_mpi, n_fam = 1, 2
-    m_mpi, rem = divmod(n_mpi, n_fam)
-    rpf = [m_mpi + (1 if (rem > 0 and i < rem) else 0) for i in range(n_fam)]
-    rrange = [1]
-    for c in rpf:
-        rrange.append(rrange[-1] + c)
-    telescoping = sum(rrange[i] - rrange[i - 1] for i in range(1, n_fam + 1))
-    assert rpf == [1, 0] and telescoping == n_mpi
+    """Check master membership, local ordering, global-to-family remap and boundary products."""
+    def partition(ranks, families):
+        q, r = divmod(ranks, families)
+        return [q + int(i < r) for i in range(families)]
 
-    # 2. distribute_nodes_elements DIRECT_CONSTRUCTION: n_tor=3, n_mpi=5, index_total=100, Family 2 ranks {3,4} (m_mpi=2)
-    index_total, m_mpi_f2, index_size = 100, 2, 5
-    idx_max = [((i % m_mpi_f2) + 1) * index_total // m_mpi_f2 for i in range(index_size)]
-    idx_min = [0] * index_size
-    for my_id in (3, 4):
-        if my_id % m_mpi_f2 == 0:
-            idx_min[my_id] = 1
-        for i in range(1, index_size):
-            if i % m_mpi_f2 != 0:
-                idx_min[i] = idx_max[i - 1] + 1
-    # Global rank 3 (pc%my_id_n=0) owns 51..100, global rank 4 (pc%my_id_n=1) owns 1..50 (inverted!)
-    assert (idx_min[3], idx_max[3]) == (51, 100) and (idx_min[4], idx_max[4]) == (1, 50)
+    sizes = partition(1, 2)
+    masters = [sum(sizes[:k]) if count else 0 for k, count in enumerate(sizes)]
+    assert sum(sizes) == 1 and masters == [0, 0]
+    first, width = partition(5, 2)
+    starts = [100 * (r % width) // width + 1 for r in range(first, first + width)]
+    assert starts == [51, 1]
+    modes = [2, 3, 1]
+    block_size = 7 * len(modes)
+    stride = block_size * (3500 // block_size // 2 - 1)
 
-    # 3. mod_distribute_preconditioner n_per_rank stride bug: n_tor=5, n_var=7, index_total=100, modes=[2,3,1], nr=2
-    n_tor, n_var, ng, modes, nr = 5, 7, 3500, [2, 3, 1], 2
-    bs = n_var * len(modes)
-    n_per_rank = bs * ((ng // bs) // nr) - bs
-    assert n_per_rank == 1722
-    # Node group ind=344: mode 1 (1721)->rank 0 local 1035; mode 2 (1722)->rank 0 local 1033; mode 3 (1723)->rank 1 local 1034
-    ind = 344
-    owners = {}
-    for pos, m in enumerate(modes, start=1):
-        g_row = ind * n_tor + m
-        owner = (g_row - 1) // n_per_rank
-        loc_row = ind * len(modes) + pos
-        owners[m] = (owner, loc_row)
-    assert owners[1] == (0, 1035) and owners[2] == (0, 1033) and owners[3] == (1, 1034)
+    def rows(modes):
+        owner = [set(), set()]
+        for i in range(3500 // 5):
+            for j, mode in enumerate(modes, 1):
+                rank = min((i * 5 + mode - 1) // stride, 1)
+                owner[rank].add(i * len(modes) + j)
+        return owner
 
-    # 4. distribute_nodes_elements 32-bit overflow: index_total=450000, i=n_mpi=4800
-    prod64 = 4800 * 450000
-    prod32 = ((prod64 + 2**31) % 2**32) - 2**31
-    assert prod32 == -2_134_967_296 and prod32 < 0
-    return f"n_mpi=1 rpf={rpf} passes check; DC F2 ranks (51..100,1..50) inverted; n_per_rank={n_per_rank} splits ind=344; int32={prod32}"
+    left, right = rows(modes)
+    assert stride == 1722 and max(left) == 1035 and min(right) == 1034
+    assert 1034 not in left and 1035 not in right
+    left, right = rows(sorted(modes))
+    assert max(left) + 1 == min(right)
+    assert 4800 * 450000 > 2**31 - 1
+    return f"Master ranks {masters}, direct starts {starts}, stride {stride} inverts rows 1034 and 1035 for reordered modes"
 
 
 def verify_solv_009():
@@ -3120,32 +3118,26 @@ def verify_solv_009():
 
 
 def verify_solv_010():
-    """SOLV-010: xtime_P_ei heap over-read, binary mode_tmp OOB/n=0 wipe, import_hdf5_restart_aux n_order+1 vs n_degrees, fileout trunc."""
-    # 1. xtime_P_ei allocated to nstep=50, HDF5 export reads index_now=550 -> 4000 bytes past heap buffer
-    index_start, nstep = 500, 50
-    overread_bytes = ((index_start + nstep) - nstep) * 8
-    assert overread_bytes == 4000
-
-    # 2. import_binary_restart: n_tor_tmp=5 -> n_tor=3, format_rst=0, zero-filled tail mode_tmp=[0,1,1,0,0]
-    mode_new = [0, 1, 1]
-    mode_tmp = [0, 1, 1, 0, 0]
-    oob_hits = []
-    for m in range(1, 6, 2):  # 1, 3, 5 (1-based)
-        for k in range(1, 4, 2):  # 1, 3 (1-based)
-            if mode_tmp[m - 1] == mode_new[k - 1]:
-                if not (m == 1 and k == 1):
-                    oob_hits.append((m, k, k - 1))
-    assert (5, 1, 0) in oob_hits  # writes values(0,:,:) OOB & overwrites n=0 equilibrium!
-
-    # 3. import_hdf5_restart_aux allocates n_order+1 instead of n_degrees = ((n_order+1)/2)^2
-    n_deg_5 = ((5 + 1) // 2) ** 2
-    n_deg_7 = ((7 + 1) // 2) ** 2
-    assert (5 + 1) == 6 < n_deg_5 == 9 and (7 + 1) == 8 < n_deg_7 == 16
-
-    # 4. export_binary_restart character*17 truncation on 'jorek_equil_rz.rst'
-    fileout = ("jorek_equil_rz" + ".rst")[:17]
-    assert fileout == "jorek_equil_rz.rs" and len("jorek_equil_rz.rst") == 18
-    return f"xtime_P_ei overread={overread_bytes}B; binary mode_tmp hit=(m=5,k=1->idx 0); aux DOFs 6<9 & 8<16; fileout='{fileout}'"
+    """Compare restart capacities with requested extents and control a conditional mode collision."""
+    def excess(start, steps, completed, resized=False):
+        capacity = steps + (start if resized else 0)
+        return 8 * max(0, start + completed - capacity)
+    assert excess(0, 50, 50) == excess(10, 50, 40) == 0
+    assert excess(10, 50, 41) == 8
+    assert excess(500, 50, 50) == 4000 and excess(500, 50, 50, True) == 0
+    def invalid_copies(tail):
+        modes = [0, 1, 1]
+        stored = modes + list(tail)
+        return [(m, k, k - 1) for m in range(1, len(stored) + 1, 2)
+                for k in range(1, len(modes) + 1, 2)
+                if stored[m - 1] == modes[k - 1] and m != 1 and k == 1]
+    assert invalid_copies([0, 0]) == [(5, 1, 0)]
+    assert not invalid_copies([-1, -1]) and not invalid_copies([2, 2])
+    sizes = [(p + 1, ((p + 1) // 2)**2) for p in (3, 5, 7)]
+    assert sizes == [(4, 4), (6, 9), (8, 16)]
+    stem = "jorek_equil_rz"
+    assert (stem + ".rst")[:17] == stem + ".rs" and len(stem + ".h5") == 17
+    return "50 to 550 doubles exceeds capacity by 4000 B, zero tail collides with slot 1, quintic 6 vs 9, binary suffix truncated"
 
 
 def verify_diag_010():
