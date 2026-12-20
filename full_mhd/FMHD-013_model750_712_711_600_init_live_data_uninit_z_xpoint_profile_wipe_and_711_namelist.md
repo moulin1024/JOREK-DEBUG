@@ -1,10 +1,10 @@
-# FMHD-013: `model750`/`712`/`711`/`600`/`500` `init_live_data_model` Uninitialized Variables, Upper-X-Point Profile Wipe, & Header Crashes + `model600` Term Names & `model711` Namelist Omissions
+# FMHD-013 — Incorrect live-data profile samples, column counts, diagnostic labels and namelist omissions
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `FMHD-013` |
 | **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
-| **Severity** | **Medium — T3** *(re-graded from T2 on 2026-12-19)*. Every item affects only the live-data printout, postprocessing or the namelist, or is latent; none changes the solved equations, the initial state or restart data. The item that sets the grade: in `model750`/`712` upper-single-null or double-null runs, `Z_xpoint = (/-99,-99/)` silently flattens the input-profile block written to `macroscopic_vars.dat`; the real initial conditions use `ES%Z_xpoint` and are correct. "Live default" was wrong: `model750` defaults to 2T with neutrals, and both headline bugs need opt-in settings. |
+| **Severity** | **Medium — T3**. The upper and double-null sample error changes the profiles printed by models 750 and 712. The initial conditions use the equilibrium coordinates. Other items affect diagnostics, input parsing or portability. |
 | **Category** | Flagship Full-MHD & RMHD Live-Data Initialization, RHS Diagnostics, & Namelists (`models/model{750,712,711,600,500,401}/`) |
 | **Affected File(s)** | [models/model750/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model750/init_live_data_model.f90#L8-L64); [models/model712/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model712/init_live_data_model.f90#L19-L46); [models/model711/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/init_live_data_model.f90#L19-L45); [models/model600/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/init_live_data_model.f90#L20-L64); [models/model500/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model500/init_live_data_model.f90#L18-L45); [models/model401/init_live_data_model.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model401/init_live_data_model.f90#L39); [models/model600/mod_model_settings.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L96-L114), [L213-L214](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L213-L214); [models/model711/initialise_parameters.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/initialise_parameters.f90#L19-L138), [L206-L216](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model711/initialise_parameters.f90#L206-L216) |
 | **Affected Models** | `model750`, `model712`, `model711`, `model600`, `model500`, `model401`, `model502` *(strictly distinct from [FMHD-011](FMHD-011_model750_double_d_ionization_hardcoded_imp1_hall_ne_and_missing_zk_namelist.md))* |
@@ -15,15 +15,15 @@
 
 ## 1. Detailed Bug Cluster & Proofs
 
-### 1.1 `model750` & `model712` `init_live_data_model.f90`: Uninitialized `S_T`/`zk_perp`/`rhon` (`SIGFPE`) & Upper-X-Point Profile Wipe (`L8, L28-L64`; `model712:L35-L39`)
+### 1.1 Model750 uninitialized output and the model750/712 X-point sample
 1. **Uninitialized `S_T`, `zk_perp`, and `rhon` in `model750` (`L8, L49-L63`)**:
-   - Line `49` unconditionally calls 2T `sources(..., S_rho, S_Ti, S_Te)`, never calling 1T `sources(..., S_rho, S_T)`; line `8` omits `get_zkperp`, and `L55-L56` compute only `zki_perp`/`zke_perp`. When `with_TiTe = .false.`, line `63` writes uninitialized `S_T` and `zk_perp` to the live-data file only (`communication/live_data.f90` L719). Release builds write garbage; whether a `DEBUG=1` build traps when formatting the signalling NaN was not verified.
+   - Line 49 calls the two-temperature `sources` overload. Lines 55–56 calculate only `zki_perp` and `zke_perp`. In a one-temperature build, line 63 writes undefined `S_T` and `zk_perp` to the live-data file. The resulting output and any floating-point trap depend on the build.
    - Lines `51-53` guard `neutral_density(..., rhon, ...)` under `if (with_neutrals)`, yet `L60/L63` unconditionally write uninitialized `rhon` when `with_neutrals = .false.`.
 2. **Upper-X-point / double-null profile wipe (`model750:L42-L50`, `model712:L35-L39`)**: Both pass `Z_xpoint = (/-99.d0, -99.d0/)` (instead of `(/-99.d0, +99.d0/)`) with `Z = 0.d0` to `density`, `temperature*`, `sources`, and `FFprime`. In `UPPER_XPOINT` and `DOUBLE_NULL` equilibria, $Z_{\text{star,u}} = (0 - (-99))/\sigma_z \to +40 \implies \tanh(40) = 1 \implies \texttt{atn\_z\_u} = \frac{1}{2}(1 - \tanh 40) = 0.0$, flattening the printed input-profile block (`FF'`, `rho`, `Ti`, `Te`, `T`) in `macroscopic_vars.dat` to its edge constant. **Printout only:** the real initial conditions use `ES%Z_xpoint` (`model750/initial_conditions.f90` L58–L72, L150) and are correct, and `sources` reads only `Z_xpoint(1)`.
 
 ### 1.2 Flagship `@n_input_profiles` Header Mismatches, Swapped Columns, & Missing 14th `FFprime` Argument
-- **`@n_input_profiles` crashes `util/plot_live_data.py -q input_profiles` & truncates `plot_live_data.sh` (postprocessing only; the default plot is `energies`):**
-  - `model600` (`L20`): writes `14` vs **11** columns in default 1T (`IndexError`) and **15** in 2T (`ValueError` / drops `V_pinch`).
+- **Column counts for `input_profiles`.** The declared count excludes the independent `psin` column. A mismatch can cause a plotting exception or omit columns when that dataset is selected. The default plot uses `energies`.
+  - `model600` L20 declares 14. It writes 11 dependent columns in 1T and 15 in 2T, including `V_pinch`.
   - `model750` (`L20`): writes `10` vs **11** (1T) or **15** (2T).
   - `model712` (`L19`): writes `10` vs **15**.
   - `model711` (`L19`): writes `10` vs **14**.
@@ -42,11 +42,13 @@
 
 ## 2. Minimal Reproduction
 
-Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_013`).
+Run `python3 verification/verify_all_derivations.py`. `verify_fmhd_013` checks the upper and double-null sampling factors against lower-null and non-X-point controls. It counts the dependent fields in the model600 and model750 1T and 2T layouts. It does not parse a live-data file or run either plotting tool.
 
 ---
 
 ## 3. Patch Proposals
+
+The following model750 sketch follows the separate source and conductivity calls in `model600/init_live_data_model.f90` L46–52. Check the resulting file in both build configurations.
 
 ```diff
 --- a/models/model750/init_live_data_model.f90
@@ -84,4 +86,4 @@ Run `python3 verification/verify_all_derivations.py` (test `verify_fmhd_013`).
 -    zki_perp = get_zk_iperp(psin)
 -    zke_perp = get_zk_eperp(psin)
 ```
-*(Apply the corresponding `@n_input_profiles`, `Z_xpoint`, 14th `FFprime` arg, `rhon`/`S_T` column-order, `model600` `n_terms_psi = 6` + `Te_term_names(11)`, and `model711` `/in1/` namelist fixes across `model712`, `model711`, `model600`, `model500`, and `model401`.)*
+Apply the X-point sample correction to model712. Match the metadata to the column counts above, align the model500 labels with the data, and pass the final `FFprime` argument in models 401, 502 and 600. In model600 add the sixth induction diagnostic and distinct electron term labels. Check the supported parameters against both the model711 and model712 namelists.

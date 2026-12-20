@@ -424,39 +424,53 @@ def verify_rmhd_008():
 
 
 def verify_rmhd_009():
-    """RMHD-009: 1T recombination (GAMMA-1) spurious heating + r0_corr**2 impurity error."""
-    # 1. Pure D recombination ODE: d(rho)/dt = -R_rec, zero radiation
-    # 2T ion eq: d(rho*Ti)/dt = -1.0 * Ti * R_rec => dTi/dt = 0
-    # 1T buggy ion part: d(rho*Ti)/dt = -(GAMMA-1) * Ti * R_rec => rho*dTi/dt = +(1 - (GAMMA-1))*Ti*R_rec = +(1/3)*Ti*R_rec
-    # => d(ln Ti)/d(ln rho) = -1/3 => Ti(rho) = Ti0 * (rho0/rho)^(1/3)
-    rho, Ti_2t, Ti_1t_bug = 1.0, 1.0, 1.0
-    dt = 1e-4
-    for _ in range(10000):  # rho: 1 -> 0.5 with R_rec = rho^2
-        R_rec = rho * rho
-        dr = -R_rec
-        dTi_2t = (-1.0 * Ti_2t * R_rec - Ti_2t * dr) / rho
-        dTi_1t = (-(GAMMA - 1.0) * Ti_1t_bug * R_rec - Ti_1t_bug * dr) / rho
-        # midpoint step
-        rho_m = rho + 0.5 * dt * dr
-        R_m = rho_m * rho_m
-        dr_m = -R_m
-        Ti_2t_m = Ti_2t + 0.5 * dt * dTi_2t
-        Ti_1t_m = Ti_1t_bug + 0.5 * dt * dTi_1t
-        rho += dt * dr_m
-        Ti_2t += dt * (-1.0 * Ti_2t_m * R_m - Ti_2t_m * dr_m) / rho_m
-        Ti_1t_bug += dt * (-(GAMMA - 1.0) * Ti_1t_m * R_m - Ti_1t_m * dr_m) / rho_m
+    """RMHD-009 tests the ion thermal contribution to 1T total and 2T ion pressure."""
+    from math import isclose, log10
 
-    assert_close(Ti_2t, 1.0, rel_tol=1e-6, msg="2T Ti strictly constant under pure recomb")
-    assert_close(Ti_1t_bug, (1.0 / rho) ** (1.0 / 3.0), rel_tol=1e-5, msg="1T buggy Ti grows as rho^(-1/3)")
+    # No floors, unit test weight. Compare the coefficient and density
+    # effects separately. Srec is common to both balances.
+    gamma = 5.0 / 3.0
 
-    # 2. Pure impurity plasmoid (r0 == rimp0 => n_D = r0 - rimp0 = 0):
-    r0, rimp0, alpha_e = 1.0, 1.0, 0.5
-    true_rate_factor = (r0 + alpha_e * rimp0) * (r0 - rimp0)
-    buggy_rate_factor = r0 * r0
-    assert_close(true_rate_factor, 0.0, abs_tol=1e-15, msg="Zero D means zero D-recombination")
-    assert_close(buggy_rate_factor, 1.0, rel_tol=1e-12, msg="Buggy r0^2 stays non-zero at n_D=0")
+    def sinks(ti, rho, imp, alpha_e, srec):
+        rate = (rho + alpha_e * imp) * (rho - imp) * srec
+        total_t = 2 * ti  # equal temperatures
+        one_t = -(gamma - 1) * 0.5 * total_t * rho**2 * srec
+        two_t = -ti * rho**2 * srec
+        return one_t, two_t, -ti * rate
 
-    return f"1T buggy Ti at rho=0.5: {Ti_1t_bug:.4f} (exact 1.0000); n_D=0 buggy sink=1.0"
+    single, double, expected = sinks(1, 1, 0, 0, 1)
+    assert isclose(single / expected, 2 / 3) and double == expected
+    # n'=−1. For 1T the evolved pressure is n*(Ti+Te). With all other
+    # terms removed, including the continuum, even the repaired T rises.
+    assert isclose(single + 2.0, 4 / 3) and expected + 2.0 == 1.0
+    assert double + 1.0 == 0.0  # 2T ion temperature alone stays constant
+    assert sinks(1, 1, 0, 0, 0) == (0, 0, 0)
+    single, double, expected = sinks(1, 1, 1, -0.9, 1)
+    assert single < 0 and double == -1 and expected == 0
+    single, double, expected = sinks(1, 2, 1, -0.9, 1)
+    assert single < expected and double < expected and isclose(expected, -1.1)
+
+    # Default deuterium fit, coefficients in ascending powers of log10(Te).
+    # PRB includes bremsstrahlung. This comparison excludes the separately
+    # returned ionization energy and is not the net plasma cooling.
+    def gross_fraction(t):
+        x = log10(max(0.2, min(t, 1e4)))
+
+        def fit(coeff):
+            return 10**(sum(a * x**i for i, a in enumerate(coeff)) - 6)
+
+        acd = fit((-11.74749202, -2.046497531, 0.883520589,
+                   -0.312405179, 0.037488784, -0.000523617))
+        prb = fit((-29.44512748, -1.981527194, 1.047258967,
+                   -0.191315426, 0.009293147, 0.000692804)) if t >= 0.2 else 0
+        continuum_ev = prb / acd / 1.602176565e-19
+        actual, _, target = sinks(t, 1, 0, 0, 1)
+        return (actual - target) / (-target + (gamma - 1) * continuum_ev)
+
+    fractions = [gross_fraction(t) for t in (0.5, 1, 2)]
+    assert [round(100 * f, 1) for f in fractions] == [1.9, 3.6, 6.0]
+    assert isclose(gross_fraction(0.1), 1 / 3)
+    return "1T removes 2/3 of the pure-D ion thermal term. Both sinks persist at zero D in the impurity control."
 
 
 def verify_rmhd_010():
@@ -1331,17 +1345,32 @@ def verify_core_003():
 
 
 def verify_core_004():
-    """CORE-004: Limiter psi_bnd clamped to 0.0 & 2T free-boundary beta_p scaling error."""
-    # Positive PF offset limiter equilibrium: psi_axis = +0.5, psi_lim = +1.5 (axis_is_psi_minimum = True)
-    psi_axis, psi_lim = 0.5, 1.5
-    psi_bnd_bug = min(psi_lim, 0.0)
-    psi_bnd_fix = psi_lim
-    assert psi_bnd_bug == 0.0 and (psi_bnd_bug - psi_axis) < 0.0, "Inverted Delta_psi < 0 collapses profiles!"
-    assert_close(psi_bnd_fix - psi_axis, 1.0, msg="Fixed Delta_psi = +1.0")
-    # 2T current feedback: FF' scaled by c=1.5 while analytical p' unscaled => beta_p distorted by 1/c
-    c = 1.5
-    assert_close(1.0 / c, 2.0 / 3.0, msg="2T analytical beta_p scaled by 1/c")
-    return "psi_axis=+0.5, psi_lim=+1.5 -> buggy psi_bnd=0.0 (inverted Delta_psi=-0.5!)"
+    """CORE-004 checks valid limiter offsets and the local 2T feedback scaling."""
+    from math import isclose
+
+    # Limiter lies inside the Z bounds, no X point or area iteration.
+    def flux_span(axis, limiter, minimum):
+        boundary = min(limiter, 0) if minimum else max(limiter, 0)
+        return boundary - axis
+
+    assert flux_span(0.5, 1.5, True) == -0.5
+    assert flux_span(-0.5, -1.5, False) == 0.5
+    # Offsets preserve the physical flux interval but change the clamp.
+    assert flux_span(-1.5, -0.5, True) == 1
+    assert flux_span(1.5, 0.5, False) == -1
+
+    # Fixed density and profile shapes. Compare the pressure-gradient
+    # contribution relative to FF prime, without inferring a solved beta.
+    def pressure_ratio(feedback, numerical):
+        ti_slope, te_slope, ff_prime = -0.2, -0.4, 0.8
+        scale = feedback if numerical else 1.0
+        return (ti_slope + te_slope) * scale / (ff_prime * feedback)
+
+    reference = pressure_ratio(1, False)
+    assert isclose(pressure_ratio(1, True), reference)
+    assert isclose(pressure_ratio(1.5, True), reference)
+    assert isclose(pressure_ratio(1.5, False) / reference, 2 / 3)
+    return "limiter span +1 becomes -0.5, analytical 2T pressure to FF-prime ratio scales by 1/c"
 
 
 def verify_core_005():
@@ -2217,22 +2246,42 @@ def verify_part_012():
 
 
 def verify_part_013():
-    """PART-013: 3D wall grazing drop (epsilon=1e-6 m^2), rel. +511 keV energy, & signed mu."""
-    # 1. 5mm x 5mm triangle (Area = 1.25e-5 m^2) at 2 deg grazing incidence
-    area = 0.5 * 0.005 * 0.005
-    det = 2.0 * area * math.sin(math.radians(2.0))
-    assert det < 1.0e-6, f"Grazing hit det={det:.2e} < 1e-6 silently dropped!"
+    """PART-013: Repeated neutral density contributions and separate diagnostics."""
+    import math
 
-    # 2. Relativistic electron at 50 keV: bug outputs E_kin + 511 keV = 561 keV (11.22x!)
-    mc2_keV = MASS_ELECTRON * (299792458.0 ** 2) / EL_CHG / 1.0e3
-    E_kin_keV = 50.0
-    ratio_50keV = (E_kin_keV + mc2_keV) / E_kin_keV
-    assert_close(ratio_50keV, 11.22, rel_tol=1e-2, msg="50 keV electron reported 11.2x too high")
+    # mod_neutral_density.f90:33-71, one projection coefficient with unit
+    # basis factors. Each OpenMP reduction adds to the prior feedback_rhs.
+    def density(groups, reset):
+        rhs = feedback = 0.0
+        for scheme, particles in groups:
+            if scheme != "ncs":
+                continue
+            if reset:
+                feedback = 0.0
+            feedback += sum(weight for element, weight in particles if element > 0)
+            rhs += feedback
+        return rhs
 
-    # 3. Signed mu banana tip (v_par = 0, mu = -E/B < 0): E - mu*B = 2*E => v_par = sqrt(2)*v_perp
-    E, muB = 1.0, -1.0
-    assert_close(math.sqrt(E - muB), math.sqrt(2.0), rel_tol=1e-12, msg="Banana tip v_par = sqrt(2)*v_perp")
-    return f"5mm/2deg det={det:.2e} < 1e-6 dropped; 50keV e- {ratio_50keV:.1f}x high; banana tip sqrt(2)*v_perp"
+    a = ("ncs", [(1, 1.0), (0, 100.0)])
+    b = ("ncs", [(1, 3.0)])
+    impurity = ("ics", [(1, 50.0)])
+    assert density([a, impurity], False) == density([a, impurity], True) == 1
+    ratio = density([a, a], False) / density([a, a], True)
+    assert ratio == 1.5
+    assert density([a, impurity, b], False) == 5
+    assert density([b, a], False) == 7
+    assert density([b, a], True) == density([a, b], True) == 4
+
+    # Separate geometry and diagnostic examples.
+    det = 0.005**2 * math.sin(math.radians(2))
+    assert det < 1e-6 and det / 0.005**2 > 1e-6
+    rest_kev = 9.1093837015e-31 * 299792458**2 / 1.602176634e-16
+    gamma = 1 + 50 / rest_kev
+    logged = (gamma - 1.66053906660e-27) * rest_kev
+    assert math.isclose(logged / 50, 11.22, abs_tol=0.001)
+    energy, mu_b = 1.0, -1.0
+    assert energy - abs(mu_b) == 0 and energy - mu_b == 2
+    return f"Two equal ncs groups give {ratio:.1f}x density in the self-collision projection, one group gives 1x"
 
 
 def verify_diag_002():
@@ -2574,18 +2623,55 @@ def verify_rmhd_020():
 
 
 def verify_fmhd_007():
-    """FMHD-007: model710 eq_aux aliasing (12>8), ELM_pnn unbounded sum, & model711/712 3.16e10x Ohmic."""
-    n_var, n_aux_var = 8, 12
-    # Column-major (n_plane, n_var, n_gauss, n_gauss): k=9 at ms=1 aliases k=1 at ms=2!
-    n_plane = 4
-    def col_offset(mp, k, ms):
-        return (mp - 1) + n_plane * ((k - 1) + n_var * (ms - 1))
+    """FMHD-007 separates FFT Jacobian accumulation, EPF slot bounds and cold resistivity."""
+    from math import isclose
 
-    assert col_offset(1, 9, 1) == col_offset(1, 1, 2), "k=9 at ms=1 aliases k=1 (PI_RR) at ms=2!"
-    assert n_aux_var > n_var, "n_aux_var=12 overflows n_var=8"
-    ohmic_ratio = (1.0e-5 / 1.0e-12) ** 1.5
-    assert_close(ohmic_ratio, 3.16227766e10, rel_tol=1e-4, msg="model711/712 eta_T_ohm 3.16e10x blow-up")
-    return f"eq_aux k=9@ms=1 aliases PI_RR@ms=2 (12>8); model711/712 eta_T_ohm={ohmic_ratio:.2e}x"
+    # One ELM_pnn entry, two test functions per element. A new matrix
+    # build allocates fresh thread storage. Values here are synthetic.
+    def rows(model, elements, reset_row=False):
+        buffer = 0.0
+        result = []
+        for element in elements:
+            if model in (710, 750):
+                buffer = 0.0
+            for increment in element:
+                if reset_row:
+                    buffer = 0.0
+                buffer += increment
+                result.append(buffer)
+        return result
+
+    data = ((1, 2), (4, -1))
+    for model in (710, 711, 712, 750):
+        expected = [1, 3, 4, 3] if model in (710, 750) else [1, 3, 7, 6]
+        assert rows(model, data) == expected
+        assert rows(model, ((4, -1),)) == [4, 3]
+        assert rows(model, data, reset_row=True) == [1, 2, 4, -1]
+
+    # The model710 auxiliary subscript exceeds its declared extent.
+    # A zero EPF placeholder adds nothing at the overlapping in-array address.
+    planes, variables, naux = 4, 8, 12
+
+    def offset(k, ms):
+        return planes * (k - 1 + variables * (ms - 1))
+
+    assert naux > variables and offset(9, 1) == offset(1, 2)
+    entries = [1.0] * (2 * variables * planes)
+    entries[offset(9, 1)] += 0.0
+    assert entries[offset(1, 2)] == 1
+    assert offset(9, 2) == len(entries)
+
+    # 711/712, equal nonzero eta and eta_ohmic, temperature dependence
+    # enabled and below the upper caps. Only magnetic resistivity uses T_min.
+    def ohmic_ratio(te, t_min, xpoint):
+        corrected = max(te, 1e-12)
+        magnetic = t_min if xpoint and te < t_min else corrected
+        return corrected ** (-1.5) / magnetic ** (-1.5)
+
+    assert isclose(ohmic_ratio(0, 1e-5, True), 3.16227766e10)
+    assert isclose(ohmic_ratio(0, 1e-20, True), 1e-12)
+    assert ohmic_ratio(0, 1e-5, False) == ohmic_ratio(1e-4, 1e-5, True) == 1
+    return "ELM_pnn retains earlier rows, model710 EPF index exceeds 8, cold coefficient ratio depends on T_min"
 
 
 def verify_fmhd_008():
@@ -3452,7 +3538,8 @@ def verify_core_012():
 
 
 def verify_rmhd_021():
-    """RMHD-021: model600/501/502 parallel & perpendicular viscous heating violate 2nd Law pointwise + 90-deg phase flip."""
+    """RMHD-021 compares local deposition with integrated dissipation in constant-viscosity controls."""
+    import math
     # Bug 1: Parallel viscous heating Q_code = -v * v'' vs Q_true = (v')^2 on Gaussian jet v = exp(-x^2/2)
     par_cool_exact = 2.0 / (math.sqrt(math.pi) * math.e) - math.erfc(1.0)
     N = 4000
@@ -3469,7 +3556,18 @@ def verify_rmhd_021():
     assert abs(qpar_code_net - qpar_true) < 1e-10
     assert abs(qpar_code_neg / qpar_true - par_cool_exact) < 1e-6
     assert abs(par_cool_exact - 0.25780829) < 1e-6
-    bphi2_iter = 5.3 ** 2  # 28.09x
+    # Pure Z shear with zero reference gradients isolates the coefficient
+    # multiplying v_Z squared in model600 (1752-1757 vs 1840-1841).
+    def work_ratio(normalized, f0, radius):
+        vz = 0.3
+        momentum = vz * (vz if normalized else vz * f0 ** 2 / radius ** 2)
+        heating = vz ** 2
+        return momentum / heating
+
+    for bphi in (2.5, 5.3):
+        assert math.isclose(work_ratio(True, 3 * bphi, 3), 1)
+        assert math.isclose(work_ratio(False, 3 * bphi, 3), bphi ** 2)
+
 
     # Bug 2: Perpendicular viscous heating Q_code = -u' * w' vs Q_true = w^2 on u = exp(-x^2/2)
     perp_cool_exact = 2.0 * math.sqrt(3.0) / (math.sqrt(math.pi) * (math.e ** 3)) - math.erfc(math.sqrt(3.0))
@@ -3494,13 +3592,15 @@ def verify_rmhd_021():
     assert min_tor_code < -0.85
 
     return (
-        f"par cooling={par_cool_exact*100:.2f}% (Bphi^2={bphi2_iter:.1f}x missing); "
-        f"perp cooling={perp_cool_exact*100:.2f}% (Q(0)=0 at peak w); tor multi-mode min={min_tor_code:.2f}<0"
+        f"Gaussian negative fractions {par_cool_exact:.2%} and {perp_cool_exact:.2%}, "
+        f"equal integrals for each pair, toroidal minimum {min_tor_code:.2f}"
     )
 
 
 def verify_rmhd_022():
-    """RMHD-022: Cylindrical parallel viscosity creates L_z (+4*mu*int(omega)) & is KE-indefinite; hyper-transport R metric."""
+    """RMHD-022 checks non-default cylindrical viscosity and the documented hyper-resistive form."""
+    import math
+
     def eval_cyl_visco(R1, R2, N=2000):
         h = (R2 - R1) / N
         dLz_code = 0.0
@@ -3515,7 +3615,9 @@ def verify_rmhd_022():
             om = (t * (1.0 - t)) ** 3
             om_R = 3.0 * ((t * (1.0 - t)) ** 2) * (1.0 - 2.0 * t) * s
             dLz_code += -(2.0 * R * om_R) * R * h
-            dLz_exact += 0.0
+            # Test function v=R**2 with F0=1 in the cylindrical weak form.
+            v, v_r = R ** 2, 2 * R
+            dLz_exact -= (v_r - 2 * v / R) * om_R * R * h
             int_omega += om * R * h
             dE_code += -((2.0 * R * om + R * R * om_R) * om_R) * R * h
             dE_exact += -(R * R * om_R * om_R) * R * h
@@ -3523,7 +3625,7 @@ def verify_rmhd_022():
 
     dLz_c, dLz_e, int_om, dE_c, dE_e = eval_cyl_visco(1.5, 4.5)  # R2/R1 = 3 (tokamak)
     assert abs(dLz_c - 4.0 * int_om) / (4.0 * int_om) < 1e-6
-    assert dLz_e == 0.0
+    assert abs(dLz_e) < 1e-14
     under_diss_pct = (1.0 - dE_c / dE_e) * 100.0
     assert 8.0 < under_diss_pct < 20.0
 
@@ -3540,12 +3642,26 @@ def verify_rmhd_022():
         dE_hardy += -(R * R * om_R * om_R - 2.0 * om * om) * R * h
     assert dE_hardy > 0.0  # strictly anti-diffusive!
 
-    R_iter = 6.2
-    assert abs(R_iter ** 3 - 238.328) < 1e-3
-
+    # Helicity guide line 84. With j=R**3, eta_num constant and
+    # v=(R-1)*(3-R), integrate -v/R * R**2 div(eta_num/R grad j).
+    # In cylindrical coordinates the R factors cancel inside the derivative.
+    # The unweighted weak form is correct for this operator.
+    n = 4000
+    h = 2 / n
+    strong = weak = extra_divisor = 0.0
+    for i in range(n):
+        r = 1 + (i + 0.5) * h
+        v, vr = (r - 1) * (3 - r), 4 - 2 * r
+        jr, jrr = 3 * r ** 2, 6 * r
+        strong -= h * (v / r) * r ** 2 * (jrr / r)
+        weak += h * vr * jr
+        extra_divisor += h * vr * jr / r
+    assert math.isclose(weak, strong, rel_tol=2e-7)
+    assert not math.isclose(extra_divisor, strong, rel_tol=1e-3)
     return (
-        f"dLz_code=+4.000*int(omega) (exact 0); tokamak KE under-diss={under_diss_pct:.1f}%; "
-        f"R2/R1=30 dE={dE_hardy:+.3e}>0 (anti-diffusive); ITER eta_num {R_iter:.1f}x, visco_num {R_iter**3:.1f}x"
+        f"non-default viscosity torque 4 times the weighted integral, "
+        f"{under_diss_pct:.1f}% less dissipation in the compact test, "
+        "eta_num matches the documented operator"
     )
 
 
@@ -3928,30 +4044,38 @@ def verify_fmhd_011():
 
 
 def verify_stel_004():
-    """STEL-004: Bi-quintic ELM stride scramble (n_order+1 vs n_degrees), +50% Ohmic Jacobian, & mod_semianalytical Psi0 injection."""
-    # 1. Bi-quintic (n_order = 5): caller allocates n_degrees = 9, callee declares n_order + 1 = 6
-    n_order = 5
-    n_deg_true = ((n_order + 1) // 2) ** 2  # 9
-    n_deg_bug = n_order + 1                 # 6
-    M = 6 * 5                               # n_var=6, n_tor=5 => M=30
-    dim0_caller = 4 * n_deg_true * M        # 1080
-    dim0_callee = 4 * n_deg_bug * M         # 720
-    # Writing col c=2, row r=1 in callee lands at linear offset 720 instead of 1080 (row 721 of col 1 in caller!)
-    lin_callee = (2 - 1) * dim0_callee + 1
-    lin_caller = (2 - 1) * dim0_caller + 1
-    assert dim0_callee == 720 and dim0_caller == 1080 and lin_callee != lin_caller
+    """STEL-004 checks the active Ohmic tangent and two latent algebraic discrepancies."""
+    from math import isclose
 
-    # 2. model183 Ohmic Jacobian omits (gamma - 1) = 2/3 -> 1.5x (+50%) overestimate
-    gamma = 5.0 / 3.0
-    jac_ratio = 1.0 / (gamma - 1.0)
-    assert abs(jac_ratio - 1.5) < 1e-15
+    # Unclipped temperature-dependent eta, unit timestep and implicit weight.
+    gamma, eta0, reta, bv2, j = 5 / 3, 0.02, 0.5, 1.2, 3.0
+    t, h = 1.4, 1e-6
 
-    # 3. mod_semianalytical divcexpr (c / expr) emits (Psi0 + c) / expr
-    psi0, c_const, denom = 0.45, 1.0, 2.0
-    val_bug = (psi0 + c_const) / denom
-    val_exact = c_const / denom
-    assert abs((val_bug - val_exact) / val_exact - 0.45) < 1e-15
-    return f"n_order=5 DIM0 {dim0_callee}!={dim0_caller} (col-2 offset {lin_callee} vs {lin_caller}); Ohm Jac x{jac_ratio:.2f}; divcexpr +45% Psi0"
+    def source(temp, current):
+        return (gamma - 1) * reta * eta0 * temp ** (-1.5) * bv2 * current ** 2
+
+    dt = (source(t + h, j) - source(t - h, j)) / (2 * h)
+    dj = (source(t, j + h) - source(t, j - h)) / (2 * h)
+    deta = -1.5 * eta0 * t ** (-2.5)
+    column_t = -reta * deta * bv2 * j ** 2
+    column_j = -2 * (gamma - 1) * reta * eta0 * t ** (-1.5) * bv2 * j
+    assert isclose(column_t / -dt, 1.5, rel_tol=1e-8)
+    assert isclose(column_j, -dj, rel_tol=1e-8)
+    assert source(t, 0) == 0
+
+    # GVEC import accepts cubic order only. The quintic comparison
+    # demonstrates a hypothetical stride mismatch beyond that guard.
+    def strides(order):
+        block = 4 * 6 * 5
+        return block * ((order + 1) // 2) ** 2, block * (order + 1)
+
+    assert strides(3) == (480, 480)
+    assert strides(5) == (1080, 720)
+
+    # Latent scalar division in the expression generator.
+    psi, numerator, denominator = 0.45, 1, 2
+    assert isclose((psi + numerator) / denominator - numerator / denominator, 0.225)
+    return f"Ohmic temperature column {-column_t/dt:.2f}x the finite difference, current column agrees"
 
 
 def verify_src_006():
@@ -4005,75 +4129,130 @@ def verify_part_015():
 
 
 def verify_part_016():
-    """PART-016: find_edge_domains heap buffer overflow & calc_vpar / 2T Full-MHD Maxwellian values(:,:,0) OOB."""
-    # 1. find_edge_domains on lists_used_boolean = [True, False, True] (3 raw chains, 2 merged unique chains):
-    lists_used_boolean = [True, False, True]
-    unique_lists = sum(1 for b in lists_used_boolean if b)  # 2
-    lists_used = [None] * unique_lists
-    li = 0
-    # Bug A (L422): loops range(unique_lists) = [0, 1] instead of range(len(lists_used_boolean)) = [0, 1, 2]
-    for i in range(unique_lists):
-        if lists_used_boolean[i]:
-            lists_used[li] = i + 1
-            li += 1
-    assert lists_used == [1, None]  # 2nd slot left uninitialized!
-    # Bug B (L434): even with full scan [1, 3], indexing edge_domain(list_number=3) overflows edge_domain(1..2)!
-    full_lists_used = [i + 1 for i, b in enumerate(lists_used_boolean) if b]
-    max_target_idx = max(full_lists_used)
-    assert max_target_idx == 3 > unique_lists == 2
+    """PART-016: One-based field interpolation and contiguous edge labels."""
+    # interp_PRZ_1 preloads node%values(1:n_tor,kf,i_v(i)) in Fortran order.
+    def slab(index, n_values, n_tor=3, degrees=4):
+        width = n_tor * degrees
+        first = (index - 1) * width
+        return first, first + width - 1, 0 <= first and first + width <= width * n_values
 
-    # 2. Variable index 0 OOB in Full-MHD (model711/712/750 2T: var_Vpar = 0, var_T = 0)
-    var_vpar_fmhd, var_T_2t_fmhd = 0, 0
-    assert var_vpar_fmhd == 0 and var_T_2t_fmhd == 0
-    return f"edge_domain lists_used={lists_used} & max_idx={max_target_idx}>{unique_lists} (heap OOB); FMHD var_Vpar={var_vpar_fmhd}, 2T var_T={var_T_2t_fmhd} OOB"
+    for with_vpar in (False, True):
+        # model600 with density and a single temperature.
+        nvar = 5 + 1 + int(with_vpar)
+        vpar = nvar if with_vpar else 0
+        first, last, valid = slab(vpar, nvar)
+        assert valid == with_vpar
+        if not valid:
+            assert (first, last) == (-12, -1)
+    for two_temp in (False, True):
+        # model750 var_T is interpolated before the optional T_Maxwell override.
+        nvar = 8 + int(two_temp)
+        temp = 0 if two_temp else 8
+        assert slab(temp, nvar)[2] == (not two_temp)
+        assert slab(8, nvar)[2] and slab(9, nvar)[2] == two_temp
+
+    # mod_edge_domain.f90:141,383-390. Each new walk starts at max+1.
+    # Joining an older chain removes the highest label and leaves no gap.
+    labels = []
+    for join in (None, None, 1, 2, None, 1):
+        active = max(labels, default=0) + 1
+        labels.extend([active, active])
+        if join is not None:
+            assert join in labels and join < active
+            labels = [join if label == active else label for label in labels]
+        used = sorted(set(labels))
+        assert used == list(range(1, len(used) + 1))
+    return "Absent vpar or 2T Full-MHD var_T selects a slab before node%values. Edge labels stay contiguous"
 
 
 def verify_part_017():
-    """PART-017: mod_particle_recomb shared-mp race & mod_neutral_collision atan backscattering flip + zero perp1 + OOB s,t."""
-    # 1. Light-on-heavy D (m1=2) on W (m2=184) head-on-ish backscattering Theta = 2*pi/3 (120 deg):
-    m1, m2 = 2.0, 184.0
-    Theta = 2.0 * math.pi / 3.0
-    denom = m1 / m2 + math.cos(Theta)  # 0.01087 - 0.5 = -0.48913 < 0!
-    theta1_bug = math.atan(math.sin(Theta) / denom)       # -1.0567 rad (-60.5 deg -> cos > 0 FORWARD!)
-    theta1_exact = math.atan2(math.sin(Theta), denom)     # +2.0849 rad (+119.5 deg -> cos < 0 BACKSCATTER!)
-    assert math.cos(theta1_bug) > 0.49 and math.cos(theta1_exact) < -0.49
-    frac_flipped = 0.5 * (1.0 - m1 / m2)                  # 49.46% of isotropic CM collisions flipped!
+    """PART-017: Equal-mass neutral collisions and diagnostic subcell coordinates."""
+    import math
 
-    # 2. Radial v_r = [v0, 0, 0] -> perp1 = v_r x [1, 0, 0] = [0, 0, 0] -> KE loses sin^2(theta1)!
-    ke_loss_frac = math.sin(theta1_exact) ** 2            # 75.8% KE lost at Theta=120 deg!
-    assert ke_loss_frac > 0.75
+    # The sole caller takes both masses from the same group. Check the
+    # sampled angles away from the 1e-10 regularization of near-zero divisors.
+    for i in range(1, 1000):
+        theta = math.pi - 2 * math.asin(i / 1000)
+        denom = 1 + math.cos(theta)
+        assert denom > 1e-10
+        assert math.isclose(math.atan(math.sin(theta) / denom),
+                            math.atan2(math.sin(theta), denom), abs_tol=1e-14)
+    # Only a hypothetical unequal-mass call gives the D-on-W quadrant error.
+    theta = 2 * math.pi / 3
+    denom = 2 / 184 + math.cos(theta)
+    assert math.atan(math.sin(theta) / denom) < 0 < math.atan2(math.sin(theta), denom)
 
-    # 3. Subcell midpoint (is + 0.5)/ns for is = ns = 4 -> s = 4.5/4 = 1.125 > 1.0 OOB!
-    ns = 4
-    s_max_bug = (ns + 0.5) / ns
-    assert s_max_bug == 1.125 > 1.0
-    return (
-        f"D-on-W atan flips {frac_flipped*100:.1f}% backscatters (cos {math.cos(theta1_exact):+.2f}->{math.cos(theta1_bug):+.2f}); "
-        f"radial perp1=0 loses {ke_loss_frac*100:.1f}% KE; s_max={s_max_bug:.3f}>1"
-    )
+    # Equal masses, second particle initially at rest. For exactly radial
+    # relative velocity, both cross products vanish at any scattering azimuth.
+    def energy_fraction(theta, radial):
+        angle1 = math.atan(math.sin(theta) / (1 + math.cos(theta)))
+        angle2 = -(math.pi - theta) / 2
+        scale = -math.sin(angle1) / math.sin(angle2)
+        speed1 = 1 / math.sqrt(1 + scale**2)
+        speed2 = scale * speed1
+        return sum((speed * math.cos(angle))**2 +
+                   (0 if radial else (speed * math.sin(angle))**2)
+                   for speed, angle in ((speed1, angle1), (speed2, angle2)))
+
+    assert math.isclose(energy_fraction(math.pi / 2, True), 0.5)
+    assert math.isclose(energy_fraction(math.pi / 2, False), 1.0)
+    # V_c feeds only the volume sanity check. No array is indexed by s.
+    samples = [(i + 0.5) / 4 for i in range(1, 5)]
+    assert samples[-1] == 1.125 and sum(s > 1 for s in samples) == 1
+    return "Equal-mass atan control passes. Exactly radial 90-degree control retains 50% of pair energy, diagnostic s_max=1.125"
 
 
 def verify_part_018():
-    """PART-018: High-rate ics charge freezing (delta_q=0), Bohm speed factor, & non-contiguous group-ID OOB."""
-    # 1. High-rate ics: R_ion*dt = 50, R_rec*dt = 2 => true coronal steady state favors ionization (96.2% ion vs 3.8% rec),
-    # whereas independent sum([-1, 1], mask=(prob > ran2)) has prob=[2.0, 50.0] > ran2 in [0,1)^2 ALWAYS -> delta_q = -1 + 1 = 0!
-    prob = [2.0, 50.0]
-    samples = [(0.13, 0.77), (0.99, 0.01), (0.50, 0.50)]
-    deltas_code = [(-1 if prob[0] > r1 else 0) + (1 if prob[1] > r2 else 0) for r1, r2 in samples]
-    assert all(dq == 0 for dq in deltas_code)
-    p_ion_true = (1.0 - math.exp(-52.0)) * (50.0 / 52.0)
-    assert p_ion_true > 0.96
+    """PART-018: Optional ionization energies, independent charge draws and sparse IDs."""
+    import math
 
-    # 2. Non-contiguous part_group_configs: active slots [1, 3] -> n_in_use = 2, code writes index i = 3 > 2 OOB!
-    active_slots = [1, 3]
-    n_in_use = len(active_slots)
-    assert max(active_slots) == 3 > n_in_use == 2
+    # mod_openadas.f90:153-179 tries both file names. Trace which entries
+    # mod_particle_evolution.f90:559-578 would read without assuming a crash.
+    def energy_reads(files, delta, ion=True, radiation=False, limits=False):
+        table = next((files[k] for k in ("ion96_n.dat", "ion_n.dat") if k in files), None)
+        charge = 1
+        indices = []
+        if ion and not limits:
+            charge += delta
+            if delta > 0:
+                indices.append(charge)
+        if radiation and not limits:
+            indices.append(charge)
+        return [None if table is None else table[i] for i in indices]
 
-    # 3. 2T Bohm speed at Ti = 2*Te, gamma = 5/3: sqrt(gamma*(Ti+Te)) = sqrt(5*Te) vs sqrt(Te + gamma*Ti) = sqrt(13/3*Te)
-    gamma = 5.0 / 3.0
-    cs_ratio = math.sqrt(gamma * 3.0) / math.sqrt(1.0 + gamma * 2.0)
-    assert abs(cs_ratio - math.sqrt(15.0 / 13.0)) < 1e-15
-    return f"high-rate ics P(dq=0)=100% (true P_ion={p_ion_true*100:.1f}%); group slots {active_slots} idx 3>2 OOB; cs ratio={cs_ratio:.4f}"
+    assert energy_reads({}, 1) == [None]
+    assert energy_reads({}, 0) == energy_reads({}, -1) == []
+    assert energy_reads({}, 0, ion=False, radiation=True) == [None]
+    assert energy_reads({}, 1, radiation=True, limits=True) == []
+    for name in ("ion96_n.dat", "ion_n.dat"):
+        assert energy_reads({name: [0, 10, 20]}, 1, radiation=True) == [20, 20]
+
+    # new_charge uses two independent Bernoulli trials. Equal outcomes cancel.
+    def distribution(rec, ion):
+        pr, pi = 1 - math.exp(-rec), 1 - math.exp(-ion)
+        return pr * (1 - pi), pr * pi + (1 - pr) * (1 - pi), (1 - pr) * pi
+
+    down, stay, up = distribution(2, 50)
+    assert math.isclose(stay, 0.8646647168) and math.isclose(up, 0.1353352832)
+    assert math.isclose(down + stay + up, 1)
+    assert math.isclose(distribution(1, 1)[1], 0.5349116841)
+    assert distribution(0, 0) == (0, 1, 0)
+    first_up = -math.expm1(-52) * 50 / 52  # first event, not final state
+    assert 0.961 < first_up < 0.962
+
+    # Group IDs retain their config slots in a fixed array. A gap leaves
+    # 'non' inside the first n_part_groups names and matches many unused IDs.
+    def matches(slots):
+        config = ["non"] * 20
+        for slot, name in slots.items():
+            config[slot - 1] = name
+        active = sum(name != "non" for name in config)
+        return [config.count(name) for name in config[:active]]
+
+    assert matches({1: "A", 3: "B"}) == [1, 18]
+    assert matches({1: "A", 2: "B"}) == [1, 1]
+    return (f"Missing energy table exposes ionization and radiation reads. At (2,50), P(no net change)={stay:.3f}, "
+            f"P(+1)={up:.3f}. Sparse IDs fail matching")
 
 
 def verify_solv_011():
@@ -4199,7 +4378,23 @@ def verify_fmhd_012():
 
 
 def verify_core_013():
-    """CORE-013: ffprime 0/0 & cosh^4 overflow, algexpr2fort >132-col wrap off-by-one, & model180 cosh(-3940)^2 overflow."""
+    """CORE-013 checks singular analytic FF prime, overflow thresholds and generated line limits."""
+    import math
+
+    def bump_slope(amplitude, psi_n, center, width):
+        # Unit flux span in ffprime.f90 line 77. A zero amplitude does
+        # not guard either division in the pinned expression.
+        x = (psi_n - center) / width
+        return amplitude / math.cosh(x) ** 2 / (2 * width)
+
+    try:
+        bump_slope(0, 0.5, 0, 0)
+    except ZeroDivisionError:
+        pass
+    else:
+        raise AssertionError("Expected the preset width to be singular")
+    assert bump_slope(0, 0.5, 0, 1) == 0
+    assert math.isfinite(math.cosh(178) ** 4)
     # 1. ffprime: cosh(u)^4 overflows binary64 for |u| > ln(DBL_MAX)/4 + ln(2) = 178.1388
     u_overflow = False
     try:
@@ -4210,9 +4405,9 @@ def verify_core_013():
 
     # 2. algexpr2fort: line_length = 130, n = length // 130 == 1 for length in [131, 259] -> if (n > 1) fails to wrap!
     line_length = 130
-    unwrapped_153 = (153 // line_length) > 1
-    unwrapped_183 = (183 // line_length) > 1
-    assert (not unwrapped_153) and (not unwrapped_183)
+    wrapped_153 = (153 // line_length) > 1
+    wrapped_183 = (183 // line_length) > 1
+    assert (not wrapped_153) and (not wrapped_183)
 
     # 3. model180 default j_cutoff_rcoord = 99.0, j_cutoff_sig = 0.025 -> x = (0.5 - 99)/0.025 = -3940 -> cosh(x)^2 overflows!
     x_180 = (0.5 - 99.0) / 0.025
@@ -4223,7 +4418,10 @@ def verify_core_013():
         m180_overflow = True
     sech2_safe = 1.0 - math.tanh(x_180) ** 2
     assert m180_overflow and sech2_safe == 0.0
-    return f"ffprime cosh(179)^4 overflow={u_overflow}; algexpr2fort wraps 153ch={unwrapped_153}; model180 cosh({x_180:.0f})^2 overflow={m180_overflow} (safe sech^2={sech2_safe:.1f})"
+    # A non-trapping IEEE overflow in this denominator gives a zero
+    # derivative. A trapping build can stop before division.
+    assert 1.0 / math.inf == sech2_safe
+    return "zero FF width is singular, 153 columns unwrapped, model180 cutoff derivative tends to zero"
 
 
 def verify_core_014():
@@ -4280,34 +4478,49 @@ def verify_part_019():
 
 
 def verify_part_020():
-    """PART-020: phase-space float32 stride OOB above 2^24, boris_kinetic_energy v^2 units, & count_particles OOM/area."""
+    """PART-020: Tracer stage angles and optional diagnostic output."""
+    import math
     import struct
 
-    def f32(val):
-        return struct.unpack("f", struct.pack("f", float(val)))[0]
+    # Toroidal unit field at R=2. With step 0.4 the stage angles advance
+    # by c_i * 0.2 while compute_field_line_rhs locates at solution_old(3).
+    # In a synthetic warped cell, even the second stage can cross a face.
+    radius, phi, step = 2.0, math.pi / 2, 0.4
+    stages = [phi + c * step / radius for c in (0, 0.2, 0.3, 0.6, 1, 0.875)]
 
-    # 1. mod_phase_space_project.f90:546 on documented [90, 95, 50, 75] grid (32,062,500 cells)
-    dims = [90, 95, 50, 75]
-    mult1 = dims[1] * dims[2] * dims[3]  # 356,250
-    index_tmp = dims[0] * mult1 - 1       # 32,062,499 (last valid cell)
-    idx1_bug = math.floor(f32(index_tmp) / f32(mult1)) + 1
-    idx1_fix = (index_tmp // mult1) + 1
-    assert idx1_bug == 91 > dims[0] and idx1_fix == 90
+    def inside(angle, warp):
+        return radius < 2.001 + warp * math.cos(angle)
 
-    # 2. boris_kinetic_energy returns v^2 [m^2/s^2] instead of 0.5*m*u*v^2/e [eV]
-    AMU = 1.66053906660e-27
-    EL_CHG = 1.602176634e-19
-    mass_D, v = 2.0, 1.0e6
-    e_bug = v * v
-    e_true = 0.5 * mass_D * AMU * (v * v) / EL_CHG
-    ratio = e_bug / e_true
-    assert abs(e_true - 10364.27) < 100.0 and ratio > 9.0e7
+    assert all(inside(p, 0) for p in stages)
+    assert inside(phi, 0.1) and not any(inside(p, 0.1) for p in stages[1:])
 
-    # 3. mod_count_particles: N*N real*4 allocation at N = 160,000 -> 102.4 GB OOM; ceiling(0.0*4)=0 OOB
-    N = 10_000 * 16
-    oom_gb = (N * N * 4) / 1e9
-    assert abs(oom_gb - 102.4) < 1e-9 and math.ceil(0.0 * 4.0) == 0
-    return f"float32 rev-idx={idx1_bug}>90 OOB (exact={idx1_fix}); boris KE v^2 off by {ratio:.2e}x; count_particles N*N={oom_gb:.1f} GB"
+    def f32(value):
+        return struct.unpack("f", struct.pack("f", value))[0]
+
+    # Only for binary32 default REAL. On this grid roundoff can affect
+    # the floor only immediately around multiples of the first stride.
+    dims = (90, 95, 50, 75)
+    stride = dims[1] * dims[2] * dims[3]
+    wrong = []
+    for boundary in range(stride, dims[0] * stride + 1, stride):
+        for index in range(boundary - 4, min(boundary + 4, dims[0] * stride)):
+            raw = math.floor(f32(f32(index) / f32(stride))) + 1
+            exact = index // stride + 1
+            if raw != exact:
+                wrong.append((index, raw, exact))
+    assert len(wrong) == 22 and wrong[-1] == (32062499, 91, 90)
+    # mgrid_1 reads dimension two's first entry in the concatenated array.
+    grids = [(d, i) for d, length in enumerate(dims, 1) for i in range(1, length + 1)]
+    assert len(grids) == 310 and grids[wrong[-1][1] - 1] == (2, 1)
+
+    # Example-only Boris energy and latent count_particles allocation.
+    v2 = 1.0e6**2
+    energy_ev = 0.5 * 2 * 1.66053906660e-27 * v2 / 1.602176634e-19
+    assert math.isclose(energy_ev, 10364.27, abs_tol=0.01)
+    cells = 10000 * 4**2
+    assert 4 * cells**2 == 102400000000
+    return (f"Tracer uses old angle at five later stages. Binary32 gives {len(wrong)} wrong grid coordinates "
+            "within the packed array. Boris returns speed squared")
 
 
 def verify_solv_012():
@@ -4583,18 +4796,34 @@ def verify_rmhd_033():
 
 
 def verify_fmhd_013():
-    """FMHD-013: model750/712 Z_xpoint=(/-99,-99/) upper-X-point profile wipe & model600/750 @n_input_profiles mismatch."""
-    # 1. Z=0, Z_xpoint(2)=-99 -> Z_star_u = min(max((0 - (-99))/0.1, -40), 40) = +40 -> atn_z_u = 0.5 - 0.5*tanh(40) = 0.0!
-    sigz = 0.1
-    z_star_bug = min(max((0.0 - (-99.0)) / sigz, -40.0), 40.0)
-    z_star_fix = min(max((0.0 - (+99.0)) / sigz, -40.0), 40.0)
-    atn_z_u_bug = 0.5 - 0.5 * math.tanh(z_star_bug)
-    atn_z_u_fix = 0.5 - 0.5 * math.tanh(z_star_fix)
-    assert atn_z_u_bug == 0.0 and atn_z_u_fix == 1.0
+    """FMHD-013 checks the live-data input-profile sample and its column counts."""
+    from math import tanh
 
-    # 2. @n_input_profiles mismatches: model600 declares 14 vs 11 (1T) / 15 (2T); model750 declares 10 vs 11/15
-    assert 14 not in (11, 15) and 10 not in (11, 15)
-    return f"Z_xpoint(2)=-99 gives atn_z_u={atn_z_u_bug:.1f} vs {atn_z_u_fix:.1f} (wipes all upper/DN profiles); model600 hdr 14!=11/15, model750 10!=11/15"
+    # Z = 0, positive sigz. The 750/712 live-data calls use -99 at
+    # the upper point. The initial conditions use the equilibrium positions.
+    def sample_weight(xpoint, xcase, upper):
+        if not xpoint:
+            return 1.0
+        z_upper = min(40.0, max(-40.0, -upper / 0.1))
+        return 1.0 if xcase == 1 else 0.5 - 0.5 * tanh(z_upper)
+
+    for xcase in (2, 3):
+        assert sample_weight(True, xcase, -99) == 0
+        assert sample_weight(True, xcase, 99) == 1
+        assert sample_weight(False, xcase, -99) == 1
+    assert sample_weight(True, 1, -99) == 1
+
+    # Count dependent columns only, excluding psin, for each 1T/2T writer.
+    common = ("FFp", "dFFp", "rho", "drho")
+    thermal = (("T", "dT", "S_rho", "S_T"), ("Ti", "dTi", "Te", "dTe", "S_rho", "S_Ti", "S_Te"))
+    for model, declared in ((600, 14), (750, 10)):
+        extra = "v_pinch" if model == 600 else "rhon"
+        for two_t, fields in enumerate(thermal):
+            transport = ("D", "ZKi", "ZKe") if two_t else ("D", "ZK")
+            written = len(common + fields + transport + (extra,))
+            assert written == (15 if two_t else 11)
+            assert declared != written
+    return "upper and double-null live-data profile weights vanish, dependent columns 11/15 vs declared 14 or 10"
 
 
 def verify_num_008():
@@ -4818,31 +5047,60 @@ def verify_part_022():
 
 
 def verify_part_023():
-    """PART-023: SOFT plot_soft_pdf 618x density error, 2x broken pixel variance, & 65536x colormap decay."""
-    # 1. plot_soft_pdf.py: uniform theta in [pi - 0.295, pi] (n=101), xi=cos(theta) reversed -> dxi=xi[1]-xi[0]
-    n_pitch = 101
-    thetas = [math.pi - 0.295 + 0.295 * i / (n_pitch - 1) for i in range(n_pitch)]
-    xi = [math.cos(t) for t in reversed(thetas)]  # xi[0] = -1.0, increasing to cos(pi - 0.295)
-    dxi_bug = xi[1] - xi[0]
-    exact_integral = 2.0 * math.pi * (xi[-1] - xi[0])
-    bug_integral = n_pitch * dxi_bug
-    pdf_ratio = exact_integral / bug_integral
-    assert abs(pdf_ratio - 617.56) < 0.5
+    """PART-023: Camera reconstruction indexing, SOFT quadrature and plotting statistics."""
+    import math
 
-    # 2. plot_per_pixel_mean_variance_std.py: N=1000, K=500 hits of 1.0 -> missing (N-K)*mean^2 halves variance (2.0x)
-    n_tot, k_hits = 1000, 500
-    mean = k_hits / n_tot
-    var_exact = (k_hits * (1.0 - mean) ** 2 + (n_tot - k_hits) * (0.0 - mean) ** 2) / (n_tot - 1)
-    var_bug = (k_hits * (1.0 - mean) ** 2) / (n_tot - 1)
-    assert abs(var_exact / var_bug - 2.0) < 1e-12
+    # Synthetic all-active, nonzero lights, so no dark-light rejection.
+    # Position arrays use per-snapshot capacity. Intensities are flattened.
+    def accesses(sizes, corrected):
+        flat = [(time, i) for time, n in enumerate(sizes) for i in range(n)]
+        offset = invalid = mismatched = 0
+        for time, n in enumerate(sizes):
+            for i in range(n if corrected else len(flat)):
+                if i >= max(sizes):
+                    invalid += 1
+                elif flat[(offset if corrected else 0) + i] != (time, i):
+                    mismatched += 1
+            offset += n
+        return invalid, mismatched
 
-    # 3. plot_contributing_light_sources.py: 0.5**16 = 1/65536 colormap decay over 16 MPI files
-    decay = 2 ** 16
-    assert decay == 65536
-    return (
-        f"SOFT PDF {pdf_ratio:.1f}x underestimate (dxi={dxi_bug:.2e}); "
-        f"variance {var_exact/var_bug:.1f}x too small; colormap decay {decay}x (16 ranks)"
-    )
+    assert accesses([2], False) == (0, 0)
+    assert accesses([2] * 11, False) == (220, 20)
+    assert accesses([2] * 11, True) == accesses([1, 3, 2], True) == (0, 0)
+
+    # generate_input_files_for_SOFT.f90:48-55,106-112,630-636. At any one
+    # radius the PDF is constant in p and xi, so its amplitude cancels.
+    n = 101
+    rest_ev = 5.48579909065e-4 * 1.66053906660e-27 * 299792458**2 / 1.602176634e-19
+    lo, hi = [math.sqrt((1 + energy / rest_ev)**2 - 1) for energy in (2e7 - 1e4, 2e7 + 1e4)]
+    p = [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+    xi = [math.cos(math.pi - 0.295 * i / (n - 1)) for i in range(n)]
+    # plot_soft_pdf.py counts both endpoints on both axes with full weights.
+    raw = sum(x**2 for x in p) * (p[1] - p[0]) * n * (xi[1] - xi[0])
+    exact = 2 * math.pi * (hi**3 - lo**3) / 3 * (xi[-1] - xi[0])
+    ratio = exact / raw
+    assert math.isclose(ratio, 611.48472, abs_tol=1e-5)
+
+    # Isolate variance after excluding invalid pixel IDs. Misses at this
+    # pixel are zero observations, with other particles hitting valid pixels.
+    for hits in (10, 500):
+        observations = [1] * hits + [0] * (1000 - hits)
+        mean = sum(observations) / len(observations)
+        full = sum((x - mean)**2 for x in observations) / 999
+        partial = sum((x - mean)**2 for x in observations if x) / 999
+        assert math.isclose(partial / full, 1 - mean)
+
+    # plot_contributing_light_sources.py scales the running maximum per file.
+    def color_limit(scale):
+        limit = 0
+        for peak in [1.0] * 16:
+            limit = scale * max(limit, peak)
+        return limit
+
+    assert color_limit(0.5) == 0.5 and color_limit(1) == 1
+    assert color_limit(2) == 65536
+    return (f"11 active snapshots can exceed the light array bounds. SOFT uniform PDF density low by {ratio:.1f}x. "
+            "Equal peaks compound at scale 2 only among 0.5, 1 and 2")
 
 
 def verify_diag_016():
@@ -4924,44 +5182,97 @@ def verify_diag_018():
 
 
 def verify_part_024():
-    """PART-024: Shipped camera example drivers n_part_groups=0 loop skip, I2 rank overflow, & mu=0 NaN."""
-    # 1. Reset n_part_groups=0 skips all particle reads & leaves sims_gc(ii)%groups(1)%particles unallocated
-    groups_loaded = len(range(1, 0 + 1))
-    assert groups_loaded == 0
+    """PART-024: Camera group setup, restart matching and gyroaverage allocation."""
+    # Model a single saved relativistic group. Recounting the namelist in
+    # initialize() overrides the earlier driver assignment n_part_groups=1.
+    def camera(times, configured=(), num_groups=None, saved="001"):
+        n_groups = 1
+        n_part_groups = n_groups
+        snapshots = []
+        for t in range(times):
+            # The gyroaverage driver initializes JOREK on its first pass.
+            if t == 0:
+                ids = list(configured) + ["non"] * (20 - len(configured))
+                n_part_groups = sum(name != "non" for name in ids)
+            if num_groups is not None:
+                n_part_groups = num_groups
+                ids[:num_groups] = [f"{i:03d}" for i in range(1, num_groups + 1)]
+            groups = [None] * n_part_groups
+            # mod_particle_io.f90:498-536 recovers names from disk without
+            # changing the group count. Rank zero reports dropped groups.
+            if ids[0] == "non":
+                ids[0] = saved
+            dropped = True
+            for i in range(n_part_groups):
+                if ids[i] == saved:
+                    groups[i] = [1, 2, 3]  # synthetic GC particles
+                    dropped = False
+            # The gyroaverage conversion reserves one group. Only the loop
+            # over loaded relativistic groups allocates its particle array.
+            gc = [None] * n_groups
+            for i, particles in enumerate(groups):
+                if particles is not None:
+                    gc[i] = list(particles)
+            snapshots.append((len(groups), dropped, None if gc[0] is None else len(gc[0])))
+        return snapshots
 
-    # 2. Fortran I2 format pads 0..9 with leading space (" 0") and overflows >=100 to "**" (collision!)
-    r0_str = f"{0:2d}"
-    r100_overflow = len(str(100)) > 2
-    assert r0_str == " 0" and r100_overflow
-
-    # 3. mu = 0.0 -> mu / abs(mu) raises ZeroDivisionError / NaN in dump_relativistic_gc_in_txt
-    mu = 0.0
-    div_zero = (abs(mu) == 0.0)
-    assert div_zero
-    return f"n_part_groups=0 loads {groups_loaded} groups; I2 rank0='{r0_str}', rank100->'**'; mu=0 -> 0/0 NaN"
+    # The single-time control also matches the generated model303 test.
+    # The unmodified gyroaverage example has eleven input snapshots.
+    for times in (1, 11):
+        assert camera(times) == [(0, True, None)] * times
+        assert camera(times, num_groups=1) == [(1, False, 3)] * times
+        assert camera(times, configured=("RE1",), saved="RE1") == [(1, False, 3)] * times
+    assert camera(1, num_groups=1, saved="RE1") == [(1, True, None)]
+    return ("Model303 setup drops the restart group and leaves GC particles unallocated. "
+            "Explicit matching group loads all three synthetic particles")
 
 
 def verify_stel_006():
-    """STEL-006: W7-X harmonic extension -23.1% s_factor & -7.7% shell shrink, plus 16x MGRID extrapolation error."""
-    # 1. w7x_extend_grid_harmonic.py: n_rad 41->53 => ratio=52/40=1.3 -> missing rescaling gives 40/52 - 1 = -23.1%
-    ratio = 52.0 / 40.0
-    s_err = (1.0 / ratio) - 1.0
-    shell_shrink = (12.0 / 13.0) - 1.0  # 150 mm -> 138.46 mm (-7.69%)
-    assert abs(s_err - (-3.0 / 13.0)) < 1e-12 and abs(shell_shrink - (-1.0 / 13.0)) < 1e-12
+    """STEL-006 checks extension fields, linear shell placement and a synthetic MGRID seam."""
+    from math import cos, isclose, radians
 
-    # 2. w7x_mgrid2bvac.py: 10-coil W7-X ripple B(phi) = -2.5 - 0.15*cos(50*phi), nphi=24 (step 3 deg), query 70 deg
-    b_fn = lambda deg: -2.5 - 0.15 * math.cos(50.0 * math.radians(deg))
-    b_exact = b_fn(70.0)
-    b_periodic = b_fn(69.0) + (1.0 / 3.0) * (b_fn(72.0) - b_fn(69.0))
-    b_extrap = b_fn(69.0) + (1.0 / 3.0) * (b_fn(69.0) - b_fn(66.0))
-    err_per = abs(b_periodic - b_exact)
-    err_ext = abs(b_extrap - b_exact)
-    ratio_err = err_ext / err_per
-    assert ratio_err > 16.0
-    return (
-        f"missing s_factor err={100*s_err:.1f}%, target shrink={100*shell_shrink:.1f}%; "
-        f"MGRID extrap err={err_ext:.4f}T vs periodic {err_per:.4f}T ({ratio_err:.1f}x worse)"
-    )
+    # A single angular sample and Fourier coefficient at each radial node.
+    original, added = 41, 12
+    data = {field: [value] * original + [0.0] * added
+            for field, value in (("P", 1.0), ("B_R", 0.1), ("B_Z", 0.2), ("B_phi", -2.5))}
+    for field in ("P", "P_t", "J_R", "J_R_t", "J_Z", "J_Z_t", "J_phi", "J_phi_t"):
+        if field in data:
+            data[field][original:] = [data[field][original - 1]] * added
+    assert data["P"][-1] == 1.0
+    for field in ("B_R", "B_Z", "B_phi"):
+        assert data[field][original - 1] != 0
+        assert not any(data[field][original:])
+
+    old_s, new_s = 1 / (original - 1), 1 / (original + added - 1)
+    assert isclose(new_s / old_s - 1, -3 / 13)
+
+    # The linear fallback generates twelve interior rings and writes
+    # the last into the storage slot previously assigned to the target.
+    offsets = [0.0] * (original + added)
+    offsets[-1] = 150.0
+    for i in range(added):
+        offsets[original + i] = 150 * (i + 1) / (added + 1)
+    assert isclose(offsets[-1], 138.46153846)
+
+    def field(deg):
+        return -2.5 - 0.15 * cos(50 * radians(deg))
+
+    def seam(nphi):
+        step = 72 / nphi
+        last = 72 - step
+        final_query = 72 - 72 / 36
+        if final_query <= last:
+            return None
+        fraction = (final_query - last) / step
+        periodic = field(last) + fraction * (field(0) - field(last))
+        extrapolated = field(last) + fraction * (field(last) - field(last - step))
+        return abs(extrapolated - field(final_query)), abs(periodic - field(final_query))
+
+    extrapolated, periodic = seam(24)
+    assert isclose(extrapolated, 0.1722, abs_tol=5e-5)
+    assert isclose(periodic, 0.0106, abs_tol=5e-5)
+    assert all(seam(n) is None for n in (36, 48, 72))
+    return f"zero B on 12 added rings, synthetic 24-plane seam errors {extrapolated:.4f} vs {periodic:.4f} T"
 
 
 def verify_num_009():
@@ -5891,14 +6202,32 @@ def verify_core_018():
 
 
 def verify_fmhd_021():
-    """FMHD-021: Full-MHD bc_natural_flux 0-reader no-op, live regrid=.true. 31615x rho wipeout, & commented-out adaptive_time."""
-    # Live jorek_model600 restart=.t., regrid=.t. (exit=0) HDF5 comparison:
-    rho_before, rho_after = 15.608, 4.9369e-4
-    rho_collapse = rho_before / rho_after
-    n1_surviving = 0.0  # all 9 variables' n=1 harmonics wiped to exact 0.0
-    psi_blowup = 7.7246e4
-    assert rho_collapse > 31600.0 and n1_surviving == 0.0 and psi_blowup > 7.7e4
-    return f"bc_natural_flux readers=0; live model600 regrid rho drop={rho_collapse:.0f}x, n=1 max={n1_surviving:.1f}, psi={psi_blowup:.2e}"
+    """FMHD-021 models the grid-value reset on a synthetic restart before solving."""
+    # A single node, three Fourier slots, four basis coefficients and
+    # nine variables. All old entries deliberately differ from zero.
+    old = [[[100 * mode + 10 * degree + var + 1 for var in range(9)]
+            for degree in range(4)] for mode in range(3)]
+    flux = (0.25, 0.1, -0.2, 0.05)
+
+    def restart_values(regrid):
+        if not regrid:
+            return old
+        # grid_flux_surface and grid_xpoint clear values. The refill
+        # populates values(1,:,1) and the fresh-start branch is skipped.
+        new = [[[0.0 for _ in row] for row in plane] for plane in old]
+        for degree, psi in enumerate(flux):
+            new[0][degree][0] = psi
+        return new
+
+    def nonzero(values):
+        return {(mode, degree, var) for mode, plane in enumerate(values)
+                for degree, row in enumerate(plane) for var, value in enumerate(row) if value != 0}
+
+    assert len(nonzero(restart_values(False))) == 3 * 4 * 9
+    rebuilt = restart_values(True)
+    assert nonzero(rebuilt) == {(0, degree, 0) for degree in range(4)}
+    assert tuple(row[0] for row in rebuilt[0]) == flux
+    return "synthetic restart after grid reset retains only axisymmetric psi, before any solve"
 
 
 def verify_stel_011():
@@ -5973,80 +6302,140 @@ def verify_part_031():
 
 
 def verify_part_032():
-    """PART-032: mod_event_timestep stalled event_start unpack, one-shot event_step overwrite, & unpivoted DGETRF constraint drop."""
-    # 1. Exact closed-form GLSE optimum for pusher_timesteps=[0.3], event_start=[0.0, 1.0], constraint 3*t1 - T2 = 0:
-    # Minimize (t1/0.3 - 1)^2 + (3*t1/1.0 - 1)^2 -> d/dt1 = (20/9)(10*t1/3 - 1) + 6*(3*t1 - 1) = 0 -> (200/27 + 18)*t1 = 20/9 + 6 -> 686/27 t1 = 74/9?
-    # Wait: (t1/0.3 - 1)^2 = (10/3 t1 - 1)^2 -> derivative 2*(10/3)*(10/3 t1 - 1) + 2*3*(3*t1 - 1) = 0 -> (100/9 + 9)*t1 = 10/3 + 3 -> (181/9)*t1 = 19/3 = 57/9 -> t1 = 57/181!
-    t1_opt = 57.0 / 181.0       # 0.3149171270718232 (matches live LAPACK 0.31491713 to 8 digits!)
-    es2_stalled = 1.0           # j stalls at event_start(1) == 0.0
-    desync_ratio = es2_stalled / t1_opt  # 181/57 = 3.17543860 != 3
-    assert abs(t1_opt - 0.31491713) < 1e-8 and abs(desync_ratio - 181.0 / 57.0) < 1e-15
-    # 2. Bug 1B: [HUGE, 4.8, 10.2] with t0=1.0 -> minimize (t/1 - 1)^2 + (5t/4.8 - 1)^2 + (10t/10.2 - 1)^2 -> writes x(2+1)=10*t* into event_step(1)!
-    num = 1.0 + 5.0 / 4.8 + 10.0 / 10.2
-    den = 1.0 + (5.0 / 4.8) ** 2 + (10.0 / 10.2) ** 2
-    t_b = num / den
-    overwritten_oneshot = 10.0 * t_b  # 9.920625 (matches live LAPACK 9.920625E+00 to 7 digits!)
-    assert abs(overwritten_oneshot - 9.920625) < 1e-5
-    return f"live LAPACK match: stalled ratio={desync_ratio:.6f} (!=3), overwritten HUGE->event_step(1)={overwritten_oneshot:.6f}"
+    """Reproduce two event unpack errors from analytic one-pusher optima."""
+    import math
+    import sys
+
+    # A constraint t_event = n * dt gives a residual n * dt / t_requested - 1.
+    # For residuals a_i * dt - 1 the optimum is sum(a_i) / sum(a_i**2).
+    def optimum(dt, times):
+        multiples = [round(t / dt) for t in times]
+        slopes = [1 / dt] + [n / t for n, t in zip(multiples, times)]
+        fitted = sum(slopes) / sum(a * a for a in slopes)
+        return fitted, [n * fitted for n in multiples]
+
+    starts = [0.0, 1.0]
+    dt, packed = optimum(0.3, [s for s in starts if abs(s) > 1e-12])
+    j = 0
+    for fitted in packed:
+        if abs(starts[j]) > 1e-12:
+            starts[j] = fitted
+            j += 1
+    assert math.isclose(dt, 57 / 181) and math.isclose(packed[0] / dt, 3)
+    assert j == 0 and math.isclose(starts[1] / dt, 181 / 57)
+
+    # Synthetic case with all starts zero. The packed loop checks original slot i
+    # and writes to slot j, so the second periodic step replaces the one-shot.
+    huge = sys.float_info.max
+    cutoff = huge * (1 - 1e-8)
+    steps = [huge, 4.8, 10.2]
+    _, packed = optimum(1.0, [t for t in steps if t < cutoff])
+    j = 0
+    for i, fitted in enumerate(packed):
+        if steps[i] < cutoff:
+            steps[j] = fitted
+            j += 1
+    assert steps[1:] == [4.8, 10.2] and math.isclose(steps[0], 9.920625, abs_tol=1e-6)
+    return f"stalled start/dt={starts[1]/dt:.6f} instead of 3, synthetic one-shot step={steps[0]:.6f}"
 
 
 def verify_part_033():
-    """PART-033: Runaway-electron cos(theta_min + cos(theta_max)) 7.19x weight inflation & 100% out-of-bounds pitch CDF."""
-    th_min, th_max = math.pi - 0.295, math.pi
-    exact_cos_sum = math.cos(th_min) + math.cos(th_max)      # -1.9568024953
-    buggy_nested = math.cos(th_min + math.cos(th_max))       # cos(pi - 1.295) = -0.2723219982
-    weight_inflation = exact_cos_sum / buggy_nested          # 7.18562036x (+618.56%)
-    assert abs(weight_inflation - 7.1858497558) < 1e-8
-    # Inverted CDF sign: acos(cos(th_min) - (cos(th_max) - cos(th_min))*u) for u in (0, 1)
+    """Compare the runaway initializer with the corrected cosine interpolation."""
+    import math
+
+    def weight_ratio(lo, hi):
+        return (math.cos(lo) + math.cos(hi)) / math.cos(lo + math.cos(hi))
+
+    lo, hi = math.pi - 0.295, math.pi
+    ratio = weight_ratio(lo, hi)
+    assert math.isclose(ratio, 7.1858497558)
+    base, delta = math.cos(lo), math.cos(hi) - math.cos(lo)
+    assert delta < 0 and base - delta < 1
     for u in (0.01, 0.25, 0.5, 0.75, 0.99):
-        th_bug = math.acos(math.cos(th_min) - (math.cos(th_max) - math.cos(th_min)) * u)
-        assert not (th_min <= th_bug <= th_max)  # 100% out of bounds!
-    return f"RE weight inflation={weight_inflation:.4f}x (+{100*(weight_inflation-1):.1f}%); 100% of pitch CDF samples outside [th_min, th_max]"
+        assert math.acos(base - delta * u) < lo
+        # The GC phase-space test already uses the plus sign.
+        assert lo < math.acos(base + delta * u) < hi
+    # A sign change for an otherwise positive weight triggers rejection.
+    assert weight_ratio(math.pi / 2, math.pi / 2 + 0.2) < 0
+    return f"RE weight ratio={ratio:.4f}, reversed interpolation undershoots the lower pitch bound for interior draws"
 
 
 def verify_part_034():
-    """PART-034: 3D wall trial-push 50% strike-zone shadowing, frozen sim%time, v_ExB_hist -grad_psi sign flip, & plasma_volume psi_norm=0."""
-    # 1. v_ExB_hist: B = (psi_Z / R, -psi_R / R, B_phi); true grad_psi_pol = (psi_R, psi_Z) = (-B_Z, +B_R)*R
-    r_maj, psi_r, psi_z, dpsi = 2.0, 0.3, -0.4, 0.25
-    b_r, b_z = psi_z / r_maj, -psi_r / r_maj
-    grad_true = ((-b_z) * r_maj / dpsi, b_r * r_maj / dpsi)
-    grad_bug = (-((-b_z) * r_maj) / dpsi, -(b_r * r_maj) / dpsi)
-    assert abs(grad_true[0] - psi_r / dpsi) < 1e-15 and abs(grad_true[1] - psi_z / dpsi) < 1e-15
-    assert abs(grad_bug[0] + grad_true[0]) < 1e-15 and abs(grad_bug[1] + grad_true[1]) < 1e-15
-    # 2. plasma_volume: 45% rejected bounding-box samples left at 0.0 (counted as core psi_N <= 1.0) -> +125% inflation if 36% inside LCFS
-    inside_frac, rejected_zero_frac = 0.36, 0.45
-    vol_inflation = (inside_frac + rejected_zero_frac) / inside_frac  # 2.25x (+125%)
-    assert abs(vol_inflation - 2.25) < 1e-15
-    return f"v_ExB_hist dpsi_N/dt sign=-1.00 (100% inverted); uninit psi_norm=0 volume inflation={vol_inflation:.2f}x"
+    """Check trial reach, wall-load time sampling and the signed flux velocity."""
+    import math
+
+    # Straight field and planar boundary. A positive trial can leave the mesh
+    # before the tracer tries the inward direction. No lost fraction is assumed.
+    arc = 0.1 * 1e-2
+    for normal_component in (1.0, 0.03):
+        reach = arc * normal_component
+        near, far = 0.5 * reach, 2 * reach
+        assert near - reach < 0 < far - reach
+        assert near + reach > 0
+    assert math.isclose(reach, 30e-6)
+
+    # In a single stop interval all substeps receive the same sim%time.
+    duration, dt = 7e-4, 0.1e-11
+    n = round(duration / dt)
+    assert n == 700_000_000
+    sim_time = 0.0
+    for slope in (0, 1):
+        field_at_midpoint = 1 + slope * (sim_time + (n // 2) * dt) / duration
+        sampled = 1 + slope * sim_time / duration
+        assert math.isclose(field_at_midpoint - sampled, slope / 2)
+
+    r, psi_r, psi_z, delta_psi = 2.0, 0.3, -0.4, 0.25
+    b_r, b_z = psi_z / r, -psi_r / r
+    v_r, v_z = 1.0, -0.5
+    rate = (v_r * psi_r + v_z * psi_z) / delta_psi
+    histogram_rate = -r * (-v_r * b_z + v_z * b_r) / delta_psi
+    assert math.isclose(rate, 2.0) and math.isclose(histogram_rate, -rate)
+    return f"trial arc={arc*1000:g} mm, frozen time over {n} substeps in one interval, flux velocity={histogram_rate:g} vs {rate:g}/s"
 
 
 def verify_part_035():
-    """PART-035: test_initialisation_gc_phase_space gamma-for-|p| acos NaN & test_generalised_initialisation double AMU."""
-    amu = 1.66053906660e-27
-    c0 = 2.99792458e8
-    m_e_amu = 5.48579909e-4
-    # 20 MeV runaway electron: gamma ~ 40.14, |p| ~ 6.60e6 AMU*m/s
-    gamma = 1.0 + 20.0e6 / 0.51099895e6
-    p_tot = math.sqrt(gamma ** 2 - 1.0) * m_e_amu * c0
-    p_par = -0.98 * p_tot
-    acos_arg_bug = p_par / gamma  # -1.58e5 -> |arg| >> 1 -> domain error (NaN in Fortran)
-    assert abs(acos_arg_bug) > 1.5e5 and abs(amu) < 1.7e-27
-    return f"20 MeV RE |p_par|/gamma={abs(acos_arg_bug):.2e} >> 1 (100% acos NaN); double-AMU factor={amu:.2e}"
+    """Check the GC text dump and optional histogram against the driver's bounds."""
+    import math
+
+    amu, c, e = 1.660539040e-27, 2.997924580105029e8, 1.602176565e-19
+    mass = 5.48579909065e-4
+    angles = (math.pi - 0.295, math.pi)
+    gammas = [1 + e * energy / (amu * mass * c**2) for energy in (2e7 - 1e4, 2e7 + 1e4)]
+    p_min, p_max = [mass * c * math.sqrt(g**2 - 1) for g in gammas]
+    # p/gamma grows with energy and |cos(theta)| grows across this interval.
+    arg_min = p_min * abs(math.cos(angles[0])) / gammas[0]
+    assert arg_min > 1.5e5
+    assert math.isclose(math.acos(p_min * math.cos(angles[0]) / p_min), angles[0])
+
+    # The optional histogram uses gamma**3 and radians against p**3 and cos(theta).
+    dp3 = (p_max**3 - p_min**3) / 80
+    dc = (math.cos(angles[1]) - math.cos(angles[0])) / 80
+    p_bins = [1 + math.floor((g**3 - p_min**3) / dp3) for g in gammas]
+    pitch_bins = [1 + math.floor((a - math.cos(angles[0])) / dc) for a in angles]
+    assert max(p_bins + pitch_bins) < 1
+    assert 1 + math.floor((((p_min + p_max) / 2)**3 - p_min**3) / dp3) in range(1, 82)
+
+    # In the generalized driver mass already includes AMU. Only include_vpar=1
+    # uses the second conversion inside a square root.
+    mass_kg = 2.01410177811 * amu
+    metadata_ratio = mass_kg * amu / mass_kg
+    vpar_ratio = math.sqrt(mass_kg * amu / e) / math.sqrt(mass_kg / e)
+    assert math.isclose(metadata_ratio, amu) and math.isclose(vpar_ratio, math.sqrt(amu))
+    return (f"text |acos argument| >= {arg_min:.3g}, optional histogram bins below 1, "
+            f"metadata ratio={metadata_ratio:.3g}, optional vpar multiplier={vpar_ratio:.3g}")
 
 
 def verify_part_036():
-    """PART-036: particles/utils/*.py dead-slot binning, data>deathvalues Z<0 truncation, (N-2) vs (N-3) slice crash, & mod_filter swap."""
-    # 1. plot_jorek_particles volume slice lengths: r[2:] has N-2 elements vs r[1:-2] has N-3 elements
-    n_edges = 10
-    r = list(range(n_edges))
-    assert len(r[2:]) == n_edges - 2 and len(r[1:-2]) == n_edges - 3 and len(r[2:]) != len(r[1:-2])
-    # 2. create_phase_space_2d_sliced_histograms tests `data > deathvalues` (0) instead of `flags > 0`
-    z_coords = [-0.5, -0.2, -0.1, 0.2, 0.5, 1.8]  # last particle has i_elm = -1 (lost at R/Z > 0)
-    i_elm = [10, 12, 15, 20, 22, -1]
-    kept_true = [idx for idx, (z, fl) in enumerate(zip(z_coords, i_elm)) if fl > 0 and -1.0 <= z < 2.0]
-    kept_bug = [idx for idx, (z, fl) in enumerate(zip(z_coords, i_elm)) if z > 0 and -1.0 <= z < 2.0]
-    assert kept_true == [0, 1, 2, 3, 4] and kept_bug == [3, 4, 5]  # drops all Z<0 active & includes lost idx 5!
-    return f"volume slice len {len(r[2:])}!={len(r[1:-2])}; Z<=0 active dropped=3/5 & dead i_elm=-1 falsely kept"
+    """Compare sliced and unsliced 2D histogram masks on the same particles."""
+    z = [-0.5, 0.0, 0.2, 1.8, 0.8, 2.0]
+    i_elm = [10, 12, 15, -1, 0, 18]
+    unsliced = [i for i, flag in enumerate(i_elm) if flag > 0]
+    expected = [i for i in unsliced if -1.0 <= z[i] < 2.0]
+    sliced = [i for i, value in enumerate(z) if value > 0 and -1.0 <= value < 2.0]
+    assert unsliced == [0, 1, 2, 5] and expected == [0, 1, 2]
+    assert sliced == [2, 3, 4]
+    assert [i_elm[i] for i in sliced if i not in expected] == [-1, 0]
+    return "Z slice drops two active markers at Z <= 0 and admits one lost and one unused slot in the sample"
 
 
 def verify_fem_016():
@@ -6458,48 +6847,116 @@ def verify_part_038():
 
 
 def verify_part_039():
-    """PART-039: generate_input_files_for_SOFT unnormalized 2*pi*oint Q dl line integral & inverted LFS filter."""
-    # Uniform plasma n_e(R,Z) = n0 = 1e20 m^-3 on elongated tokamak edge r = 1.0 m, kappa = 1.6 (L_pol ~ 2*pi*1.3 = 8.17 m)
-    n0 = 1.0e20
-    r_axis, r_edge_eff = 0.01, 1.30
-    buggy_axis = 2.0 * math.pi * (2.0 * math.pi * r_axis) * n0
-    buggy_edge = 2.0 * math.pi * (2.0 * math.pi * r_edge_eff) * n0
-    edge_inflation = buggy_edge / n0  # 4 * pi^2 * 1.30 = 51.32x!
-    # Inverted filter: any(R_axis <= R_nodes) skips 100% of LFS elements (where R_nodes >= R_axis)!
-    r_axis_maj = 3.0
-    lfs_elem_R = [3.0, 3.1, 3.1, 3.0]
-    skipped_by_bug = any(r_axis_maj <= r for r in lfs_elem_R)
-    assert edge_inflation > 51.0 and (buggy_axis / n0) < 0.40 and skipped_by_bug is True
-    return f"unnormalized 2*pi*oint dl inflates edge by {edge_inflation:.1f}x & hollows axis to {buggy_axis/n0:.2f}x; LFS skipped={skipped_by_bug}"
+    """Integrate a uniform current density on circular surfaces away from the axis."""
+    import math
+
+    mu0, current, axis = 4e-7 * math.pi, 1e6, 3.0
+    lengths = []
+    for radius in (0.01, 0.5, 1.0):
+        # Equal arc weights on an exact circle isolate the normalization.
+        n = 64
+        dl = 2 * math.pi * radius / n
+        integral = 0.0
+        for k in range(n):
+            r = axis + radius * math.cos(2 * math.pi * k / n)
+            zj = -mu0 * r * current
+            integral -= zj * dl / r
+        result = 2 * math.pi * integral / mu0
+        assert math.isclose(integral / (mu0 * n * dl), current)
+        assert math.isclose(result / current, 4 * math.pi**2 * radius)
+        lengths.append(result / current)
+
+    # The separate minor-radius filter rejects a wholly low-field-side piece.
+    def skipped(nodes):
+        return any(axis <= r for r in nodes)
+
+    assert skipped([3.1, 3.2, 3.2, 3.1]) and not skipped([2.8, 2.9, 2.9, 2.8])
+    return f"integral/current density at radii 0.01, 0.5, 1 m gives {lengths[0]:.3f}, {lengths[1]:.2f}, {lengths[2]:.2f} m"
 
 
 def verify_part_040():
-    """PART-040: orbits_3d unscaled -qom*U (~4.6e6x), test_bump reversed full-orbit p_phi, & E_diagnostic 1000x TQ cancellation."""
-    # 1. orbits_3d: Phi_SI = -F0 * U / sqrt(mu0 * rho0); at F0=3.0 T*m, sqrt(mu0*rho0)=6.48e-7 -> missing scale = 4.63e6x + sign flip!
-    f0, sqrt_mu0_rho0 = 3.0, 6.4829e-7
-    phi_scale_err = f0 / sqrt_mu0_rho0
-    # 2. E_diagnostic: during 100x thermal quench (T_init = 10 keV -> T_axis(t) = T(t) = 100 eV), true Spitzer (T0/T)^1.5 = 1000x, buggy = 1x!
-    t0_init, t_quench = 1.0e4, 1.0e2
-    eta_factor_exact = (t0_init / t_quench) ** 1.5
-    eta_factor_buggy = (t_quench / t_quench) ** 1.5
-    tq_underestimate = eta_factor_exact / eta_factor_buggy
-    assert phi_scale_err > 4.6e6 and abs(tq_underestimate - 1000.0) < 1e-9
-    return f"orbits_3d Phi scale off by {phi_scale_err:.2e}x (+sign flip); E_diagnostic TQ Spitzer spike underestimated by {tq_underestimate:.0f}x"
+    """Check the electrostatic energy diagnostic, moving reference and optional pitch."""
+    import math
+
+    # A linear electrostatic profile in the reduced model, with no induction.
+    # calc_EBpsiU divides both P(2) and its spatial derivatives by t_norm.
+    qom, f0, dx = -2.0, 3.0, 0.5
+    for t_norm in (1.0, 6.4829e-7):
+        delta_p = 0.75 * t_norm
+        delta_u = delta_p / t_norm
+        e_r = -f0 * (delta_p / dx) / t_norm
+        potential_energy_change = -qom * e_r * dx
+        reported_change = -qom * delta_u
+        ratio = reported_change / potential_energy_change
+        assert math.isclose(potential_energy_change, qom * f0 * delta_u)
+        assert math.isclose(ratio, -1 / f0)
+
+    # Only the Spitzer coefficient in the reconstructed fields is tested.
+    initial_axis = 1e4
+    for axis, local, expected in ((1e4, 2e3, 1), (1e2, 80, 1000)):
+        fixed = (initial_axis / local)**1.5
+        moving = (axis / local)**1.5
+        assert math.isclose(fixed / moving, expected)
+
+    # Optional test_bump full orbit with uniform B_phi > 0 at phi = 0.
+    xi = 0.6
+    p = (math.sqrt(1 - xi**2), xi, 0.0)
+    e_phi = (0.0, -1.0, 0.0)
+    pitch = sum(pi * bi for pi, bi in zip(p, e_phi)) / math.sqrt(sum(pi**2 for pi in p))
+    assert math.isclose(pitch, -xi)
+    return f"energy term ratio={ratio:.4g} at F0=3, fixed/moving Spitzer factor=1000 for 100-fold axis cooling, optional pitch={pitch:g}"
 
 
 def verify_part_041():
-    """PART-041: Penning err_norm omits axial (Z_e - Z_a)^2 & mixes m/s with rad, plus projection_helpers Dirichlet clamp."""
-    # 1. Pure 1.0 m axial Z error in (R, Z, phi) coordinates gives err_norm = 0.0!
-    x_e, x_a = (1.5, 1.25, 0.4), (1.5, 0.25, 0.4)
-    err_buggy = math.sqrt((x_e[0] - x_a[0]) ** 2 + (x_e[2] - x_a[2]) ** 2)
-    err_exact = math.sqrt(sum((a - b) ** 2 for a, b in zip(x_e, x_a)))
-    # 2. Applying cylindrical_to_cartesian to velocity v0 = (1e5 m/s, 0, 2e5 m/s) treats v_phi=2e5 m/s as angle cos(2e5 rad)!
-    v_r, v_phi = 1.0e5, 2.0e5
-    vx_pos_transform = v_r * math.cos(v_phi)  # bounded by <= 1e5 instead of rotating by position angle phi_0 = 0 (vx=1e5, vy=-2e5)!
-    speed_sq_buggy = vx_pos_transform ** 2 + (-v_r * math.sin(v_phi)) ** 2  # loses 100% of v_phi^2 kinetic energy!
-    speed_sq_exact = v_r ** 2 + v_phi ** 2
-    assert err_buggy == 0.0 and abs(err_exact - 1.0) < 1e-12 and abs(speed_sq_buggy / speed_sq_exact - 0.2) < 1e-12
-    return f"Penning 1.0 m Z-error gives err_norm={err_buggy:.1f} vs {err_exact:.1f}; pos-transform on v0 loses {100*(1-speed_sq_buggy/speed_sq_exact):.0f}% KE"
+    """Measure boundary bias in a 1D analogue of the projection benchmark."""
+    import math
+
+    def projection_error(n, penalty):
+        # Cubic Hermite element mass matrix for values and element-scaled slopes.
+        local = ((156, 22, 54, -13), (22, 4, 13, -3),
+                 (54, 13, 156, -22), (-13, -3, -22, 4))
+        size = 2 * (n + 1)
+        mass = [[0.0] * size for _ in range(size)]
+        for element in range(n):
+            start = 2 * element
+            for i, row in enumerate(local):
+                for j, entry in enumerate(row):
+                    mass[start + i][start + j] += entry / (420 * n)
+        target = [1.0, 0.0] * (n + 1)
+        rhs = [sum(row[::2]) for row in mass]
+        matrix = [row[:] for row in mass]
+        for i in (0, size - 2):
+            matrix[i][i] += penalty
+
+        # Solve the positive definite system, retaining the original L2 metric.
+        for i in range(size):
+            assert matrix[i][i] > 0
+            for j in range(i + 1, size):
+                factor = matrix[j][i] / matrix[i][i]
+                if factor:
+                    for k in range(i, size):
+                        matrix[j][k] -= factor * matrix[i][k]
+                    rhs[j] -= factor * rhs[i]
+        solution = [0.0] * size
+        for i in reversed(range(size)):
+            tail = sum(matrix[i][j] * solution[j] for j in range(i + 1, size))
+            solution[i] = (rhs[i] - tail) / matrix[i][i]
+        error = [x - y for x, y in zip(solution, target)]
+        return math.sqrt(sum(error[i] * a * error[j] for i, row in enumerate(mass)
+                             for j, a in enumerate(row)))
+
+    assert projection_error(8, 0.0) < 1e-12
+    coarse, fine = [projection_error(n, 1e12) for n in (16, 32)]
+    order = math.log2(coarse / fine)
+    assert 0.49 < order < 0.51
+
+    # The built Penning cases compare Cartesian 3D vectors. Only the unused
+    # jorek_fields variant measures the horizontal chord in cylindrical coordinates.
+    r, phi, dz = 1.5, 0.0, 1.0
+    chord = math.sqrt(2 * r**2 - 2 * r**2 * (math.cos(phi)**2 + math.sin(phi)**2))
+    spatial = math.sqrt(chord**2 + dz**2)
+    assert chord == 0 and spatial == 1
+    return f"1D constant projection with boundary penalty has L2 order {order:.3f}, built Penning norm detects axial errors"
 
 
 def verify_part_042():

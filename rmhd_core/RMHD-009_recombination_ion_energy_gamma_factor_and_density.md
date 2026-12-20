@@ -1,84 +1,48 @@
-# RMHD-009: Recombination Ion Thermal Energy Sink Has Spurious `(GAMMA-1.)` Factor in 1T and Wrong Density Factor `r0_corr**2` in 1T & 2T (`model600`)
+# RMHD-009: Model600 undercounts the one-temperature recombination sink and uses total density squared for ion heat loss
 
 | Field | Value |
 |---|---|
 | **Bug ID** | `RMHD-009` |
-| **Status** | Open (Confirmed in `upstream/develop` `963d5790a`) |
-| **Severity** | **High — T2 (1T Ion-Thermal Recombination Sink 1/3 Too Small: About 2–6% of the Total Recombination Energy Loss at 0.5–2 eV, 33% Only Below the 0.2 eV Radiation Floor; Wrong Impurity Scaling in 1T & 2T)** |
-| **Category** | Reduced-MHD Core PDE RHS (`var_T`, `var_Ti`) + Jacobian |
-| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1862), [L2051](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2051) (+ Jacobians [L4124](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4124), [L4249](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4249) and `amat(var_Ti, ...)`) |
-| **Affected Models** | `model600` (`model500` omits recombination ion thermal sink altogether) |
-| **Trigger Conditions** | `with_neutrals = .true.` (compile-time default `.false.`) or kinetic neutrals (`use_ncs` with kinetic recombination, L1399–L1400), in cold recombining plasmas ($T_e \lesssim 5\,\text{eV}$); the `r0_corr**2` bug also requires `with_impurities = .true.`. Run by the 1T regression tests `AUGSPI_600_vpar_T_rhon`, `inxflow_600_novpar_T_rhon_all` and `particle_imp_xpoint_600(_fixed_rng)`, and (density part, 2T) `SPI_600_rhon_TiTe`; their reference data include the error. |
-| **Git Provenance** | **1T line (and Jacobian L4124, L4249):** origin [`3f5c01a63`](https://github.com/iterorganization/JOREK/commit/3f5c01a634d6948a62f0299cd5372aa59826ad8f) (2025-04-28) on `kinetic_develop`, where the line never changed. It was fixed only on a feature branch ([`b2fcdabd4`](https://github.com/iterorganization/JOREK/commit/b2fcdabd47629b16fc4a22d21eb644deb7b2c1ae) removed the `(GAMMA-1.)`, [`aea0c82f1`](https://github.com/iterorganization/JOREK/commit/aea0c82f19184e1a3fb1f991c06a75d2934b8173) added the `0.5d0`, both 2025-09-02), and that fix was reverted by [`85808c935`](https://github.com/iterorganization/JOREK/commit/85808c935c41e1b2c25d0744a90f635e4802eff2) (2025-11-12) just before `kinetic_develop` was merged back. **2T `var_Ti` line:** added in [`bcd6698b7`](https://github.com/iterorganization/JOREK/commit/bcd6698b7638f61481051605791536c45d741ab6) (2025-08-28), current coefficient from `b2fcdabd4`; [`203ca153a`](https://github.com/iterorganization/JOREK/commit/203ca153ae1a7eb8bfee9cc070c61c9858ecea0b) (2026-02-06) only moved it. Both reached `develop` through [`67ef3ffeb`](https://github.com/iterorganization/JOREK/commit/67ef3ffeb9d1257ac1aa3e7d40f054dcde4c3cbb) (2026-07-27). |
+| **Status** | Open (Confirmed in `upstream/develop` [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be)) |
+| **Severity** | **High — T2** |
+| **Category** | Reduced-MHD pressure equations and their derivatives |
+| **Affected File(s)** | [models/model600/mod_elt_matrix_fft.f90:1355-1367](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1355-L1367), [models/model600/mod_elt_matrix_fft.f90:1399-1425](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1399-L1425), [models/model600/mod_elt_matrix_fft.f90:1668-1669](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1668-L1669), [models/model600/mod_elt_matrix_fft.f90:1862](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1862), [models/model600/mod_elt_matrix_fft.f90:1911](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1911), [models/model600/mod_elt_matrix_fft.f90:2046-2051](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2046-L2051), [models/model600/mod_elt_matrix_fft.f90:3353](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3353), [models/model600/mod_elt_matrix_fft.f90:3419](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3419), [models/model600/mod_elt_matrix_fft.f90:3501](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L3501), [models/model600/mod_elt_matrix_fft.f90:4124](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4124), [models/model600/mod_elt_matrix_fft.f90:4249](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4249) |
+| **Affected Models** | `model600` |
+| **Trigger Conditions** | Recombination must be active with fluid neutrals or kinetic NCS and ADAS. The density error affects both temperature modes with fluid impurities. |
+| **Git Provenance** | [`3f5c01a634`](https://github.com/iterorganization/JOREK/commit/3f5c01a634d6948a62f0299cd5372aa59826ad8f) (2025-04-28), [`bcd6698b76`](https://github.com/iterorganization/JOREK/commit/bcd6698b7638f61481051605791536c45d741ab6) (2025-08-28), [`b2fcdabd47`](https://github.com/iterorganization/JOREK/commit/b2fcdabd47629b16fc4a22d21eb644deb7b2c1ae) (2025-09-02), [`7fa93ee164`](https://github.com/iterorganization/JOREK/commit/7fa93ee1646dbc3cbb29b7c8f872a44bda6f05a9) (2026-07-30) |
 
 ---
 
-## 1. Detailed Bug Description
+## 1. Ion thermal energy per recombination
 
-Compare the recombination ion thermal energy sink in 2T (`var_Ti`, [L1862](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1862)) vs. 1T (`var_T`, [L2051](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2051)):
+For ions removed at the mean thermal energy $T_i/(\gamma-1)$ per ion, the pressure loss is $-T_i R_{\rm rec}$, where $R_{\rm rec}=n_e n_D S_{\rm rec}$. The pressure conversion cancels the energy factor. In pure deuterium above the density floors, the two-temperature ion equation at line 1862 has this coefficient. The one-temperature equation at line 2051 uses $-(\gamma-1)(T_0/2) R_{\rm rec}$. Here [the ion temperature is half the total](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L679-L686) and [the preset γ is 5/3](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/preset_parameters.f90#L176). The extra factor removes only **two thirds of the ion thermal energy**.
 
-```fortran
-! var_Ti (L1862 — 2T): coefficient 1.0 (CORRECT), density r0_corr**2 (WRONG with impurities)
-- v * Ti0 * BigR * r0_corr * r0_corr * Srec_T * xjac * tstep * factor(var_Ti,18)
+A pure-D control with unit density, unit recombination rate and $T_i=T_e=1$ isolates this term. With all other energy terms suppressed, the 2T ion temperature stays constant. The 1T pressure is $n(T_i+T_e)$. Using $\dot n=-1$ gives $\dot T_0=4/3$ as coded and $1$ after correcting the coefficient. The control demonstrates missing cooling. It cannot predict a discharge temperature change.
 
-! var_T (L2051 — 1T): coefficient (GAMMA-1.)*0.5*T0 = (2/3)*Ti0 (WRONG!), density r0_corr**2 (WRONG with impurities)
-- (GAMMA-1.) * v * 0.5d0 * T0 * BigR * r0_corr * r0_corr * Srec_T * xjac * tstep * factor(var_T,23)
-```
+The [default fluid fit](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L73-L138) gives the following gross comparison. Divide PRB, including bremsstrahlung, by ACD and convert to eV per event. Compare the missing $0.5T_i$ with $1.5T_i+\mathrm{PRB}/\mathrm{ACD}$ in the same units.
 
-Compare against the recombination rate used in continuity (`var_rho`, [L1669](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1669)) and continuum radiation (`var_Te`/`var_T`, [L1911](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L1911), [L2048](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L2048)):
-```fortran
-- v * (r0+alpha_e*rimp0) * (r0-rimp0) * BigR * Srec_T
-```
+| Equal ion and electron temperatures | Continuum per event | Missing share of that combined loss |
+|---|---:|---:|
+| 0.5 eV | 12.2856 eV | 1.9% |
+| 1 eV | 12.5214 eV | 3.6% |
+| 2 eV | 13.6497 eV | 6.0% |
 
----
+Below 0.2 eV this fit suppresses radiation and allows recombination, so the gross share reaches one third. The assembled continuum also [returns potential energy](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L267-L286). Net thermal losses can differ in sign and magnitude. See [RMHD-007](RMHD-007_double_counted_D_ionization_energy.md) for duplicate potential-energy accounting.
 
-## 2. Mathematical Derivation & Proof
+## 2. Density factor and repair
 
-### 2.1 Exact Coefficient in the Pressure Equation
-When a plasma ion with mean thermal energy $\frac{1}{\gamma-1} k_B T_i$ ($\frac{3}{2} k_B T_i$ for $\gamma = 5/3$) recombines into a cold neutral at rate $R_{\text{rec}} = n_e n_D S_{\text{rec}}$:
-- Ion internal energy equation:
-  $$\frac{\partial}{\partial t}\left(\frac{n_i k_B T_i}{\gamma - 1}\right) = \dots - \frac{1}{\gamma - 1} k_B T_i R_{\text{rec}}.$$
-- Multiply both sides by $(\gamma - 1)$ to obtain JOREK's **pressure equation** $\partial_t(n_i T_i)$:
-  $$\frac{\partial(n_i T_i)}{\partial t} = \dots - \underbrace{(\gamma - 1)\cdot\frac{1}{\gamma - 1}}_{= \; \mathbf{1.0}} T_i R_{\text{rec}} = \dots - 1.0\cdot T_i R_{\text{rec}}.$$
-- **Thermodynamic check:** Expand $\partial_t(n_i T_i) = n_i \partial_t T_i + T_i \partial_t n_i$ with $\partial_t n_i = -R_{\text{rec}}$:
-  $$n_i \frac{\partial T_i}{\partial t} = -1.0\cdot T_i R_{\text{rec}} - T_i(-R_{\text{rec}}) = 0.$$
-  Removing ions at the mean temperature $T_i$ leaves the temperature of the remaining ions unchanged!
+The continuity equation at line 1669 uses $(\rho+\alpha_e\rho_{\rm imp})(\rho-\rho_{\rm imp})$ and the continuum at lines 1911 and 2048 uses its density-corrected counterpart. Both ion sinks use `r0_corr**2`. For unit total and impurity densities, the deuterium ion density and physical recombination rate vanish, yet the ion sinks remain finite if the coefficient is positive.
 
-### 2.2 Spurious Heating Residual in 1T Mode (`L2051`)
-In 1T mode, $T_i = \frac{1}{2} T_0$, so the exact ion thermal-loss term in $\partial_t(\rho T_0)$ is $-1.0\cdot \frac{1}{2} T_0 R_{\text{rec}}$.
-Because `L2051` has an extra `(GAMMA - 1.) = 2/3` factor, it subtracts only $-\frac{2}{3}\cdot\frac{1}{2} T_0 R_{\text{rec}} = -\frac{1}{3} T_0 R_{\text{rec}}$ — **33% less ion recombination cooling** than exact (`+1/6 * T0 * R_rec = +1/3 * Ti * R_rec` relative to the exact ion loss term). **Size:** with the default deuterium fit (`deuterium_adas = .false.`) the missing $\frac{1}{2}T_i$ per event compares with a total recombination energy loss of $\frac{3}{2}T_i + \text{PRB}/\text{ACD}$ ($12.1\text{–}13.7\,\text{eV}$ of photon energy), i.e. **$1.9\%$ at $0.5\,\text{eV}$, $3.6\%$ at $1\,\text{eV}$ and $6.0\%$ at $2\,\text{eV}$**; above about $2\,\text{eV}$ ionization dominates ($S_{\text{ion}}/S_{\text{rec}} = 120$ at $2\,\text{eV}$). Only below $0.2\,\text{eV}$, where PRB is set to zero but recombination continues, is the shortfall $33\%$ of the whole recombination energy loss. It is missing cooling rather than a heat source. Note that even after fixing the ion term, total 1T $T_0$ (and 2T $T_e$) still rises under zero-radiation recombination because electron thermal energy loss is carried separately by `LradDcont`.
+Remove the extra 1T factor, retain $T_0/2$ and use a consistent electron–deuterium density product in both modes. Resolve the treatment of density floors with continuity. Differentiate the rate, charge state and density factors in the density, impurity and temperature columns, including the missing 2T electron-temperature sensitivity near line 3501. Test the residual and matrix together.
 
-### 2.3 Wrong Density Factor with Impurities (Both `L1862` and `L2051`)
-Both `L1862` and `L2051` use `r0_corr * r0_corr` instead of `n_e * n_D = (r0_corr + alpha_e * rimp0_corr) * (r0_corr - rimp0_corr)`. In an impurity-dominated plasmoid where $n_D = r_0 - r_{\text{imp}} \to 0$ (no Deuterium ions left to recombine!), `L1669` correctly has $R_{\text{rec}} = 0$, yet `L1862`/`L2051` continue draining ion thermal energy at rate $r_0^2 T_i S_{\text{rec}} > 0$!
+## 3. Eligibility and verification
 
----
+[Fluid neutrals](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_model_settings.f90#L6-L11) default off. Kinetic recombination requires [NCS without fluid neutrals or impurities](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_coupling_settings.f90#L87-L103), an enabled group and [deuterium ADAS](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/particles/mod_particle_sim.f90#L128-L133). The [kinetic rate](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/mod_atomic_coeff_deuterium.f90#L357-L429) is zero below 1 eV, above 10 keV or below the density threshold of $10^{14}$ m⁻³. The fluid-fit percentages do not apply to that branch.
 
-## 3. Minimal Reproduction
+[AUGSPI](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/AUGSPI_600_vpar_T_rhon/settings.sh#L3), [inxflow](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/inxflow_600_novpar_T_rhon_all/settings.sh#L3) and [particle_imp_xpoint_600](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/particle_imp_xpoint_600/input#L140-L152) supply 1T configurations. [SPI_600_rhon_TiTe](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/reg_tests/testcases/SPI_600_rhon_TiTe/settings.sh#L3-L9) combines fluid neutrals and impurities in 2T. Reference outputs and publication effects remain unverified. Run `python3 verification/verify_all_derivations.py` for `verify_rmhd_009`, which checks the local balances, the zero-rate and zero-D limits, and the fit.
 
-1. **Analytical / Numerical Verification:** Run `python3 verification/verify_all_derivations.py` (test `verify_rmhd_009`).
-2. **JOREK 0D Test:** Run `model600` in 1T vs. 2T (with $T_i = T_e = T/2$ and zero radiation) at $T_e = 1\,\text{eV}$, `with_neutrals = .true.`: in 2T (`L1862`) $T_i$ stays strictly constant during pure recombination, whereas in 1T (`L2051`) $T$ **increases** unphysically by $(1/\rho)^{1/3}$ on the ion component!
+## Git history
 
----
-
-## 4. Impact Analysis
-
-- **Affected studies:** Single-temperature (`with_TiTe = .false.`) `model600` runs with fluid or kinetic neutrals on `develop` since 2026-07-27 (`67ef3ffeb`), and on `kinetic_develop` since 2025-04/06 (`3f5c01a63`); combined fluid-neutral + impurity runs (density factor, 1T and 2T) over the same window. The effect on the total recombination energy balance is a few percent at $0.5\text{–}2\,\text{eV}$.
-
----
-
-## 5. Fix Proposal
-
-Remove the spurious `(GAMMA-1.)` factor from `L2051` (and Jacobian lines [L4124](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4124), [L4249](https://github.com/iterorganization/JOREK/blob/963d5790afd65acc1ee8d770ae205dab9f04b2be/models/model600/mod_elt_matrix_fft.f90#L4249), after confirming with the author of `85808c935c`) and replace `r0_corr * r0_corr` with `(r0_corr + alpha_e*rimp0_corr) * (r0_corr - rimp0_corr)` in both `L1862` and `L2051` (plus their matching Jacobian entries in `amat(var_Ti, ...)` and `amat(var_T, ...)`):
-
-```diff
---- a/models/model600/mod_elt_matrix_fft.f90
-+++ b/models/model600/mod_elt_matrix_fft.f90
-@@ -1859,7 +1859,7 @@
--                         - v * Ti0 * BigR * r0_corr * r0_corr  * Srec_T                              * xjac * tstep * factor(var_Ti,18) 
-+                         - v * Ti0 * BigR * (r0_corr+alpha_e*rimp0_corr) * (r0_corr-rimp0_corr) * Srec_T * xjac * tstep * factor(var_Ti,18)
-@@ -2048,7 +2048,7 @@
--                             -(GAMMA-1.) * v * 0.5d0 * T0 * BigR * r0_corr * r0_corr * Srec_T                  * xjac * tstep * factor(var_T,23) & ! ion thermal energy lost from plasma due to recombination
-+                             - v * 0.5d0 * T0 * BigR * (r0_corr+alpha_e*rimp0_corr) * (r0_corr-rimp0_corr) * Srec_T * xjac * tstep * factor(var_T,23) & ! ion thermal energy lost from plasma due to recombination
-```
-
-The Jacobian also needs `amat(var_T, var_rhoimp)` / `amat(var_Ti, var_rhoimp)` entries for the $n_e n_D$ factor; optionally add $dS_{\text{rec}}/dT_e$ to `amat(var_Ti, var_Te)` (L3501). The reference data of the 1T neutral regression tests will need regenerating.
+- [`3f5c01a634`](https://github.com/iterorganization/JOREK/commit/3f5c01a634d6948a62f0299cd5372aa59826ad8f) added the 1T sink and its density and temperature derivatives on 2025-04-28. [`56cd55dd82`](https://github.com/iterorganization/JOREK/commit/56cd55dd82d66f94769845343777bea672ac6502) contained it when [`ee829db669`](https://github.com/iterorganization/JOREK/commit/ee829db669a02b5af10b8bc9478c922cde57b769) named that parent as `kinetic_develop` on 2025-06-17.
+- [`bcd6698b76`](https://github.com/iterorganization/JOREK/commit/bcd6698b7638f61481051605791536c45d741ab6) added the 2T ion term on 2025-08-28. [`b2fcdabd47`](https://github.com/iterorganization/JOREK/commit/b2fcdabd47629b16fc4a22d21eb644deb7b2c1ae) gave it its current coefficient on September 2. That branch also removed the 1T factor, with [`aea0c82f19`](https://github.com/iterorganization/JOREK/commit/aea0c82f19184e1a3fb1f991c06a75d2934b8173) restoring the required half on the same day. [`85808c935c`](https://github.com/iterorganization/JOREK/commit/85808c935c41e1b2c25d0744a90f635e4802eff2) reinstated the faulty 1T expression on November 12. [`203ca153ae`](https://github.com/iterorganization/JOREK/commit/203ca153ae1a7eb8bfee9cc070c61c9858ecea0b) moved the 2T term on 2026-02-06. Both terms are visible in [`2233ada06a`](https://github.com/iterorganization/JOREK/commit/2233ada06ac886441a40e2fc58d5b3d2c4f249bc), the `kinetic_develop` parent of [`8a30e84d12`](https://github.com/iterorganization/JOREK/commit/8a30e84d121399cff8b0c07e8774ee8265b9b7d7) on March 12.
+- On 2026-07-27 [`67ef3ffeb9`](https://github.com/iterorganization/JOREK/commit/67ef3ffeb9d1257ac1aa3e7d40f054dcde4c3cbb) merged the `develop` parent [`8c700a5486`](https://github.com/iterorganization/JOREK/commit/8c700a548604052a1db8caa11ce6060c11b350f8), which lacked both terms, into `kinetic_develop`. **Both were on develop by 2026-07-30.** [`7fa93ee164`](https://github.com/iterorganization/JOREK/commit/7fa93ee1646dbc3cbb29b7c8f872a44bda6f05a9) named [`67ef3ffeb9`](https://github.com/iterorganization/JOREK/commit/67ef3ffeb9d1257ac1aa3e7d40f054dcde4c3cbb) as its `origin/develop` parent that day. This is the first merge on the pinned first-parent chain containing both origins. The exact branch update time is unknown.
