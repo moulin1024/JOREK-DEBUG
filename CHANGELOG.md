@@ -4,6 +4,8 @@ All notable additions, mathematical verification updates, and bug-status transit
 
 ## [Unreleased]
 
+- **2026-12-20** — Counted the model183 open current penalty once under STEL-010 at T1. FEM-001 stays T2 for its separate particle-coordinate derivatives. Added warped and flat boundary controls and corrected the interpolation checks.
+
 - **2026-12-20** — Independently checked the three T0 and seven T1 promotions against the JOREK pin. Retained all ten grades and revised the evidence, regression controls and registry summaries. The corrected rationale for each promotion appears under 0.25.4.
 - **2026-12-20** — Merged the 39 reviewed T2 records from `claude_review` and preserved the original T1 review and the RMHD-014 decision. The combined registry contains 17 T0, 110 T1, 59 T2, 40 T3 and 9 T4 records.
 

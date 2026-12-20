@@ -966,64 +966,60 @@ def verify_src_002():
 # =============================================================================
 
 def verify_fem_001():
-    """FEM-001: mod_interp sign errors, L2D2interp_grad dim=2, and model183 /BigR."""
-    # 1. sincosperiod_moivre_ncoord derivative check via FD
-    phi, k = 0.73, 5
-    eps = 1e-7
+    """FEM-001 checks the coordinate phase, field transformation and both table axes."""
+    from math import cos, isclose, sin
 
-    def hz_pair(p):
-        H = cmath.exp(1j * (-k * p))
-        return H.real, H.imag  # cos(k*p), -sin(k*p)
+    phi, k, h = 0.73, 5, 1e-7
 
-    h0_m, h1_m = hz_pair(phi - eps)
-    h0_p, h1_p = hz_pair(phi + eps)
-    dh0_fd = (h0_p - h0_m) / (2 * eps)
-    dh1_fd = (h1_p - h1_m) / (2 * eps)
+    def coordinates(p):
+        return cos(k * p), -sin(k * p)
 
-    h0, h1 = hz_pair(phi)
-    dh0_bug, dh1_bug = h1 * (-k), h0 * (+k)
-    dh0_fix, dh1_fix = h1 * (+k), h0 * (-k)
-    assert_close(dh0_bug, -dh0_fd, rel_tol=1e-6, msg="Buggy dHZ_coord(2i) has opposite sign")
-    assert_close(dh1_bug, -dh1_fd, rel_tol=1e-6, msg="Buggy dHZ_coord(2i+1) has opposite sign")
-    assert_close(dh0_fix, +dh0_fd, rel_tol=1e-6, msg="Fixed dHZ_coord(2i) exact")
-    assert_close(dh1_fix, +dh1_fd, rel_tol=1e-6, msg="Fixed dHZ_coord(2i+1) exact")
+    r, z = coordinates(phi)
+    pinned = (-k * z, k * r)
+    corrected = (k * z, -k * r)
+    for i, expected in enumerate((2.43393324, 4.36760449)):
+        fd = (coordinates(phi + h)[i] - coordinates(phi - h)[i]) / (2 * h)
+        assert isclose(fd, expected, abs_tol=1e-8)
+        assert isclose(pinned[i], -fd, abs_tol=1e-8)
+        assert isclose(corrected[i], fd, abs_tol=1e-8)
+        step = 1e-4
+        second = (coordinates(phi + step)[i] - 2 * coordinates(phi)[i]
+                  + coordinates(phi - step)[i]) / step ** 2
+        assert isclose(second, -k ** 2 * coordinates(phi)[i], rel_tol=1e-6)
 
-    # 2. ddHZ missing minus sign (use optimal eps2 = 1e-4 for 2nd-order central FD)
-    eps2 = 1e-4
-    h0_m2, _ = hz_pair(phi - eps2)
-    h0_p2, _ = hz_pair(phi + eps2)
-    ddh0_fd = (h0_p2 - 2.0 * h0 + h0_m2) / (eps2 * eps2)
-    ddh0_bug = +h0 * (k ** 2)
-    ddh0_fix = -h0 * (k ** 2)
-    assert_close(ddh0_bug, -ddh0_fd, rel_tol=1e-6, msg="Buggy ddHZ has opposite sign")
-    assert_close(ddh0_fix, +ddh0_fd, rel_tol=1e-6, msg="Fixed ddHZ exact")
+    # A physical scalar U = 2R - Z has no explicit phi dependence.
+    # At fixed computational coordinates its derivative comes from the moving grid.
+    def potential(p):
+        a, b = coordinates(p)
+        return 2 * (2.5 + a) - (0.5 + b)
 
-    # 3. L2D2interp_grad(..., dim=2) on f(x, y) = 3*x + 5
-    tx = [1.0, 2.0]
-    ty = [10.0, 20.0]
-    f = [[3.0 * x + 5.0 for _y in ty] for x in tx]
-    y = 13.7
-    fx1 = (f[0][0] - f[0][1]) / (ty[0] - ty[1]) * (y - ty[0]) + f[0][0]
-    fx2_bug = (f[1][0] - f[1][1]) / (ty[0] - ty[1]) * (y - ty[0]) + f[0][1]  # BUG: f(ix1, iy2)
-    fx2_fix = (f[1][0] - f[1][1]) / (ty[0] - ty[1]) * (y - ty[0]) + f[1][0]  # FIX: f(ix2, iy1)
-    grad_bug = (fx1 - fx2_bug) / (tx[0] - tx[1])
-    grad_fix = (fx1 - fx2_fix) / (tx[0] - tx[1])
-    assert_close(grad_bug, 0.0, abs_tol=1e-14, msg="Buggy L2D2interp_grad returns 0 on f(x)=3x+5")
-    assert_close(grad_fix, 3.0, rel_tol=1e-12, msg="Fixed L2D2interp_grad returns 3.0")
+    grid_slope = (potential(phi + h) - potential(phi - h)) / (2 * h)
+    assert abs(grid_slope - 2 * corrected[0] + corrected[1]) < 1e-8
+    assert isclose(grid_slope - 2 * pinned[0] + pinned[1], 2 * grid_slope, abs_tol=1e-8)
 
-    # 4. model183 open BC toroidal (B_v . grad)(B_v . grad Psi0) cancellation with Bv^2 * Psi0_phiphi / R^2
-    R = 5.5  # W7-X major radius
-    chi_p = 12.0
-    Psi_pp = 1.5
-    # Pure toroidal field: B_v = (chi_p / R) e_phi => Bv^2 = chi_p^2 / R^2
-    # div_Bv2_pgrad_Psi0 = Bv^2 * (Psi_pp / R^2) - (B_v . grad)(B_v . grad Psi) must be 0!
-    Bv2_lap_tor = (chi_p ** 2 / R ** 2) * (Psi_pp / R ** 2)
-    Bv_grad2_bug = chi_p * (chi_p * Psi_pp / R ** 2) / R       # BUG: /R
-    Bv_grad2_fix = chi_p * (chi_p * Psi_pp / R ** 2) / R ** 2  # FIX: /R^2
-    assert_close(Bv2_lap_tor - Bv_grad2_fix, 0.0, abs_tol=1e-15, msg="Fixed model183 toroidal terms cancel")
-    assert_close(Bv_grad2_bug / Bv_grad2_fix, R, rel_tol=1e-12, msg="Buggy model183 toroidal term R=5.5x too large")
+    # L2D2interp_grad on a single cell, with the nearest vertex at (x1,y1).
+    x1, x2, y1, y2, x, y = 2.0, 3.5, 1.0, 2.0, 2.5, 1.4
+    dx, dy = x2 - x1, y2 - y1
 
-    return f"dHZ_coord/ddHZ flipped; L2D2interp_grad=0 (vs 3.0); model183 {R:.1f}x error"
+    def gradient(f, dim, fix=False):
+        a, b, c, d = f(x1, y1), f(x2, y1), f(x1, y2), f(x2, y2)
+        if dim == 1:  # Interpolate along x, then differentiate in y.
+            lower = a + (b - a) * (x - x1) / dx
+            upper = c + (d - c) * (x - x1) / dx
+            return (upper - lower) / dy
+        assert dim == 2  # Interpolate along y, then differentiate in x.
+        left = a + (c - a) * (y - y1) / dy
+        right = (b if fix else c) + (d - b) * (y - y1) / dy
+        return (right - left) / dx
+
+    for f, bad_x, exact_x, exact_y in (
+        (lambda a, b: 2 * a + 3 * b + 0.5 * a * b, 2.866666666666667, 2.7, 4.25),
+        (lambda a, b: 3 * a + 5, 0, 3, 0),
+    ):
+        assert isclose(gradient(f, 2), bad_x)
+        assert isclose(gradient(f, 2, fix=True), exact_x)
+        assert isclose(gradient(f, 1), exact_y)
+    return f"coordinate slopes {pinned[0]:+.5f}, {pinned[1]:+.5f} reverse sign, dim=2 gives 2.86667 and 0"
 
 
 def verify_vac_001():
@@ -5671,43 +5667,68 @@ def verify_stel_009():
 
 
 def verify_stel_010():
-    """STEL-010 toroidal cancellation, local sheath balance and a profile-gradient control."""
-    import math
-    for radius in (1., 2., 5.5):
-        chi_phi, psi_pp = -1., 1.
-        bv2 = (chi_phi/radius)**2
-        lap_term = bv2*psi_pp/radius**2
-        dphi = chi_phi*psi_pp/radius**2
-        coded = lap_term - chi_phi*dphi/radius
-        proper = lap_term - chi_phi*dphi/radius**2
-        assert math.isclose(coded/lap_term, 1-radius, abs_tol=1e-14)
-        assert abs(proper) < 1e-14
-    gamma = 5/3
-    for physical, expected in ((7, 1/21), (8, 1/6)):
-        sheath = (gamma-1)*(physical/2 - 1 - gamma/2)
-        total = (gamma-1)*physical/2
-        assert math.isclose((sheath-1)/total, expected)
-        assert math.isclose(sheath-1 + gamma + gamma*(gamma-1)/2, total)
-        assert 1-(sheath-1) > 0
-    assert 1-(4.5-1) == -2.5
-    def flux(b, reflection, minimum):
-        c1 = math.sin(math.radians(5))
-        return b*(math.tanh(b/c1)-reflection) + math.sin(math.radians(minimum))
-    assert flux(.02, 0, 0) > 0 and flux(.02, 1, 0) < 0
-    assert flux(.02, 1, 1) > 0 and flux(.05, 1, 1) < 0
+    """STEL-010 projects the open current row and tests conditional sheath and profile effects."""
+    from math import cos, cosh, isclose, pi, radians, sin, tanh
 
-    # Analytical profile with supplied nonzero width, no x-point.
+    def current_row(r0, warp, corrected):
+        # Four planes over one field period, chi = -phi, zj = 0.
+        # Psi = R - R0 - warp*cos(5*phi), so Psi_R = 1 at fixed phi.
+        dc = cosine = 0.0
+        for plane in range(4):
+            phi = 2 * pi * plane / (4 * 5)
+            mode = cos(5 * phi)
+            r = r0 + warp * mode
+            psi_pp = 25 * warp * mode
+            lap = 1 / r + psi_pp / r ** 2
+            grad_bv2_dot_grad_psi = -2 / r ** 3
+            inner_phi = -psi_pp / r ** 2
+            parallel = -inner_phi / (r ** 2 if corrected else r)
+            term = lap / r ** 2 + grad_bv2_dot_grad_psi - parallel
+            analytic = -1 / r ** 3
+            if corrected:
+                assert isclose(term, analytic, abs_tol=1e-14)
+            else:
+                assert isclose(term - analytic, (1 - r) * psi_pp / r ** 4, abs_tol=1e-14)
+            dc += term
+            cosine += mode * term
+        return dc, cosine
+
+    for fixed in (False, True):
+        dc, cosine = current_row(2, 0, fixed)
+        assert isclose(dc, -0.5) and abs(cosine) < 1e-14
+    for radius, pinned, repaired in ((2, -0.2762384490528, 0.03781414768320),
+                                     (5.5, -0.02397364210621, 0.0006564159456541)):
+        assert isclose(current_row(radius, 0.1, False)[1], pinned, abs_tol=1e-12)
+        assert isclose(current_row(radius, 0.1, True)[1], repaired, abs_tol=1e-12)
+
+    # Compare the isolated pressure sink with an assumed sonic budget.
+    gamma = 5 / 3
+    for physical, expected in ((7, 1 / 21), (8, 1 / 6)):
+        sheath = (gamma - 1) * (physical / 2 - 1 - gamma / 2)
+        total = (gamma - 1) * physical / 2
+        assert isclose((sheath - 1) / total, expected) and 2 - sheath > 0
+    assert 2 - 4.5 == -2.5
+
+    def flux(b, reflection, minimum):
+        outflow = b * tanh(b / sin(radians(5)))
+        return outflow - reflection * b + sin(radians(minimum))
+
+    assert flux(0.02, 0, 0) > 0 and flux(0.02, 1, 0) < 0
+    assert isclose(flux(0.02, 1, 1), 0.00196, abs_tol=5e-6)
+    assert isclose(flux(0.05, 1, 1), -0.00664, abs_tol=5e-6)
+
     def slope(s, width, center):
-        z = (s-center)/width
-        return (1e-6-1e-8)*(-.5*(1-math.tanh(z))-.5*(1-s)/(width*math.cosh(z)**2))
+        z = min(40, max(-40, (s - center) / width))
+        return (1e-6 - 1e-8) * (-0.5 * (1 - tanh(z)) - 0.5 * (1 - s) / (width * cosh(z) ** 2))
+
     try:
-        slope(.5, 0., 0.)
+        slope(0.5, 0, 0)
     except ZeroDivisionError:
         pass
     else:
         raise AssertionError("Expected the preset width to be singular")
-    assert math.isclose(slope(.5, 1., 5.), -9.89999984926e-7, rel_tol=1e-10)
-    return f"Normalized toroidal remainder 0, -1, -4.5; local reflected flux at 1 degree {flux(.02,1,1):+.5f} and {flux(.05,1,1):+.5f}; zero width singular"
+    assert isclose(slope(0.5, 1, 5), -9.89999984926e-7, rel_tol=1e-10)
+    return "warped cosine current row -0.27623845 vs +0.03781415, flat control agrees"
 
 
 def verify_fmhd_019():
