@@ -7657,6 +7657,161 @@ def verify_src_007():
     return "Truncating 0.99999999999999978 eliminates the only Ar shard. The next binary64 dose restores ablation and impurity density."
 
 
+def verify_rmhd_040():
+    """Integrate the pressure update independently of the closed-form prediction."""
+    cases = {(0, 10), (0.1, 10), (0.5, 1), (0.5, 5), (0.5, 10),
+             (0.5, 20), (0.5, 40), (1, 20), (5, 50)}
+    holds = {(0.5, 20), (1, 20), (5, 50)}
+    keys = {(f, n, 0) for f, n in cases} | {(f, n, 10) for f, n in holds}
+    for model in ("1T", "2T"):
+        for control, build in enumerate(("stock", "control")):
+            rows = measured_cases(f"pressure_balance/{build}_{model}.csv")
+            data = {(float(r["fraction"]), int(r["n_on"]), int(r["n_off"])): r for r in rows}
+            assert len(rows) == len(data) and set(data) == keys
+            baseline = float(data[0, 10, 0]["thermal_J"])
+            assert 235569 < baseline < 235571
+            for (f, n, hold), r in data.items():
+                assert r["mode"] == model and int(r["control"]) == control
+                rho, temp = 0.5, 0.002
+                for step in range(n + hold):
+                    drho = 0.5 * f / n if step < n else 0
+                    temp -= temp * drho / (rho + control * drho)
+                    rho += drho
+                ratio = rho * temp / 0.001
+                assert_close(float(r["rho_mean"]), rho, rel_tol=1e-9)
+                assert_close(float(r["thermal_J"]) / baseline, ratio, rel_tol=1e-9)
+                assert_close(float(r["p_over_p0"]), ratio, rel_tol=1e-9)
+                assert_close(float(r["predicted"]), ratio, rel_tol=1e-12)
+                for field in ("max_abs_u", "max_abs_vpar"):
+                    assert 0 <= float(r[field]) < 1e-7
+            if not control:
+                losses = [1 - float(data[0.5, n, 0]["p_over_p0"]) for n in (10, 20, 40)]
+                assert all(2 < a/b < 2.04 for a, b in zip(losses, losses[1:]))
+    return "Cold fueling doubles density over 20 steps and leaves 2.564% less thermal energy after ten source-free steps in both builds."
+
+
+def verify_part_050():
+    """Recover line cooling from the measured neutral survival and excitation-only run."""
+    prefix = "kinetic_recombination/residence_"
+    for model in ("1T", "2T"):
+        rows = measured_cases(prefix + model + ".csv")
+        data = {(r["case"], r["mode"], int(r["substeps"])): r for r in rows}
+        assert len(rows) == len(data) == 20
+        for (case, mode, k), row in data.items():
+            n, ion = float(row["initial_D"]), float(row["ionised_D"])
+            assert 0 < ion < n and row["model"] == model
+            assert abs(float(row["fluid_gain"]) - ion) < 2e-8 * n
+            assert_close(float(row["dt_part_s"]) * k, 5e-7, rel_tol=1e-10, abs_tol=0)
+            x = -math.log1p(-ion / n) / k
+            ref = float(row["line_only_J"]) * -math.expm1(-k * x) / (k * x)
+            line = float(row["line_J"])
+            assert_close(float(row["x"]), x, rel_tol=1e-9)
+            assert_close(float(row["reference_J"]), ref, rel_tol=1e-9)
+            factor = 1 if mode == "control" else x / -math.expm1(-x)
+            assert_close(line / ref, factor, rel_tol=2e-5)
+            assert_close(float(row["fluid_loss_J"]), line, rel_tol=0.002)
+            assert_close(float(row["excess_percent"]), 100 * (line / ref - 1), abs_tol=1e-7)
+            assert_close(ion, float(data[case, "original", 1]["ionised_D"]), rel_tol=1e-9)
+        excess = [float(data["dense", "original", k]["excess_percent"]) for k in (1, 2, 4, 25, 500)]
+        assert all(a > b for a, b in zip(excess, excess[1:]))
+        assert 86.26 < excess[0] < 86.28 and 0.14 < excess[-1] < 0.15
+        pulse = measured_cases(prefix + "pulse_" + model + ".csv")
+        assert len(pulse) == 12
+        final = {}
+        for mode in ("original", "control"):
+            series = [r for r in pulse if r["mode"] == mode]
+            assert [int(r["step"]) for r in series] == list(range(1, 7))
+            assert all(float(a["fluid_gain"]) < float(b["fluid_gain"])
+                       for a, b in zip(series, series[1:]))
+            last = series[-1]
+            assert 0.9997 < float(last["fluid_gain"]) / float(last["initial_D"]) <= 1
+            final[mode] = float(last["mean_Te_eV"])
+        assert_close(final["control"] - final["original"], 0.183 if model == "1T" else 0.363,
+                     abs_tol=0.001)
+    pairs = measured_cases(prefix + "xpoint.csv")
+    assert len(pairs) == 8
+    walls = {r["case"]: r for r in measured_cases("kinetic_wall_flux/flux.csv") if r["step"] == "1"}
+    for case, wall, ratio in (("warm", "native", 1.141), ("unrelaxed", "native", 1.081),
+                              ("warm", "side", 1.141), ("warm", "clip", 1.147)):
+        runs = {r["mode"]: r for r in pairs if r["case"] == case and r["wall"] == wall}
+        old, new = runs["original"], runs["control"]
+        assert old["ionised_D"] == new["ionised_D"] and float(old["ionised_D"]) > 0
+        assert old["substeps"] == new["substeps"] == "13"
+        assert old["recycled_D_s"] == new["recycled_D_s"] == walls[case][wall + "_D_s"]
+        assert_close(float(old["line_W"]) / float(new["line_W"]), ratio, abs_tol=0.0005)
+    return "Integrating neutral survival removes the excess line loss at fixed ion count in 1T and 2T."
+
+
+def verify_part_051():
+    """Recover the initial recycling difference from just the four affected faces."""
+    rows = measured_cases("kinetic_wall_flux/flux.csv")
+    sites = measured_cases("kinetic_wall_flux/sites.csv")
+    faces = {(184, 2): 90, (172, 4): 120, (169, 4): 138, (181, 2): 168}
+    assert len(rows) == 6 and len(sites) == 40
+    for case, n in (("unrelaxed", 1), ("warm", 5)):
+        totals = [r for r in rows if r["case"] == case]
+        assert [int(r["step"]) for r in totals] == list(range(1, n+1))
+        points = [s for s in sites if s["case"] == case]
+        assert {(int(s["element"]), int(s["face"]), int(s["vtk_index"])) for s in points} == {
+            (e, f, start+i) for (e, f), start in faces.items() for i in range(1, 6)
+        }
+        for s in points:
+            assert float(s["area_m2"]) > 0
+            assert float(s["native_D_m2_s"]) > float(s["clip_D_m2_s"])
+            assert float(s["clip_D_m2_s"]) == max(0, float(s["side_D_m2_s"]))
+        for key in ("side", "clip"):
+            delta = sum(float(s["area_m2"]) * (float(s["native_D_m2_s"]) -
+                        float(s[key+"_D_m2_s"])) for s in points)
+            observed = float(totals[0]["native_D_s"]) - float(totals[0][key+"_D_s"])
+            assert_close(observed, delta, rel_tol=5e-5)
+            for row in totals:
+                for mode in ("native", key):
+                    dt = float(row[mode+"_D"]) / float(row[mode+"_D_s"])
+                    assert_close(dt, 6.48291e-6, rel_tol=2e-6)
+            excess = observed / float(totals[0][key+"_D_s"])
+            assert (1.13 < excess < 1.15) if case == "unrelaxed" else (0.03 < excess < 0.04)
+    return "Four Dirichlet faces explain the excess kinetic recycling in the X-point test."
+
+
+def verify_src_008():
+    """Check cubic inventories and the radius powers of the first release."""
+    rows = measured_cases("spi_shard_count/size_order.csv")
+    data = {(r["species"], int(r["model"]), r["file_order"], int(r["step"])): r
+            for r in rows}
+    assert len(rows) == len(data) == 36
+    sizes = {"ascending": [1] * 10 + [2] * 10, "balanced": [1, 2] * 10,
+             "descending": [2] * 10 + [1] * 10}
+    for gas, model, exponent in (("Ar", 3, 4 / 3), ("Ne", 2, 1.44), ("Ne", 3, None)):
+        for order, radii in sizes.items():
+            samples = [data[gas, model, order, t] for t in range(4)]
+            share = sum(a**3 for a in radii[:10]) / sum(a**3 for a in radii)
+            if exponent is None:
+                share = 0.5
+            for t, row in enumerate(samples):
+                imp, d = float(row["impurity_atoms"]), float(row["D_atoms"])
+                rate = float(row["impurity_ablation_atoms_per_s"])
+                density = float(row["max_abs_nodal_rho_imp"])
+                assert imp > 0 and d > 0
+                assert (rate == 0) if t == 0 else (rate > 0)
+                assert (density == 0) if t < 2 else (density > 0)
+                if t <= 1:
+                    assert_close(imp, 2e19 * share, rel_tol=1e-11)
+                    assert_close(d, 2e19 * (1 - share), rel_tol=1e-11)
+                if exponent is None:
+                    reference = data[gas, model, "balanced", t]
+                    for field in ("impurity_atoms", "D_atoms", "impurity_ablation_atoms_per_s",
+                                  "max_abs_nodal_rho_imp"):
+                        assert_close(float(row[field]), float(reference[field]),
+                                     rel_tol=1e-9, abs_tol=0.0)
+            if exponent is not None:
+                scale = sum(a**exponent for a in radii[:10]) / 10
+                for step, field in ((1, "impurity_ablation_atoms_per_s"),
+                                    (2, "max_abs_nodal_rho_imp")):
+                    ref = float(data[gas, model, "ascending", step][field])
+                    assert_close(float(samples[step][field]) / ref, scale, rel_tol=1e-9)
+    return "Reordering radii changes the separate impurity inventory eightfold. Mixed Ne preserves both species."
+
+
 TESTS = [
     ("RMHD-001", verify_rmhd_001),
     ("RMHD-002", verify_rmhd_002),
@@ -7697,6 +7852,7 @@ TESTS = [
     ("RMHD-037", verify_rmhd_037),
     ("RMHD-038", verify_rmhd_038),
     ("RMHD-039", verify_rmhd_039),
+    ("RMHD-040", verify_rmhd_040),
     ("CORE-001", verify_core_001),
     ("CORE-002", verify_core_002),
     ("CORE-003", verify_core_003),
@@ -7798,6 +7954,8 @@ TESTS = [
     ("PART-047", verify_part_047),
     ("PART-048", verify_part_048),
     ("PART-049", verify_part_049),
+    ("PART-050", verify_part_050),
+    ("PART-051", verify_part_051),
     ("SRC-001", verify_src_001),
     ("SRC-002", verify_src_002),
     ("SRC-003", verify_src_003),
@@ -7805,6 +7963,7 @@ TESTS = [
     ("SRC-005", verify_src_005),
     ("SRC-006", verify_src_006),
     ("SRC-007", verify_src_007),
+    ("SRC-008", verify_src_008),
     ("FEM-001", verify_fem_001),
     ("FEM-002", verify_fem_002),
     ("FEM-003", verify_fem_003),

@@ -2,6 +2,8 @@
 
 Both tests use JOREK [`963d5790a`](https://github.com/iterorganization/JOREK/commit/963d5790afd65acc1ee8d770ae205dab9f04b2be). Run the commands from this directory. The CSV files record GNU Fortran 15.2 on Apple Silicon. Optimisations that reassociate the volume ratio may move the rounding boundary.
 
+[SRC-008](size_order.md) uses the same fluid setup to isolate the effect of unequal radii while keeping species counts exact.
+
 ## Initialisation only
 
 ```sh

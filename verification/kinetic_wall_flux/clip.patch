@@ -1,0 +1,15 @@
+--- a/particles/mod_particle_wall_interaction.f90
++++ b/particles/mod_particle_wall_interaction.f90
+@@ -1787,0 +1788,7 @@
++        ! Diagnostic control for the X-point test only. Keep shared vertices unchanged.
++        associate (stp => this%fluid_yield_integral%patch(i_patch)%st(:,i))
++          if (stp(2) > 0.d0 .and. stp(2) < 1.d0) then
++            if (stp(1) == 1.d0 .and. inode /= 2 .and. inode /= 3) cycle
++            if (stp(1) == 0.d0 .and. inode /= 4 .and. inode /= 1) cycle
++          end if
++        end associate
+@@ -1811,0 +1819,4 @@
++        ! Bound the effect of signed diffusive flux on the four reassigned faces.
++        associate (e => this%fluid_yield_integral%patch(i_patch)%i_elm_jorek_edge(i))
++          if (any(e == [169,172,181,184])) Gamma_d = max(0.d0,Gamma_d)
++        end associate

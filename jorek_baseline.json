@@ -669,6 +669,20 @@
         "validation": "Use the same atomic data with the physical electron density. Compare the net source in pure deuterium and deuterium-neon for both temperature models."
       }
     },
+    "RMHD-040": {
+      "doc": "rmhd_core/RMHD-040_model600_pressure_time_update.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "The default linearized pressure update loses heat during cold fueling",
+        "impact": "Doubling density over 20 steps with no heat input removes 2.564% of the thermal energy. The loss persists for ten source-free steps.",
+        "validation": "Check pressure against the full product of density and temperature through a uniform cold pulse, a hold and time-step refinement."
+      }
+    },
     "RMHD-TIER3": {
       "doc": "rmhd_core/RMHD-TIER3_minor_and_jacobian_issues.md",
       "status": "partial_pr",
@@ -1751,6 +1765,34 @@
         "validation": "Select the action at the saved contact. Check both sides of the pump edge and compare the weight loss with particle checkpoints."
       }
     },
+    "PART-050": {
+      "doc": "particles_and_rng/PART-050_neutral_line_radiation.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "Deuterium emits for a full particle step as its neutral weight decays",
+        "impact": "At a fixed ion count, the original line power exceeds the survival integral by 14.1% in the first coupled interval of a reduced X-point run.",
+        "validation": "Measure line energy and fluid cooling at fixed ion gain. Refine the particle step and compare with the integrated neutral survival."
+      }
+    },
+    "PART-051": {
+      "doc": "particles_and_rng/PART-051_kinetic_wall_boundary_faces.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "An off-face sheath condition changes the recycled deuterium source",
+        "impact": "Four faces raise the first recycled D source by 3.31–3.74% in a reduced X-point test after 30 fluid steps.",
+        "validation": "Use only the sampled face endpoints to choose the flux. Compare the surface integral and new neutral weight from identical fluid fields."
+      }
+    },
     "SRC-001": {
       "doc": "sources_and_injection/SRC-001_asdex_mgi_valve_exponential_formula.md",
       "status": "open",
@@ -1827,6 +1869,20 @@
         "title": "Roundoff removes the only impurity shard in a mixed injection",
         "impact": "A 20-shard mixture delivers zero of the requested 10¹⁹ Ar atoms while preserving the combined inventory.",
         "validation": "Handle counts within roundoff of an integer before truncation. Check both species inventories, ablation and the evolved impurity density."
+      }
+    },
+    "SRC-008": {
+      "doc": "sources_and_injection/SRC-008_spi_shard_size_inventory.md",
+      "status": "open",
+      "severity": "critical",
+      "tier": 0,
+      "verified_sha": "963d5790afd65acc1ee8d770ae205dab9f04b2be",
+      "pr": null,
+      "fix_sha": null,
+      "brief": {
+        "title": "The order of shard radii changes the injected species inventories",
+        "impact": "Reordering 20 radii changes the argon inventory eightfold and the first argon ablation rate by a factor of 2.52 at fixed total dose.",
+        "validation": "Permute the same radii while keeping species counts exact. Compare atom totals, ablation and plasma impurity density. Retain mixed neon as a control."
       }
     },
     "FEM-001": {

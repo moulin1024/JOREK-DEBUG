@@ -2,6 +2,8 @@
 
 See also the [1T and 2T temperature comparison](temperature.md) for PART-046 and the [ionisation pulse](../kinetic_gears/README.md) for PART-047. The [restart test](restart_charge.md) for PART-048 and the [pump crossing](../kinetic_pump/README.md) for PART-049 reuse this mesh and atomic data.
 
+The [line emission experiment](residence.md) for PART-050 and [wall recycling experiment](../kinetic_wall_flux/README.md) for PART-051 share a deuterium-only X-point case. Paired runs isolate the two effects.
+
 ## Coupled simulation
 
 The [runtime report](coupled.md) gives the build and run commands for the full particle and fluid steps. It compares the integrated ion loss with the weights of the surviving neutral markers, verifies the nitrogen charge projection and measures the pressure response in [1T](coupled_1T.csv) and [2T](coupled_2T.csv).

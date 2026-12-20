@@ -18,14 +18,14 @@ The publications directory contained 137 PDFs. Four were exact copies and ten we
 
 ## How to interpret an assessment
 
-The [screening matrix](./publication_screen.csv) has one row for each of the 245 code records and a numbered column for each work in the bibliography. The study assessments give 535 comparisons covering 528 distinct combinations of work and error. Seven combinations have two entries for different calculations or mechanisms. Of these comparisons, 62 identify a testable prediction, 141 are conditional and 332 exclude a particular mechanism. Nine further entries explain why no specific link was established. The comparisons involve 67 records, including all 27 critical records. In 17 works, 21 testable comparisons concern nine of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
+The [screening matrix](./publication_screen.csv) has one row for each of the 249 code records and a numbered column for each work in the bibliography. The study assessments give 535 comparisons covering 528 distinct combinations of work and error. Seven combinations have two entries for different calculations or mechanisms. Of these comparisons, 62 identify a testable prediction, 141 are conditional and 332 exclude a particular mechanism. Nine further entries explain why no specific link was established. The comparisons involve 67 records, including the 27 critical records in the 245-record review. RMHD-040, PART-050, PART-051 and SRC-008 have only been screened for text matches. Study-level comparisons are pending. In 17 works, 21 testable comparisons concern nine of these critical errors. A severity rating describes the consequences under the conditions that activate an error. It does not measure the effect in a paper.
 
 - **Testable** means that the paper describes a relevant process and a specific prediction that could be compared after an isolated correction. The original software and inputs may still be necessary to establish that the error occurred.
 - **Conditional** means that a material assumption, numerical method, program version or input is unknown. The evidence identifies what would resolve the uncertainty.
 - **Excluded** means that an explicit condition rules out the stated mechanism for that calculation. It has no bearing on other potential errors in the work.
 - **No specific link** includes theoretical derivations, results from other codes and articles with insufficient evidence to identify a relevant JOREK calculation.
 
-The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 32,095 combinations, 528 have specific assessments, 475 have a search match alone (**Text only**) and 31,092 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
+The [full-text search](../scripts/screen_publications.py) used source identifiers, distinctive word pairs and groups of physical terms. The search covered all 3,480 PDF pages, of which 3,263 belong to research material including duplicate editions. Page ranking guided the reading of methods, equations and results. We checked the signs of the recombination terms against the typeset equations because text extraction can lose mathematical symbols. Of 32,619 combinations, 528 have specific assessments, 566 have a search match alone (**Text only**) and 31,525 lack either kind of evidence (blank). A search match alone does not establish exposure, and a blank cannot rule it out. An equation printed in a manuscript need not be identical to the one solved by its authors.
 
 For [PART-044](../particles_and_rng/PART-044_kinetic_recombination_particle_balance.md) and [PART-045](../particles_and_rng/PART-045_kinetic_recombination_impurity_electrons.md) we reviewed all 30 text matches across 19 works. We checked both mechanisms for each work and also examined six works with explicit descriptions of neutral modeling (32, 33, 49, 56, 101 and 103). These 50 pairs give 51 comparisons because the stationary and transient calculations of [Y.C. Liang et al. (2026)](https://doi.org/10.1063/5.0326876) require different checks. One comparison is testable, four depend on missing information and 46 exclude the stated mechanism. The same paper already had a testable charge-exchange comparison, so that review did not increase the number of works with a testable prediction.
 
@@ -200,7 +200,7 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 
 ## Evidence for errors classified as critical
 
-**Table S4.** Number of comparisons by physical process and strength of evidence. A critical error can change the computed solution without interrupting the simulation. Each row concerns a specific part of the calculation, with a link to the corresponding analysis of the code. A single work can enter several rows, or more than one column if its simulations use different assumptions. A zero indicates that no such comparison was identified.
+**Table S4.** Number of comparisons by physical process and strength of evidence. A critical error can change the computed solution without interrupting the simulation. Each row concerns a specific part of the calculation, with a link to the corresponding analysis of the code. A single work can enter several rows, or more than one column if its simulations use different assumptions. Zeros for the last four rows mark pending review. Elsewhere a zero means that no such comparison was identified.
 
 | Physical process or calculation | Testable | Conditional | Excluded |
 |---|---:|---:|---:|
@@ -231,6 +231,10 @@ Conserving the total energy or the number of nuclei can conceal errors in rates 
 | [PART-048 · Impurity electrons in kinetic reactions after restart](../particles_and_rng/PART-048_kinetic_restart_impurity_charge.md) | 0 | 2 | 32 |
 | [PART-049 · Pump selection at the kinetic wall contact](../particles_and_rng/PART-049_kinetic_pump_crossing.md) | 0 | 1 | 33 |
 | [SRC-007 · Species counts for shattered pellet injection](../sources_and_injection/SRC-007_spi_impurity_shard_count.md) | 0 | 1 | 39 |
+| [RMHD-040 · Pressure balance during cold fueling](../rmhd_core/RMHD-040_model600_pressure_time_update.md) | 0 | 0 | 0 |
+| [PART-050 · Line emission during kinetic ionisation](../particles_and_rng/PART-050_neutral_line_radiation.md) | 0 | 0 | 0 |
+| [PART-051 · Boundary conditions for wall recycling](../particles_and_rng/PART-051_kinetic_wall_boundary_faces.md) | 0 | 0 | 0 |
+| [SRC-008 · Species inventories with unequal shard radii](../sources_and_injection/SRC-008_spi_shard_size_inventory.md) | 0 | 0 | 0 |
 
 ## Which results could change?
 

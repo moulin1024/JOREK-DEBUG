@@ -1,0 +1,16 @@
+--- a/particles/mod_particle_wall_interaction.f90
++++ b/particles/mod_particle_wall_interaction.f90
+@@ -1785,6 +1785,13 @@
+       inodes = sim%fields%element_list%element(this%fluid_yield_integral%patch(i_patch)%i_elm_jorek_edge(i))%vertex
+       n_dirichlet_BC_nodes=0; n_sheath_BC_nodes=0; n_grad0_BC_nodes=0;
+       do inode=1,n_vertex_max
++        ! Diagnostic control for the X-point test only. Keep shared vertices unchanged.
++        associate (stp => this%fluid_yield_integral%patch(i_patch)%st(:,i))
++          if (stp(2) > 0.d0 .and. stp(2) < 1.d0) then
++            if (stp(1) == 1.d0 .and. inode /= 2 .and. inode /= 3) cycle
++            if (stp(1) == 0.d0 .and. inode /= 4 .and. inode /= 1) cycle
++          end if
++        end associate
+         node = sim%fields%node_list%node(inodes(inode))
+         if(node%boundary > 0 .and. node%boundary < 20) then
+           if(bcs(node%boundary)%dirichlet%rho) then
